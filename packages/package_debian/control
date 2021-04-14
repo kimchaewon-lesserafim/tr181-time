@@ -1,0 +1,10 @@
+Source: time-plugin
+Section: devel
+Priority: optional
+Maintainer: jonathan.eeckhout@softathome.com
+
+Package: time-plugin
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: TR-181 compatible time plugin
+ 

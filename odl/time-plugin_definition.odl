@@ -1,0 +1,111 @@
+%define {
+    %persistent object Time {
+
+        /**
+         * Enables/disables the NTP daemon.
+         *
+         * @version 1.0
+         */
+        %persistent bool Enable {
+            default false;
+            write with write_enable;
+        }
+
+        /**
+         * Describes the synchronization status, one of : "Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error".
+         *
+         * @version 1.0
+         */
+        %read-only string Status {
+            constraint enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
+            default "Disabled";
+        }
+
+        /**
+         * First NTP server.
+         * This is the hostname or IP address of the ntp server.
+         * This hostname will only be used if the NTPServer1IP is empty.
+         *
+         * @version 1.0
+         */
+        %persistent string NTPServer1 {
+            write with parameter_change;
+        }
+
+        /**
+         * Second NTP server.
+         * This is the hostname or IP address of the ntp server.
+         * This hostname will only be used if the NTPServer2IP is empty.
+         *
+         * @version 1.0
+         */
+        %persistent string NTPServer2 {
+            write with parameter_change;
+        }
+
+        /**
+         * Third NTP server.
+         * This is the hostname or IP address of the ntp server.
+         * This hostname will only be used if the NTPServer3IP is empty.
+         *
+         * @version 1.0
+         */
+        %persistent string NTPServer3 {
+            write with parameter_change;
+        }
+
+        /**
+         * Fourth NTP server.
+         * This is the hostname or IP address of the ntp server.
+         * This hostname will only be used if the NTPServer4IP is empty.
+         *
+         * @version 1.0
+         */
+        %persistent string NTPServer4 {
+            write with parameter_change;
+        }
+
+        /**
+         * Fifth NTP server.
+         * This is the hostname or IP address of the ntp server.
+         * This hostname will only be used if the NTPServer5IP is empty.
+         *
+         * @version 1.0
+         */
+        %persistent string NTPServer5 {
+            write with parameter_change;
+        }
+
+        /**
+         * Current date and time in CPE's local time zone.
+         *
+         * @version 1.0
+         */
+         %read-only datetime CurrentLocalTime {
+         }
+
+         /**
+          * POSIX compliant string, e.g.Local time zone name and daylight saving time, encoded as an
+          * EEE 1003.1 encoded string. e.g. “EST+5EDT,M4.1.0/2,M10.5.0/2”.
+          *
+          * @version 1.0
+          */
+         string LocalTimeZone {
+              on action validate call check_local_time_zone;
+              write with parameter_change;
+         }
+
+         /**
+          * Address to listen for incoming NTP client requests.
+          *
+          * @version 1.0
+          */
+         %persistent string ListenOn {
+             write with parameter_change;
+         }
+    }
+}
+
+%populate {
+    on event "*" call print_event;
+}

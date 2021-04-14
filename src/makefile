@@ -5,7 +5,7 @@ OUTPUTDIR = ../output/$(MACHINE)
 OBJDIR = $(OUTPUTDIR)
 
 # TARGETS
-TARGET_SO = $(OBJDIR)/$(COMPONENT).so.$(VERSION)
+TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 
 # directories
 # source directories
@@ -38,7 +38,7 @@ LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) \
 all: $(TARGET_SO)
 
 $(TARGET_SO): $(OBJECTS)
-	$(CC) -Wl,-soname,$(COMPONENT).so.$(VMAJOR) -o $@ $(OBJECTS) $(LDFLAGS)
+	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(LDFLAGS)
 
 -include $(OBJECTS:.o=.d)
 

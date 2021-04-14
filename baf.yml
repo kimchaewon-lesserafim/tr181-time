@@ -1,0 +1,82 @@
+name: time-plugin
+short_description: "TR181 Time plugin"
+long_description: ""
+
+type: plugin
+category: amx
+
+urls:
+  proprietary: "https://gitlabinternal.softathome.com/amx/plugins/tr181-time"
+
+licenses:
+  - name: "SAH"
+
+configs:
+  CONFIG_SAH_AMX_TR181_TIME:
+    super: True
+    default: y
+    type: bool
+    description: "Build a tr181 compatible time plugin"
+  CONFIG_SAH_AMX_TR181_TIME_ORDER:
+    depends: SAH_AMX_TR181_TIME
+    default: 80
+    type: int
+    description: "tr181 time plugin start up order"
+
+makefiles:
+  compile:
+    - directory: "src"
+  clean:
+    - directory: "src"
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+
+artifacts:
+  - source: "odl/$(COMPONENT).odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT).odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_definition.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_defaults.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl"
+    permissions: "0644"
+  - source: "output/$(MACHINE)/$(COMPONENT).so.$(VERSION)"
+    destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION)"
+    permissions: "0755"
+    version: True
+  - source: "$(BINDIR)/amxrt"
+    destination: "$(BINDIR)/$(COMPONENT)"
+    symbolic: "True"
+  - source: "scripts/$(COMPONENT).sh"
+    destination: "$(INITDIR)"
+    permissions: "0755"
+    debug:
+      order: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+    init:
+      start: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+      stop: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+
+dependencies:
+  compile:
+    - name: "libamxc"
+      min: "*"
+    - name: "libamxp"
+      min: "*"
+    - name: "libamxd"
+      min: "*"
+    - name: "libamxb"
+      min: "*"
+    - name: "libamxo"
+      min: "*"
+
+  runtime:
+    - name: "libamxc"
+    - name: "libamxp"
+    - name: "libamxd"
+    - name: "libamxb"
+    - name: "libamxo"
+    - name: "amxrt"

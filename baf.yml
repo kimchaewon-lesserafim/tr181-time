@@ -52,7 +52,7 @@ artifacts:
     destination: "$(BINDIR)/$(COMPONENT)"
     symbolic: "True"
   - source: "scripts/$(COMPONENT).sh"
-    destination: "$(INITDIR)"
+    destination: "$(INITDIR)/$(COMPONENT)"
     permissions: "0755"
     debug:
       order: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)

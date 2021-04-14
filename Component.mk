@@ -23,12 +23,6 @@ export PROCMONDIR ?= /usr/lib/processmonitor/scripts
 export RESETDIR ?= /etc/reset
 export MACHINE ?= $(shell $(CC) -dumpmachine)
 
-export VERSION_PREFIX ?= $(shell git describe --tags 2>/dev/null | sed 's/[av][0-9]\+.*//')
-export RAW_VERSION ?= $(or $(shell git describe --tags 2>/dev/null | sed "s/^$(VERSION_PREFIX)[av]//"), $(VERSION_PREFIX)v0.0.0)
-export VERSION ?= $(shell echo $(RAW_VERSION) | sed "s/^$(VERSION_PREFIX)[av]//")
-VERSION_PARTS = $(subst ., ,$(VERSION))
-VMAJOR = $(word 1,$(VERSION_PARTS))
-
 export COMPONENT = time-plugin
 
 all:
@@ -41,9 +35,7 @@ install:
 	$(call install_odl,odl/$(COMPONENT).odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so.$(VERSION) $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION)
-	ln -sfr $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VMAJOR)
-	ln -sfr $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d $(STAGINGDIR)$(BINDIR)
 	ln -sfr $(STAGINGDIR)$(BINDIR)/amxrt $(STAGINGDIR)$(BINDIR)/$(COMPONENT)
 	$(call install_init,scripts/$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER),$(CONFIG_SAH_AMX_TR181_TIME_ORDER))
@@ -53,9 +45,7 @@ release:
 	$(call install_odl_release,$(COMPONENT).odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
-	$(call install_so_release,$(COMPONENT).so.$(VERSION),/usr/lib/amx/$(COMPONENT))
-	ln -sfr $(ROOT_FS_DIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(ROOT_FS_DIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VMAJOR)
-	ln -sfr $(ROOT_FS_DIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(ROOT_FS_DIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(call install_so_release,$(COMPONENT).so,/usr/lib/amx/$(COMPONENT))
 	$(INSTALL) -d $(ROOT_FS_DIR)$(BINDIR)
 	ln -sfr $(ROOT_FS_DIR)$(BINDIR)/amxrt $(ROOT_FS_DIR)$(BINDIR)/$(COMPONENT)
 	$(call install_init_release,$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER),$(CONFIG_SAH_AMX_TR181_TIME_ORDER))

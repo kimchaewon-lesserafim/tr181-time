@@ -20,7 +20,7 @@ define install_to
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so.$(VERSION) $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION)
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
 endef
@@ -47,8 +47,6 @@ clean:
 
 install: all
 	$(call install_to,$(DEST))
-	ln -sfr $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VMAJOR)
-	ln -sfr $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so.$(VERSION) $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all

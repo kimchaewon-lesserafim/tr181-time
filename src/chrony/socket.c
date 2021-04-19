@@ -73,7 +73,7 @@
 
 #define CLEAN_FD(fd) close(fd); fd = -1
 
-static const char *CHRONY_SOCK = "/var/run/chrony/chronyd.sock";
+static const char* CHRONY_SOCK = "/var/run/chrony/chronyd.sock";
 
 static int unix_socket(void);
 
@@ -88,7 +88,7 @@ int chrony_def_socket(void) {
 int chrony_socket(unsigned int port) {
     int sock = unix_socket();
 
-    if (-1 == sock) {
+    if(-1 == sock) {
         sock = ntp_socket(port);
     }
 
@@ -109,19 +109,19 @@ static int unix_socket(void) {
     sock = socket(AF_UNIX, SOCK_DGRAM, 0);
     when_failed_l(-1 != sock, exit, "Socket creation error: %d\n", errno);
 
-    if (false == set_nonblock(sock)) {
+    if(false == set_nonblock(sock)) {
         CLEAN_FD(sock);
     } else {
         addr.sun_family = AF_UNIX;
         strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
 
-        if (-1 != connect(sock, (const struct sockaddr *) &addr, sizeof(addr))) {
+        if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
             fprintf(stderr, "Cannot connect to chronyd via socket file\n");
             CLEAN_FD(sock);
         }
     }
 
-    exit:
+exit:
     return sock;
 }
 
@@ -131,11 +131,11 @@ static bool set_nonblock(int socket) {
 
     when_failed_l(rc, exit, "Cannot read FD flags %d\n", errno);
 
-    if (-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
+    if(-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
         rc = false;
         fprintf(stderr, "Unable to set FD flags %d\n", errno);
     }
 
-    exit:
+exit:
     return rc;
 }

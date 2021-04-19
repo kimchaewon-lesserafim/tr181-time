@@ -104,9 +104,9 @@ ntp_sync_state_t get_sync_state(void) {
 
     state = resp.data.leap_status == LEAP_INDICATOR_UNSYNC ? Unsynchronized : Synchronized;
 
-    clean_up:
+clean_up:
     close(sock);
 
-    exit:
+exit:
     return state;
 }

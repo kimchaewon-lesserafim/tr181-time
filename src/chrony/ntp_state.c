@@ -74,7 +74,6 @@
 
 #define LEAP_INDICATOR_UNSYNC (0x3u)
 
-
 ntp_sync_state_t get_sync_state(void) {
     ntp_sync_state_t state = Error;
     int sock = chrony_def_socket();
@@ -102,11 +101,16 @@ ntp_sync_state_t get_sync_state(void) {
     n = recv(sock, &resp, sizeof(resp), 0);
     when_failed_l(0 < n, clean_up, "Unable to talk with NTP daemon\n");
 
-    state = resp.data.leap_status == LEAP_INDICATOR_UNSYNC ? Unsynchronized : Synchronized;
+    state = is_leap_indicator_unsynchronized(resp.data.leap_status) ? Unsynchronized : Synchronized;
 
 clean_up:
     close(sock);
 
 exit:
     return state;
+}
+
+bool is_leap_indicator_unsynchronized(uint16_t leap) {
+    uint8_t leap_indicator = ntohs(leap);
+    return LEAP_INDICATOR_UNSYNC == leap_indicator;
 }

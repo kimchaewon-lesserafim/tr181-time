@@ -68,6 +68,9 @@
 #include "socket.h"
 #include "utils.h"
 
+#define NTP_DEF_PORT (123u)
+
+
 int ntp_default_socket(void) {
     return ntp_socket(NTP_DEF_PORT);
 }
@@ -81,7 +84,7 @@ int ntp_socket(unsigned int port) {
 
     in_sock.sin_family = AF_INET;
     in_sock.sin_addr = address;
-    in_sock.sin_port = htons(NTP_DEF_PORT);
+    in_sock.sin_port = htons(port);
 
     sock = socket(PF_INET, SOCK_DGRAM, 0);
     when_failed_l(-1 != sock, exit, "Socket creation error: %d\n", errno);

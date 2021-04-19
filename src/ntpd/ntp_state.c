@@ -74,7 +74,6 @@
 #define LEAP_INDICATOR_OFFSET (6u)
 #define LEAP_INDICATOR_UNSYNC (0x3u)
 
-static bool is_leap_indicator_unsynchronized(uint16_t);
 
 ntp_sync_state_t get_sync_state(void) {
     ntp_sync_state_t state = Error;
@@ -108,7 +107,7 @@ exit:
     return state;
 }
 
-static bool is_leap_indicator_unsynchronized(uint16_t state) {
+bool is_leap_indicator_unsynchronized(uint16_t state) {
     uint8_t lower = (uint8_t) state;
     return (lower >> LEAP_INDICATOR_OFFSET) == LEAP_INDICATOR_UNSYNC;
 }

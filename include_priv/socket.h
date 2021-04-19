@@ -64,7 +64,6 @@
 #ifdef __cplusplus
 extern  "C" {
 #endif
-#define NTP_DEF_PORT (123u)
 
 int ntp_default_socket(void);
 

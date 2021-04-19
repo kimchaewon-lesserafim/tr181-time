@@ -65,6 +65,9 @@
 extern  "C" {
 #endif
 
+#include <stdbool.h>
+#include <stdint.h>
+
 typedef enum {
     Disabled,
     Unsynchronized,
@@ -78,6 +81,8 @@ ntp_sync_state_t get_sync_state(void);
 const char* sync_state_to_string(ntp_sync_state_t);
 
 ntp_sync_state_t sync_state_from_string(const char*);
+
+bool is_leap_indicator_unsynchronized(uint16_t);
 
 #ifdef __cplusplus
 }

@@ -72,6 +72,7 @@
 #include "utils.h"
 
 #define CLEAN_FD(fd) close(fd); fd = -1
+#define NTP_DEF_PORT (323u)
 
 static const char* CHRONY_SOCK = "/var/run/chrony/chronyd.sock";
 
@@ -116,7 +117,7 @@ static int unix_socket(void) {
         strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
 
         if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
-            fprintf(stderr, "Cannot connect to chronyd via socket file\n");
+            fprintf(stderr, "Cannot connect to chronyd via socket file: Errno =  %d\n", errno);
             CLEAN_FD(sock);
         }
     }

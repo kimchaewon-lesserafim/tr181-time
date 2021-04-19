@@ -14,8 +14,22 @@ INCDIR_PRIV = ../include_priv
 INCDIRS = $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
+ifeq ($(NTPD_BACKEND),y)
+BACKEND_SRC= ntpd
+CFLAGS += -DNTPD_BACKEND
+else
+BACKEND_SRC= chrony
+CFLAGS += -DCHRONY_BACKEND
+endif
+
+BACKEND_SRCDIR = $(SRCDIR)/$(BACKEND_SRC)
+
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+BACKEND_SOURCES = $(wildcard $(BACKEND_SRCDIR)/*.c)
+
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
+BACKEND_OBJECTS = $(addprefix $(OBJDIR)/$(BACKEND_SRC)/,$(notdir $(BACKEND_SOURCES:.c=.o)))
+
 
 # compilation and linking flags
 CFLAGS += -Werror -Wall -Wextra \
@@ -37,16 +51,24 @@ LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) \
 # targets
 all: $(TARGET_SO)
 
-$(TARGET_SO): $(OBJECTS)
-	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(LDFLAGS)
+$(TARGET_SO): $(OBJECTS) $(BACKEND_OBJECTS)
+	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(BACKEND_OBJECTS) $(LDFLAGS)
 
 -include $(OBJECTS:.o=.d)
+-include $(BACKEND_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
+$(OBJDIR)/$(BACKEND_SRC)/%.o: $(BACKEND_SRC)/%.c | $(OBJDIR)/$(BACKEND_SRC)/
+	$(CC) $(CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
 $(OBJDIR)/:
+	$(MKDIR) -p $@
+
+$(OBJDIR)/$(BACKEND_SRC)/:
 	$(MKDIR) -p $@
 
 clean:

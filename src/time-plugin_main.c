@@ -58,14 +58,20 @@
 **
 ****************************************************************************/
 
-#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <pthread.h>
 
 #include "time-plugin.h"
+#include "ntp_object.h"
+#include "utils.h"
 
 static time_app_t app;
+
+static void check_ntp_sync_state(amxp_timer_t* const, void*);
+
+static void toggle_ntp_daemon_state(bool);
+
+static int update_dm_status_parameter(const char*);
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
@@ -90,16 +96,20 @@ int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
     switch(reason) {
-    case 0:         // START
+    case 0:             // START
         printf("*************************************\n");
         printf("*          Time plugin started      *\n");
         printf("*************************************\n");
         app.dm = dm;
         app.parser = parser;
+        amxp_timer_new(&app.timer, check_ntp_sync_state, NULL);
+        ntp_sync_state_register_timer(app.timer);
         printf("*************************************\n");
         break;
-    case 1:         // STOP
+    case 1:             // STOP
         printf("\n*************************************\n");
+        ntp_sync_state_register_timer(NULL);
+        amxp_timer_delete(&app.timer);
         app.dm = NULL;
         app.parser = NULL;
         printf("*************************************\n");
@@ -111,9 +121,11 @@ int _time_main(int reason,
     return 0;
 }
 
-void _write_enable(UNUSED const char* const event_name,
-                   UNUSED const amxc_var_t* const event_data,
-                   UNUSED void* const priv) {
+void _ntp_toggle(UNUSED const char* const event_name,
+                 const amxc_var_t* const event_data,
+                 UNUSED void* const priv) {
+    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
+    toggle_ntp_daemon_state(enable);
 }
 
 void _parameter_change(UNUSED const char* const event_name,
@@ -129,3 +141,45 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
                                                    UNUSED void* priv) {
     return amxd_status_ok;
 }
+
+static void check_ntp_sync_state(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
+    const char* status = ntp_sync_state();
+    update_dm_status_parameter(status);
+}
+
+static void toggle_ntp_daemon_state(bool value) {
+    uint32_t interval = ntp_sync_state_polling_interval();
+
+    if(true == ntp_set_enable(value)) {
+        if(true == value) {
+            amxp_timer_set_interval(app.timer, interval);
+            if(amxp_timer_get_state(app.timer) != amxp_timer_running) {
+                amxp_timer_start(app.timer, interval);
+            }
+        } else {
+            if(0 == amxp_timer_stop(app.timer)) {
+                check_ntp_sync_state(NULL, NULL);
+            }
+        }
+    }
+}
+
+static int update_dm_status_parameter(const char* value) {
+    amxd_trans_t transaction;
+    int rc = -1;
+    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
+
+    when_null(time, exit);
+
+    amxd_trans_init(&transaction);
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&transaction, time);
+    amxd_trans_set_value(cstring_t, &transaction, "Status", value);
+
+    rc = amxd_trans_apply(&transaction, time_get_dm());
+    amxd_trans_clean(&transaction);
+
+exit:
+    return rc;
+}
+

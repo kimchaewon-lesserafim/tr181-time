@@ -63,6 +63,7 @@
 #endif
 
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
 
@@ -79,9 +80,11 @@ ntp_sync_state_t get_sync_state(void) {
     ntp_sync_state_t state = Error;
     int sock = ntp_default_socket();
     int n = 0;
-    ntp_mode_6_cmd_t ntp_msg = {0};
+    ntp_mode_6_cmd_t ntp_msg;
 
     when_failed(-1 != sock, exit);
+
+    memset(&ntp_msg, 0, sizeof(ntp_mode_6_cmd_t));
 
     ntp_msg.header.B.version_number = 2u;
     ntp_msg.header.B.mode = 6u;

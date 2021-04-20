@@ -63,6 +63,7 @@
 #endif
 
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
 
@@ -77,11 +78,14 @@
 ntp_sync_state_t get_sync_state(void) {
     ntp_sync_state_t state = Error;
     int sock = chrony_def_socket();
-    chrony_trac_req_t request = {0};
-    chrony_trac_rep_t resp = {0};
+    chrony_trac_req_t request;
+    chrony_trac_rep_t resp;
     int n = 0;
 
     when_failed(-1 != sock, exit);
+
+    memset(&request, 0, sizeof(chrony_trac_req_t));
+    memset(&resp, 0, sizeof(chrony_trac_rep_t));
 
     request.pkt_type = CMD_REQUEST;
     request.command = htons(REQ_TRACKING);

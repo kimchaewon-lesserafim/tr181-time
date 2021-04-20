@@ -101,11 +101,13 @@ static bool socket_file_exist(void) {
 }
 
 static int unix_socket(void) {
-    struct sockaddr_un addr = {0};
+    struct sockaddr_un addr;
     int sock = -1;
     bool rc = socket_file_exist();
 
     when_failed_l(rc, exit, "Socket file not exist\n");
+
+    memset(&addr, 0, sizeof(struct sockaddr_un));
 
     sock = socket(AF_UNIX, SOCK_DGRAM, 0);
     when_failed_l(-1 != sock, exit, "Socket creation error: %d\n", errno);

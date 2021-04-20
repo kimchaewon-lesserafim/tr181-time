@@ -58,6 +58,7 @@
 **
 ****************************************************************************/
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <errno.h>
 #include <sys/time.h>
@@ -77,11 +78,12 @@ int ntp_default_socket(void) {
 
 int ntp_socket(unsigned int port) {
     int sock = -1;
-    struct sockaddr_in in_sock = {0};
+    struct sockaddr_in in_sock;
     struct in_addr address = {
         .s_addr = inet_addr("127.0.0.1")
     };
 
+    memset(&in_sock, 0, sizeof(struct sockaddr_in));
     in_sock.sin_family = AF_INET;
     in_sock.sin_addr = address;
     in_sock.sin_port = htons(port);

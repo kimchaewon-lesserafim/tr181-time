@@ -113,7 +113,6 @@ const char* ntp_sync_state(void) {
     return sync_state_to_string(state);
 }
 
-
 uint32_t ntp_sync_state_polling_interval(void) {
     return instance.polling_interval;
 }

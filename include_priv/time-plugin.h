@@ -82,9 +82,6 @@ extern "C"
 #define PRIVATE __attribute__ ((visibility("hidden")))
 #define UNUSED __attribute__((unused))
 
-#define when_null(x, l) if(x == NULL) { goto l; }
-#define when_failed(x, l) if(x != 0) { goto l; }
-
 #define ME "time"
 
 typedef struct _time_app {

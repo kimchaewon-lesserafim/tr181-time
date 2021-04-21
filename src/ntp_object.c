@@ -102,8 +102,7 @@ const char* ntp_sync_state(void) {
 
     if(state != instance.sync_state) {
         instance.sync_state = state;
-        polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL
-                                                   : SYNC_NOT_REACHED_POLL_INTERVAL;
+        polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
         if(polling_interval != instance.polling_interval) {
             instance.polling_interval = polling_interval;
             update_timer_interval();

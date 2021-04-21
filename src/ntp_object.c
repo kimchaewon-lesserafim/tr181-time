@@ -75,6 +75,7 @@ typedef struct {
 
 static ntp_object_state_t instance = {
     .enable = false,
+    .sync_state = Disabled,
     .polling_interval = SYNC_NOT_REACHED_POLL_INTERVAL,
     .polling_timer = NULL
 };

@@ -87,6 +87,7 @@ extern "C"
 typedef struct _time_app {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    amxp_timer_t* timer;
 } time_app_t;
 
 int _time_main(int reason,
@@ -101,9 +102,9 @@ void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   void* const priv);
 
-void _write_enable(const char* const event_name,
-                   const amxc_var_t* const event_data,
-                   void* const priv);
+void _ntp_toggle(const char* const event_name,
+                 const amxc_var_t* const event_data,
+                 void* const priv);
 
 void _parameter_change(const char* const event_name,
                        const amxc_var_t* const event_data,

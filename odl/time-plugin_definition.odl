@@ -1,6 +1,5 @@
 %define {
     %persistent object Time {
-
         /**
          * Enables/disables the NTP daemon.
          *
@@ -8,7 +7,6 @@
          */
         %persistent bool Enable {
             default false;
-            write with write_enable;
         }
 
         /**
@@ -107,5 +105,8 @@
 }
 
 %populate {
+    on event "dm:object-changed" call ntp_toggle
+        filter 'path == "Time." && contains("parameters.Enable")';
+
     on event "*" call print_event;
 }

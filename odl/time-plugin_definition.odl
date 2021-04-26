@@ -20,10 +20,10 @@
         }
 
         /**
-         * Request State parameter update
+         * Request Status parameter update
          *
          */
-        string update_state();
+        string update_status();
 
         /**
          * First NTP server.

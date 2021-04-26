@@ -3,11 +3,10 @@ all: $(TARGET)
 run: $(TARGET)
 	set -o pipefail; valgrind --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
 
-$(TARGET): $(OBJECTS) $(BACKEND_OBJECTS)
-	$(CC) -o $@ $(OBJECTS) $(BACKEND_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
+$(TARGET): $(OBJECTS)
+	$(CC) -o $@ $(OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
 
 -include $(OBJECTS:.o=.d)
--include $(BACKEND_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: ./%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
@@ -17,14 +16,12 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
-$(OBJDIR)/$(BACKEND_SRC)/%.o: $(BACKEND_SRCDIR)/%.c | $(OBJDIR)/$(BACKEND_SRC)/
-	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
+$(OBJDIR)/%.o: $(MOCK_SRC_DIR)/%.c | $(OBJDIR)/
+	$(CC) $(CFLAGS)  -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
-$(OBJDIR)/:
-	mkdir -p $@
 
-$(OBJDIR)/$(BACKEND_SRC)/:
+$(OBJDIR)/:
 	mkdir -p $@
 
 clean:

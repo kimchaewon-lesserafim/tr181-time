@@ -69,11 +69,11 @@ static time_app_t app;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
 
-static const char* update_ntp_status_state(void);
+static const char* update_ntp_status(void);
 
 static void toggle_ntp_daemon_state(bool);
 
-static int update_dm_status_parameter(const char*);
+static amxd_status_t update_dm_status_parameter(const char*);
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
@@ -98,7 +98,7 @@ int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
     switch(reason) {
-    case 0:                 // START
+    case 0:                     // START
         printf("*************************************\n");
         printf("*          Time plugin started      *\n");
         printf("*************************************\n");
@@ -108,7 +108,7 @@ int _time_main(int reason,
         ntp_sync_state_register_timer(app.timer);
         printf("*************************************\n");
         break;
-    case 1:                 // STOP
+    case 1:                     // STOP
         printf("\n*************************************\n");
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app.timer);
@@ -141,7 +141,7 @@ amxd_status_t _update_status(UNUSED amxd_object_t* object,
                              amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_ok;
 
-    const char* status = update_ntp_status_state();
+    const char* status = update_ntp_status();
     if(NULL != status) {
         amxc_var_set(cstring_t, ret, status);
     } else {
@@ -160,7 +160,7 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
 }
 
 static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
-    (void) update_ntp_status_state();
+    (void) update_ntp_status();
 }
 
 static void toggle_ntp_daemon_state(bool value) {
@@ -174,15 +174,15 @@ static void toggle_ntp_daemon_state(bool value) {
             }
         } else {
             if(0 == amxp_timer_stop(app.timer)) {
-                (void) update_ntp_status_state();
+                (void) update_ntp_status();
             }
         }
     }
 }
 
-static int update_dm_status_parameter(const char* value) {
+static amxd_status_t update_dm_status_parameter(const char* value) {
     amxd_trans_t transaction;
-    int rc = -1;
+    amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
 
     when_null(time, exit);
@@ -199,10 +199,10 @@ exit:
     return rc;
 }
 
-static const char* update_ntp_status_state(void) {
+static const char* update_ntp_status(void) {
     const char* status = ntp_sync_state();
 
-    if(-1 == update_dm_status_parameter(status)) {
+    if(amxd_status_ok != update_dm_status_parameter(status)) {
         status = NULL;
     }
     return status;

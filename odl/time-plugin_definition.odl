@@ -20,6 +20,12 @@
         }
 
         /**
+         * Request State parameter update
+         *
+         */
+        string update_state();
+
+        /**
          * First NTP server.
          * This is the hostname or IP address of the ntp server.
          * This hostname will only be used if the NTPServer1IP is empty.

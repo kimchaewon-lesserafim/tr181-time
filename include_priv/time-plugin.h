@@ -78,9 +78,7 @@ extern "C"
 
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
-
-#define PRIVATE __attribute__ ((visibility("hidden")))
-#define UNUSED __attribute__((unused))
+#include "utils.h"
 
 #define ME "time"
 

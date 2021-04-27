@@ -1,10 +1,13 @@
 MACHINE = $(shell $(CC) -dumpmachine)
 SRCDIR = $(realpath ../../src)
 OBJDIR = $(realpath ../../output/$(MACHINE)/coverage)
-INCDIR = $(realpath ../../include ../../include_priv ../include /mocks)
+INCDIR = $(realpath ../../include ../../include_priv ../include ../mocks)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+
+CONFIG_SOURCES = $(wildcard $(SRCDIR)/configuration/*.c)
+CONFIG_OBJECTS = $(addprefix $(OBJDIR)/configuration/,$(notdir $(CONFIG_SOURCES:.c=.o)))
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
           --std=gnu99 -g3 -Wmissing-declarations \

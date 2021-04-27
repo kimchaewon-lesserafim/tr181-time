@@ -67,6 +67,9 @@ extern "C"
 
 #include <stdbool.h>
 
+#define PRIVATE __attribute__ ((visibility("hidden")))
+#define UNUSED __attribute__((unused))
+
 #define when_failed_l(cond, label, ...) if(false == (cond)) { fprintf(stderr, __VA_ARGS__); goto label; }
 #define when_failed(cond, label) if(false == (cond)) { goto label; }
 

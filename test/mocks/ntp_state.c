@@ -59,9 +59,14 @@
 ****************************************************************************/
 
 #include "ntp_state.h"
+#include "ntp_state_mock.h"
 
+static ntp_sync_state_t state = Error;
+
+void mock_set_ntp_status(ntp_sync_state_t value) {
+    state = value;
+}
 
 ntp_sync_state_t get_sync_state(void) {
-    ntp_sync_state_t state = Error;
     return state;
 }

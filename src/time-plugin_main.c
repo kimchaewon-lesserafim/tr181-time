@@ -63,7 +63,7 @@
 
 #include "time-plugin.h"
 #include "ntp_object.h"
-#include "utils.h"
+#include "configuration/time_configuration.h"
 
 static time_app_t app;
 
@@ -104,6 +104,8 @@ int _time_main(int reason,
         printf("*************************************\n");
         app.dm = dm;
         app.parser = parser;
+
+        time_config_init();
         amxp_timer_new(&app.timer, check_ntp_sync_status_cb, NULL);
         ntp_sync_state_register_timer(app.timer);
         printf("*************************************\n");
@@ -112,6 +114,7 @@ int _time_main(int reason,
         printf("\n*************************************\n");
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app.timer);
+        time_config_cleanup();
         app.dm = NULL;
         app.parser = NULL;
         printf("*************************************\n");
@@ -127,6 +130,7 @@ void _ntp_toggle(UNUSED const char* const event_name,
                  const amxc_var_t* const event_data,
                  UNUSED void* const priv) {
     bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
+    time_config_set_enable(enable);
     toggle_ntp_daemon_state(enable);
 }
 

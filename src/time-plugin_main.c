@@ -60,6 +60,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 #include "time-plugin.h"
 #include "ntp_object.h"
@@ -98,7 +99,7 @@ int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
     switch(reason) {
-    case 0:                     // START
+    case 0:                         // START
         printf("*************************************\n");
         printf("*          Time plugin started      *\n");
         printf("*************************************\n");
@@ -110,7 +111,7 @@ int _time_main(int reason,
         ntp_sync_state_register_timer(app.timer);
         printf("*************************************\n");
         break;
-    case 1:                     // STOP
+    case 1:                         // STOP
         printf("\n*************************************\n");
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app.timer);
@@ -152,6 +153,20 @@ amxd_status_t _update_status(UNUSED amxd_object_t* object,
         rc = amxd_status_unknown_error;
     }
     return rc;
+}
+
+amxd_status_t _update_uci(UNUSED amxd_object_t* object,
+                          UNUSED amxd_function_t* func,
+                          amxc_var_t* args,
+                          UNUSED amxc_var_t* ret) {
+    amxc_var_t* param = GET_ARG(args, "param");
+    amxc_var_t* value = GET_ARG(args, "value");
+    char* param_txt = amxc_var_dyncast(cstring_t, param);
+    char* value_txt = amxc_var_dyncast(cstring_t, value);
+    amxd_status_t status = (time_config_uci_update(param_txt, value_txt)) ? amxd_status_ok : amxd_status_unknown_error;
+    free(param_txt);
+    free(value_txt);
+    return status;
 }
 
 amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,

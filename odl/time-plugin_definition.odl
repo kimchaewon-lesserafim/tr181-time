@@ -1,6 +1,12 @@
 %define {
     %persistent object Time {
         /**
+         * Publish UCI configuration parameter to DM
+         *
+         */
+         void  update_uci(%in %mandatory string param, %in %mandatory string value);
+
+        /**
          * Enables/disables the NTP daemon.
          *
          * @version 1.0

@@ -113,6 +113,11 @@ amxd_status_t _update_status(amxd_object_t* object,
                              amxc_var_t* args,
                              amxc_var_t* ret);
 
+amxd_status_t _update_uci(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
+
 amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
                                                    amxd_param_t* param,
                                                    amxd_action_t reason,

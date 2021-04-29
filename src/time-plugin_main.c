@@ -69,11 +69,8 @@
 static time_app_t app;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
-
 static const char* update_ntp_status(void);
-
 static void toggle_ntp_daemon_state(bool);
-
 static amxd_status_t update_dm_status_parameter(const char*);
 
 void _print_event(const char* const sig_name,

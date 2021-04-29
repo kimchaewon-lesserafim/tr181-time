@@ -71,6 +71,7 @@
 
     // main files
     definition_file = "${name}_definition.odl";
+    time_server_definition = "${name}_prpl_timeserver_definition.odl";
     defaults_file = "${name}_defaults.odl";
     save_file = "${prefix}${cfg-dir}/${name}/${name}_save.odl";
 
@@ -83,6 +84,7 @@ import "mod-dmext.so";
 include "mod_sahtrace.odl";
 
 include "${definition_file}";
+include "${time_server_definition}";
 include "${defaults_file}";
 
 %define {

@@ -1,0 +1,63 @@
+%define {
+   select Time {
+        /**
+         * 	Object controlling the Time server.
+         *  @version 1.0
+         */
+        %persistent object PRPL_TimeServer {
+            /**
+             *  Enables/disables the NTP server.
+             *
+             * @version 1.0
+             */
+             %persistent bool Enable {
+               default false;
+             }
+
+             /**
+              * Describes the status of the NTP server, one of : "Enabled", "Disabled", "Error"
+              *
+              * @version 1.0
+              */
+             %read-only string Status {
+                 constraint enum ["Enabled", "Disabled", "Error"];
+                 default "Disabled";
+             }
+
+             /**
+              * Interfaces the Time server is listening on.
+              *
+              * @version 1.0
+              */
+             %persistent object PRPL_Intf {
+                /**
+                 * Enables/disables listening on the specified interface
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool Enable {
+                   default false;
+                }
+
+                /**
+                  * Describes the status of the NTP server for this IP address, one of : "Enabled", "Disabled", "Error"
+                  *
+                  * @version 1.0
+                */
+                %read-only string Status {
+                    constraint enum ["Enabled", "Disabled", "Error"];
+                    default "Disabled";
+                }
+
+                /**
+                 * Interface to listen on for incoming NTP client requests.
+                 *
+                 *  @version 1.0
+                 */
+                %persistent string Interface {
+                    default "";
+                }
+             }
+       }
+   }
+}

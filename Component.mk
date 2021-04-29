@@ -34,6 +34,7 @@ clean:
 install:
 	$(call install_odl,odl/$(COMPONENT).odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
+	$(call install_odl,odl/$(COMPONENT)_prpl_timeserver_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d $(STAGINGDIR)$(BINDIR)
@@ -45,6 +46,7 @@ install:
 release:
 	$(call install_odl_release,$(COMPONENT).odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
+	$(call install_odl_release,$(COMPONENT)_prpl_timeserver_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
 	$(call install_so_release,$(COMPONENT).so,/usr/lib/amx/$(COMPONENT))
 	$(INSTALL) -d $(ROOT_FS_DIR)$(BINDIR)
@@ -56,6 +58,7 @@ release:
 doc:
 	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl)
 	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl)
+	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_prpl_timeserver_definition.odl)
 	$(eval ODLFILES += $(STAGINGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl)
 
 	$(INSTALL) -d $(STAGINGDIR)/doc/datamodel/$(COMPONENT)

@@ -144,7 +144,7 @@ void _ntp_server_changed(UNUSED const char* const event_name,
     when_null(parameters, exit);
 
     {
-        const amxc_htable_t* param_table = param_table = amxc_var_constcast(amxc_htable_t, parameters);
+        const amxc_htable_t* param_table = amxc_var_constcast(amxc_htable_t, parameters);
         when_null(param_table, exit);
         amxc_htable_for_each(it, param_table) {
             const char* key = amxc_htable_it_get_key(it);

@@ -62,6 +62,8 @@
 
 #include "ntp_object.h"
 #include "ntp_state.h"
+#include "ntp_daemon/service.h"
+
 
 typedef struct {
     bool enable;
@@ -85,6 +87,11 @@ bool ntp_set_enable(const bool new_state) {
     if(new_state != instance.enable) {
         instance.enable = new_state;
         rc = true;
+        if(true == new_state) {
+            (void) ntp_daemon_service_start();
+        } else {
+            ntp_daemon_service_terminate();
+        }
     }
 
     return rc;

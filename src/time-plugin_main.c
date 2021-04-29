@@ -65,6 +65,8 @@
 #include "time-plugin.h"
 #include "ntp_object.h"
 #include "configuration/time_configuration.h"
+#include "configuration/tr_181.h"
+#include "ntp_daemon/service.h"
 
 static time_app_t app;
 
@@ -96,7 +98,7 @@ int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
     switch(reason) {
-    case 0:                         // START
+    case 0:                             // START
         printf("*************************************\n");
         printf("*          Time plugin started      *\n");
         printf("*************************************\n");
@@ -108,11 +110,14 @@ int _time_main(int reason,
         ntp_sync_state_register_timer(app.timer);
         printf("*************************************\n");
         break;
-    case 1:                         // STOP
+    case 1:                             // STOP
         printf("\n*************************************\n");
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app.timer);
         time_config_cleanup();
+        if(ntp_daemon_service_running()) {
+            ntp_daemon_service_terminate();
+        }
         app.dm = NULL;
         app.parser = NULL;
         printf("*************************************\n");
@@ -132,9 +137,32 @@ void _ntp_toggle(UNUSED const char* const event_name,
     toggle_ntp_daemon_state(enable);
 }
 
-void _parameter_change(UNUSED const char* const event_name,
-                       UNUSED const amxc_var_t* const event_data,
-                       UNUSED void* const priv) {
+void _ntp_server_changed(UNUSED const char* const event_name,
+                         UNUSED const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+    amxc_var_t* parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
+    when_null(parameters, exit);
+
+    {
+        const amxc_htable_t* param_table = param_table = amxc_var_constcast(amxc_htable_t, parameters);
+        when_null(param_table, exit);
+        amxc_htable_for_each(it, param_table) {
+            const char* key = amxc_htable_it_get_key(it);
+            tr_181_config_item_t item = Tr_181_Undefined;
+            amxc_var_t* changed_to = NULL;
+            amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
+            when_null(server, exit);
+
+            changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
+            when_null(changed_to, exit);
+
+            item = tr_181_from_string(key);
+            (void) tr_181_set_str_parameter(item, amxc_var_constcast(cstring_t, changed_to));
+        }
+
+    }
+exit:
+    return;
 }
 
 amxd_status_t _update_status(UNUSED amxd_object_t* object,

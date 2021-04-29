@@ -48,7 +48,6 @@
          * @version 1.0
          */
         %persistent string NTPServer1 {
-            write with parameter_change;
         }
 
         /**
@@ -59,7 +58,6 @@
          * @version 1.0
          */
         %persistent string NTPServer2 {
-            write with parameter_change;
         }
 
         /**
@@ -70,7 +68,6 @@
          * @version 1.0
          */
         %persistent string NTPServer3 {
-            write with parameter_change;
         }
 
         /**
@@ -81,7 +78,6 @@
          * @version 1.0
          */
         %persistent string NTPServer4 {
-            write with parameter_change;
         }
 
         /**
@@ -92,7 +88,6 @@
          * @version 1.0
          */
         %persistent string NTPServer5 {
-            write with parameter_change;
         }
 
         /**
@@ -111,7 +106,6 @@
           */
          string LocalTimeZone {
               on action validate call check_local_time_zone;
-              write with parameter_change;
          }
 
          /**
@@ -120,7 +114,6 @@
           * @version 1.0
           */
          %persistent string ListenOn {
-             write with parameter_change;
          }
     }
 }
@@ -128,6 +121,14 @@
 %populate {
     on event "dm:object-changed" call ntp_toggle
         filter 'path == "Time." && contains("parameters.Enable")';
+
+    on event "dm:object-changed" call ntp_server_changed
+        filter 'path == "Time." and
+                (contains("parameters.NTPServer1") or
+                 contains("parameters.NTPServer2") or
+                 contains("parameters.NTPServer3") or
+                 contains("parameters.NTPServer4") or
+                 contains("parameters.NTPServer5"))';
 
     on event "*" call print_event;
 }

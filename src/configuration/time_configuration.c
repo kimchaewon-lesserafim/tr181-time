@@ -62,15 +62,19 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <time-plugin.h>
 
 #include "utils.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"
 #include "configuration/uci.h"
+#include "ntp_daemon/configuration.h"
+#include "ntp_daemon/service.h"
 
 static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t);
 static void align_uci_with_tr_181(tr_181_config_item_t);
 static void align_tr_181_with_uci(uci_config_item_t);
+static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value);
 
 void time_config_init(void) {
     tr_181_init();
@@ -100,6 +104,11 @@ bool time_config_uci_update(const char* param, const char* value) {
     status = true;
     if(uci_update_parameter(item, value)) {
         align_tr_181_with_uci(item);
+        if((System_ntp_server == item) &&
+           ntp_daemon_write_config_file() &&
+           ntp_daemon_service_running()) {
+            ntp_daemon_service_restart();
+        }
     }
 
 exit:
@@ -124,19 +133,54 @@ static void align_uci_with_tr_181(tr_181_config_item_t item) {
 }
 
 static void align_tr_181_with_uci(uci_config_item_t item) {
+    amxc_var_t dm_value;
+    amxc_var_init(&dm_value);
+
     if(System_ntp_enabled == item) {
-        tr_181_set_enable(uci_get_enable());
+        if(tr_181_set_enable(uci_get_enable())) {
+            amxc_var_set(bool, &dm_value, tr_181_get_enable());
+            dm_update_item(Tr_181_Enable, &dm_value);
+        }
     } else if(System_ntp_server == item) {
         for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
             const char* value = uci_get_server_item(tr_181_ntp_server_to_uci_mapping((tr_181_config_item_t) i));
             if(NULL == value) {
                 continue;
             }
-            (void) tr_181_set_str_parameter((tr_181_config_item_t) i, value);
+            if(tr_181_set_str_parameter((tr_181_config_item_t) i, value)) {
+                amxc_var_set(cstring_t, &dm_value, value);
+                dm_update_item((tr_181_config_item_t) i, &dm_value);
+            }
         }
     }
+    amxc_var_clean(&dm_value);
 }
 
 static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t item) {
     return item - (int) Tr_181_NTPServer1;
+}
+
+static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value) {
+    const char* dm_item = tr_181_to_string(item);
+    uint32_t type = amxc_var_type_of(value);
+    amxd_trans_t transaction;
+    amxd_status_t rc = amxd_status_unknown_error;
+    when_failed(Tr_181_Undefined != item, exit);
+    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
+    when_null(time, exit);
+    amxd_trans_init(&transaction);
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_pub, true);
+    amxd_trans_select_object(&transaction, time);
+    if(AMXC_VAR_ID_BOOL == type) {
+        amxd_trans_set_value(bool, &transaction, dm_item, amxc_var_dyncast(bool, value));
+    } else if(AMXC_VAR_ID_CSTRING == type) {
+        const char* value_str = amxc_var_constcast(cstring_t, value);
+        when_null(value_str, exit);
+        amxd_trans_set_value(cstring_t, &transaction, dm_item, value_str);
+    }
+
+    rc = amxd_trans_apply(&transaction, time_get_dm());
+    amxd_trans_clean(&transaction);
+exit:
+    return rc;
 }

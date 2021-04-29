@@ -165,8 +165,9 @@ static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value
     uint32_t type = amxc_var_type_of(value);
     amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
-    when_failed(Tr_181_Undefined != item, exit);
     amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
+
+    when_failed(Tr_181_Undefined != item, exit);
     when_null(time, exit);
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_pub, true);

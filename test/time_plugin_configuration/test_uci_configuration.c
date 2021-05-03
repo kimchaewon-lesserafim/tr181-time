@@ -89,12 +89,12 @@ static const char* updated_host_list = "'3.openwrt.pool.ntp.org' '1.openwrt.pool
 
 
 int test_uci_configuration_setup(UNUSED void** state) {
-    uci_config_init();
+    uci_time_config_init();
     return 0;
 }
 
 int test_uci_configuration_teardown(UNUSED void** state) {
-    uci_config_cleanup();
+    uci_time_config_cleanup();
     return 0;
 }
 

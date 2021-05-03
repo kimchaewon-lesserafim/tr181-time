@@ -78,12 +78,12 @@ static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value
 
 void time_config_init(void) {
     tr_181_init();
-    uci_config_init();
+    uci_time_config_init();
 }
 
 void time_config_cleanup(void) {
     tr_181_cleanup();
-    uci_config_cleanup();
+    uci_time_config_cleanup();
 }
 
 void time_config_set_enable(bool value) {

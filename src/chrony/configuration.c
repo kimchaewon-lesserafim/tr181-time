@@ -62,204 +62,114 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include <amxc/amxc.h>
-
 #include "utils.h"
 #include "ntp_daemon/configuration.h"
 #include "configuration/tr_181.h"
-
-typedef struct {
-    amxc_string_t option;
-    amxc_string_t value;
-    amxc_llist_it_t ll_it;
-} chrony_config_option_t;
-
-typedef struct {
-    amxc_llist_t options;
-    amxc_string_t name;
-} chrony_config_section_t;
+#include "configuration/uci_config_handler.h"
 
 static const char* chrony_config_file = "/etc/config/chrony";
 
-static bool chrony_config_option_init(chrony_config_option_t*, const char*, const char*);
-static void chrony_config_option_cleanup(chrony_config_option_t*);
-static bool chrony_config_section_init(chrony_config_section_t*, const char*);
-static void chrony_config_section_cleanup(chrony_config_section_t*);
-static void chrony_config_option_deleter(amxc_llist_it_t*);
-
-static bool pool_section_for_tr_181_ntp_server_x(chrony_config_section_t*, const char*);
-static bool write_static_content(FILE*);
-static bool write_dynamic_content(FILE*);
-static bool add_config_section(FILE*, const char*, amxc_llist_t*);
-static bool add_config_option(FILE*, chrony_config_option_t*);
+static bool add_static_sections(uci_config_t* config);
+static bool add_pools(uci_config_t* config);
+static bool add_section(uci_config_t* config,
+                        const char* section_name,
+                        const char* options[][2],
+                        int option_count);
 
 static bool chronyd_uci_configuration_reload(void);
 
 bool ntp_daemon_write_config_file(void) {
-    FILE* config = fopen(chrony_config_file, "w");
-    bool rc = (NULL != config);
-    when_null(config, exit);
+    uci_config_t chronyd_conf;
+    bool rc = uci_config_init(&chronyd_conf, chrony_config_file);
 
-    rc = write_dynamic_content(config);
-    when_failed(rc, cleanup);
+    when_failed(rc, exit);
+    if(false == uci_config_load(&chronyd_conf)) {
+        fprintf(stdout, "Chronyd configuration file not exist generate default one\n");
+        rc = add_static_sections(&chronyd_conf);
+        when_failed_l(rc, exit, "Unable to add static sections\n");
+        rc = add_pools(&chronyd_conf);
+        when_failed_l(rc, exit, "Cannot add pools\n");
+    } else {
+        uci_config_dump_stdout(&chronyd_conf);
+        uci_config_drop_sections(&chronyd_conf, "pool");
 
-    rc = write_static_content(config);
-    when_failed(rc, cleanup);
+        rc = add_pools(&chronyd_conf);
+        when_failed(rc, exit)
+    }
+    rc = uci_config_write(&chronyd_conf);
+    when_failed(rc, exit);
 
-cleanup:
-    fclose(config);
     rc = chronyd_uci_configuration_reload();
 exit:
+    uci_config_cleanup(&chronyd_conf);
     return rc;
 }
-
-static bool add_config_section(FILE* config, const char* name, amxc_llist_t* options) {
-    when_null(name, error);
-    when_failed_l(0 < fprintf(config, "\nconfig %s\n", name), error, "Cannot add config section %s \n", name);
-
-    amxc_llist_for_each(iter, options) {
-        chrony_config_option_t* option = amxc_llist_it_get_data(iter, chrony_config_option_t, ll_it);
-        when_null(option, error);
-        when_failed((true == add_config_option(config, option)), error);
-    }
-    return true;
-error:
-    return false;
-}
-
-static bool add_config_option(FILE* config, chrony_config_option_t* item) {
+static bool add_static_sections(uci_config_t* config) {
     bool rc = false;
-    const char* option = amxc_string_get(&item->option, 0);
-    const char* value = amxc_string_get(&item->value, 0);
+    const char* dhcp_ntp_server_options[][2] = {
+        {"iburst", "yes"}
+    };
+    const char* allow_options[][2] = {
+        {"interface", "lan"}
+    };
+    const char* makestep_options[][2] = {
+        {"threshold", "1.0"},
+        {"limit", "3"}
+    };
 
-    when_null(option, exit);
-    when_null(value, exit);
+    rc = add_section(config, "dhcp_ntp_server", dhcp_ntp_server_options, 1);
+    when_failed(rc, exit);
 
-    rc = (0 < fprintf(config, "\toption %s '%s'\n", option, value));
+    rc = add_section(config, "allow", allow_options, 1);
+    when_failed(rc, exit);
+
+    rc = add_section(config, "makestep", makestep_options, 2);
 
 exit:
     return rc;
 }
 
-static bool write_static_content(FILE* config) {
-    const char* static_configuration = "\nconfig dhcp_ntp_server \n"
-        "\toption iburst 'yes'\n"
-        "\nconfig allow \n"
-        "\toption interface 'lan'\n"
-        "\nconfig makestep\n"
-        "\toption threshold '1.0'\n"
-        "\toption limit '3'";
-    return (0 < fprintf(config, "%s\n", static_configuration));
-}
-
-static bool write_dynamic_content(FILE* config) {
+static bool add_pools(uci_config_t* config) {
     bool rc = true;
     for(int i = Tr_181_NTPServer1; i <= Tr_181_NTPServer5; ++i) {
         const char* host = tr_181_get_str_parameter((tr_181_config_item_t) i);
-        chrony_config_section_t section;
+        const char* pool_params[][2] = {
+            {"hostname", host},
+            {"maxpoll", "12"},
+            {"iburst", "yes"}
+        };
         if(NULL == host) {
             continue;
         }
-        if((rc = pool_section_for_tr_181_ntp_server_x(&section, host)) == true) {
-            const char* section_name = amxc_string_get(&section.name, 0);
-            rc = add_config_section(config, section_name, &section.options);
-        }
-        chrony_config_section_cleanup(&section);
-        if(false == rc) {
-            break;
-        }
+        rc = add_section(config, "pool", pool_params, 3);
+        when_failed(rc, exit);
     }
+exit:
     return rc;
 }
 
-static bool pool_section_for_tr_181_ntp_server_x(chrony_config_section_t* section, const char* host) {
-    chrony_config_option_t* hostname = NULL;
-    chrony_config_option_t* maxpoll = NULL;
-    chrony_config_option_t* iburst = NULL;
+//TODO: move to uci_config_handler.h
+static bool add_section(uci_config_t* config,
+                        const char* section_name,
+                        const char* options[][2],
+                        int option_count) {
+    uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
+    bool rc = false;
 
-    when_null(section, error);
+    when_failed(uci_config_section_init(section, section_name, NULL), error);
+    when_failed(uci_config_add_section(config, section), error);
 
-    hostname = (chrony_config_option_t*) calloc(1, sizeof(chrony_config_option_t));
-    maxpoll = (chrony_config_option_t*) calloc(1, sizeof(chrony_config_option_t));
-    iburst = (chrony_config_option_t*) calloc(1, sizeof(chrony_config_option_t));
+    for(int i = 0; i < option_count; ++i) {
+        rc = uci_config_section_add_option(section, options[i][0], options[i][1]);
+        when_failed_l(rc, exit, "Cannot add option:[i=%d, OPT=%s, VAL=%s]\n", i, options[i][0], options[i][1]);
+    }
 
-    when_null(hostname, error);
-    when_null(maxpoll, error);
-    when_null(iburst, error);
+exit:
+    return rc;
 
-    (void) chrony_config_section_init(section, "pool");
-    (void) chrony_config_option_init(hostname, "hostname", host);
-    (void) chrony_config_option_init(maxpoll, "maxpoll", "12");
-    (void) chrony_config_option_init(iburst, "iburst", "yes");
-
-    amxc_llist_append(&section->options, &hostname->ll_it);
-    amxc_llist_append(&section->options, &maxpoll->ll_it);
-    amxc_llist_append(&section->options, &iburst->ll_it);
-
-
-    return true;
 error:
-
-    free(hostname);
-    free(maxpoll);
-    free(iburst);
+    free(section);
     return false;
-}
-
-
-static bool chrony_config_option_init(chrony_config_option_t* item, const char* option, const char* value) {
-    bool rc = false;
-
-    when_null(item, exit);
-    when_null(option, exit);
-    when_null(value, exit);
-    rc = true;
-
-    (void) amxc_string_init(&item->option, 0);
-    (void) amxc_string_init(&item->value, 0);
-    (void) amxc_string_set(&item->option, option);
-    (void) amxc_string_set(&item->value, value);
-
-exit:
-    return rc;
-}
-
-static void chrony_config_option_cleanup(chrony_config_option_t* item) {
-    if(NULL != item) {
-        amxc_string_clean(&item->option);
-        amxc_string_clean(&item->value);
-    }
-}
-
-static bool chrony_config_section_init(chrony_config_section_t* section, const char* name) {
-    bool rc = false;
-
-    when_null(section, exit);
-    when_null(name, exit);
-    rc = true;
-
-    (void) amxc_string_init(&section->name, 0);
-    (void) amxc_string_set(&section->name, name);
-
-    (void) amxc_llist_init(&section->options);
-
-exit:
-    return rc;
-}
-
-static void chrony_config_section_cleanup(chrony_config_section_t* section) {
-    if(NULL != section) {
-        amxc_string_clean(&section->name);
-        amxc_llist_clean(&section->options, chrony_config_option_deleter);
-    }
-}
-
-static void chrony_config_option_deleter(amxc_llist_it_t* it) {
-    chrony_config_option_t* opt = amxc_llist_it_get_data(it, chrony_config_option_t, ll_it);
-    if(NULL != opt) {
-        chrony_config_option_cleanup(opt);
-        free(opt);
-    }
 }
 
 static bool chronyd_uci_configuration_reload(void) {

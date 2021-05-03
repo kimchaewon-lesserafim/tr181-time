@@ -71,9 +71,9 @@ typedef struct {
     bool enable_server;
     amxc_llist_t server;
     amxc_string_t server_uci_fmt;
-} uci_config_t;
+} uci_timeserver_config_t;
 
-static uci_config_t configuration;
+static uci_timeserver_config_t configuration;
 
 static const char* uci_config_item_string[] = {
     "system.ntp.enabled",
@@ -86,14 +86,14 @@ static bool uci_update_server_parameter(const char*);
 static bool uci_update_boolean_parameter(bool*, const bool);
 static void uci_rebuild_host_list(void);
 
-void uci_config_init(void) {
+void uci_time_config_init(void) {
     configuration.enable = true;
     configuration.enable_server = false;
     (void) amxc_llist_init(&configuration.server);
     (void) amxc_string_init(&configuration.server_uci_fmt, 0);
 }
 
-void uci_config_cleanup(void) {
+void uci_time_config_cleanup(void) {
     amxc_llist_clean(&configuration.server, amxc_string_list_it_free);
     amxc_string_clean(&configuration.server_uci_fmt);
 }

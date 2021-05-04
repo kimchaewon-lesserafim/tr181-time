@@ -148,7 +148,6 @@ void _ntp_server_changed(UNUSED const char* const event_name,
         when_null(param_table, exit);
         amxc_htable_for_each(it, param_table) {
             const char* key = amxc_htable_it_get_key(it);
-            tr_181_config_item_t item = Tr_181_Undefined;
             amxc_var_t* changed_to = NULL;
             amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
             when_null(server, exit);
@@ -156,8 +155,7 @@ void _ntp_server_changed(UNUSED const char* const event_name,
             changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
             when_null(changed_to, exit);
 
-            item = tr_181_from_string(key);
-            (void) tr_181_set_str_parameter(item, amxc_var_constcast(cstring_t, changed_to));
+            (void) time_config_tr_181_ntp_server_x_update(key, amxc_var_constcast(cstring_t, changed_to));
         }
 
     }

@@ -138,9 +138,6 @@ bool uci_update_parameter(uci_config_item_t item, const char* value) {
     default:
         break;
     }
-    if(updated) {
-        (void) uci_update_system_config();
-    }
     return updated;
 }
 

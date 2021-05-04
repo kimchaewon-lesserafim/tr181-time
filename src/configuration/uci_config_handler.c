@@ -126,6 +126,9 @@ bool uci_config_option_init(uci_config_option_t* item, const char* option, const
     when_null(option, exit);
     when_null(value, exit);
 
+    (void) amxc_string_init(&item->option, 0);
+    (void) amxc_string_init(&item->value, 0);
+
     rc = (0 < amxc_string_set(&item->option, option));
     when_failed(rc, exit)
 
@@ -242,11 +245,13 @@ bool uci_config_section_add_option(uci_config_section_t* section, const char* op
     uci_config_option_t* item = (uci_config_option_t*) calloc(1, sizeof(uci_config_option_t));
 
     when_null(item, error);
-    when_failed(uci_config_option_init(item, option, value), error);
-    when_failed(uci_config_section_append_option(section, item), error);
+    when_failed(uci_config_option_init(item, option, value), cleanup);
+    when_failed(uci_config_section_append_option(section, item), cleanup);
 
     return true;
 
+cleanup:
+    uci_config_option_cleanup(item);
 error:
     free(item);
     return false;
@@ -561,7 +566,9 @@ exit:
 
 static void uci_config_append_tmp_section(uci_config_t* config) {
     if(NULL != tmp_section) {
-        (void) uci_config_add_section(config, tmp_section);
+        if(false == uci_config_add_section(config, tmp_section)) {
+            uci_config_section_cleanup(tmp_section);
+        }
         tmp_section = NULL;
     }
 }

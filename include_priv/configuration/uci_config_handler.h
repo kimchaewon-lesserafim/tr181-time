@@ -102,6 +102,13 @@ bool uci_config_section_add_list(uci_config_section_t* section, uci_config_list_
 bool uci_config_section_add_option(uci_config_section_t* section, const char* option, const char* value);
 bool uci_config_section_append_option(uci_config_section_t* section, uci_config_option_t* option);
 bool uci_config_list_add_item(uci_config_list_t* list, const char* item);
+bool uci_config_construct_section(uci_config_t* config,
+                                  const char* section_name,
+                                  const char* options[][2],
+                                  int option_count);
+
+
+uci_config_section_t* uci_config_get_section(uci_config_t* config, const char* section_name);
 
 bool uci_config_write(const uci_config_t* config);
 bool uci_config_load(uci_config_t* config);

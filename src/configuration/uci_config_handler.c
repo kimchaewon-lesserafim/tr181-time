@@ -86,6 +86,7 @@ static int is_quotation(int c);
 static void uci_config_section_tmp_init(const char*, const char*);
 static void uci_config_append_tmp_section(uci_config_t*);
 
+
 bool uci_config_init(uci_config_t* config, const char* config_file) {
     bool rc = false;
     when_null(config, exit);
@@ -185,6 +186,7 @@ bool uci_config_add_section(uci_config_t* config, uci_config_section_t* section)
 exit:
     return rc;
 }
+
 
 bool uci_config_section_add_list(uci_config_section_t* section, uci_config_list_t* list) {
     bool rc = false;
@@ -299,8 +301,8 @@ void uci_config_drop_sections(uci_config_t* config, const char* section) {
     amxc_llist_for_each(iter, &config->sections) {
         uci_config_section_t* item = amxc_llist_it_get_data(iter, uci_config_section_t, li_it);
         if(NULL != section) {
-            const char* section_name = amxc_string_get(&item->name, 0);
-            if((NULL != section_name) && (0 == strcmp(section, section_name))) {
+            const char* section_type = amxc_string_get(&item->type, 0);
+            if((NULL != section_type) && (0 == strcmp(section, section_type))) {
                 amxc_llist_it_take(iter);
                 uci_config_section_deleter(iter);
             }
@@ -308,6 +310,46 @@ void uci_config_drop_sections(uci_config_t* config, const char* section) {
     }
 exit:
     return;
+}
+
+bool uci_config_construct_section(uci_config_t* config,
+                                  const char* section_name,
+                                  const char* options[][2],
+                                  int option_count) {
+    uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
+    bool rc = false;
+
+    when_failed(uci_config_section_init(section, section_name, NULL), error);
+    when_failed(uci_config_add_section(config, section), error);
+
+    for(int i = 0; i < option_count; ++i) {
+        rc = uci_config_section_add_option(section, options[i][0], options[i][1]);
+        when_failed_l(rc, exit, "Cannot add option:[i=%d, OPT=%s, VAL=%s]\n", i, options[i][0], options[i][1]);
+    }
+
+exit:
+    return rc;
+
+error:
+    free(section);
+    return false;
+}
+
+uci_config_section_t* uci_config_get_section(uci_config_t* config, const char* section_name) {
+    uci_config_section_t* section = NULL;
+
+    when_null(config, exit);
+    when_null(section_name, exit);
+
+    amxc_llist_for_each(iter, &config->sections) {
+        uci_config_section_t* item = amxc_llist_it_get_data(iter, uci_config_section_t, li_it);
+        if((NULL != item) && (0 == strcmp(section_name, amxc_string_get(&item->type, 0)))) {
+            section = item;
+            break;
+        }
+    }
+exit:
+    return section;
 }
 
 void uci_config_dump_stdout(const uci_config_t* config) {
@@ -421,15 +463,20 @@ static void uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* li
                 amxc_string_trim(item, is_quotation);
             }
         }
-        if(0 == strcmp("config", amxc_string_get_text_from_llist(&sliced, 0))) {
+        const char* action = amxc_string_get_text_from_llist(&sliced, 0);
+        if(0 == strcmp("config", action)) {
             uci_config_append_tmp_section(config);
             if(3 == amxc_llist_size(&sliced)) {
                 uci_config_section_tmp_init(
                     amxc_string_get_text_from_llist(&sliced, 1),
-                    amxc_string_get_text_from_llist(&sliced, 12));
+                    amxc_string_get_text_from_llist(&sliced, 2));
             } else {
                 uci_config_section_tmp_init(amxc_string_get_text_from_llist(&sliced, 1), NULL);
             }
+        } else if((0 == strcmp("option", action)) && (3 == amxc_llist_size(&sliced))) {
+            (void) uci_config_section_add_option(tmp_section,
+                                                 amxc_string_get_text_from_llist(&sliced, 1),
+                                                 amxc_string_get_text_from_llist(&sliced, 2));
         }
 
 
@@ -465,3 +512,4 @@ static void uci_config_append_tmp_section(uci_config_t* config) {
         tmp_section = NULL;
     }
 }
+

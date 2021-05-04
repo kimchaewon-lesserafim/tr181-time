@@ -71,10 +71,6 @@ static const char* chrony_config_file = "/etc/config/chrony";
 
 static bool add_static_sections(uci_config_t* config);
 static bool add_pools(uci_config_t* config);
-static bool add_section(uci_config_t* config,
-                        const char* section_name,
-                        const char* options[][2],
-                        int option_count);
 
 static bool chronyd_uci_configuration_reload(void);
 
@@ -117,13 +113,13 @@ static bool add_static_sections(uci_config_t* config) {
         {"limit", "3"}
     };
 
-    rc = add_section(config, "dhcp_ntp_server", dhcp_ntp_server_options, 1);
+    rc = uci_config_construct_section(config, "dhcp_ntp_server", dhcp_ntp_server_options, 1);
     when_failed(rc, exit);
 
-    rc = add_section(config, "allow", allow_options, 1);
+    rc = uci_config_construct_section(config, "allow", allow_options, 1);
     when_failed(rc, exit);
 
-    rc = add_section(config, "makestep", makestep_options, 2);
+    rc = uci_config_construct_section(config, "makestep", makestep_options, 2);
 
 exit:
     return rc;
@@ -141,35 +137,11 @@ static bool add_pools(uci_config_t* config) {
         if(NULL == host) {
             continue;
         }
-        rc = add_section(config, "pool", pool_params, 3);
+        rc = uci_config_construct_section(config, "pool", pool_params, 3);
         when_failed(rc, exit);
     }
 exit:
     return rc;
-}
-
-//TODO: move to uci_config_handler.h
-static bool add_section(uci_config_t* config,
-                        const char* section_name,
-                        const char* options[][2],
-                        int option_count) {
-    uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
-    bool rc = false;
-
-    when_failed(uci_config_section_init(section, section_name, NULL), error);
-    when_failed(uci_config_add_section(config, section), error);
-
-    for(int i = 0; i < option_count; ++i) {
-        rc = uci_config_section_add_option(section, options[i][0], options[i][1]);
-        when_failed_l(rc, exit, "Cannot add option:[i=%d, OPT=%s, VAL=%s]\n", i, options[i][0], options[i][1]);
-    }
-
-exit:
-    return rc;
-
-error:
-    free(section);
-    return false;
 }
 
 static bool chronyd_uci_configuration_reload(void) {

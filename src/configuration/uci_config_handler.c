@@ -308,9 +308,11 @@ bool uci_config_load(uci_config_t* config) {
 
         amxc_string_trim(&s_line, NULL);
         if(true == amxc_string_is_empty(&s_line)) {
+            amxc_string_clean(&s_line);
             continue;
         }
         if('#' == amxc_string_get(&s_line, 0)[0]) {
+            amxc_string_clean(&s_line);
             continue;
         }
         rc = uci_config_parse_line(config, &s_line);

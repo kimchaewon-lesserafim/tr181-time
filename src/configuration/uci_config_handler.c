@@ -80,10 +80,10 @@ static bool uci_config_write_options(FILE*, amxc_llist_t*);
 static bool uci_config_write_lists(FILE*, amxc_htable_t*);
 static bool uci_config_write_stream(FILE*, const uci_config_t*);
 
-static void uci_config_parse_line(uci_config_t*, amxc_string_t*);
+static bool uci_config_parse_line(uci_config_t*, amxc_string_t*);
 static int is_quotation(int c);
 
-static void uci_config_section_tmp_init(const char*, const char*);
+static bool uci_config_section_tmp_init(const char*, const char*);
 static void uci_config_append_tmp_section(uci_config_t*);
 
 
@@ -188,7 +188,7 @@ exit:
 }
 
 
-bool uci_config_section_add_list(uci_config_section_t* section, uci_config_list_t* list) {
+bool uci_config_section_append_list(uci_config_section_t* section, uci_config_list_t* list) {
     bool rc = false;
 
     when_null(section, exit);
@@ -209,6 +209,33 @@ bool uci_config_section_append_option(uci_config_section_t* section, uci_config_
 
 exit:
     return rc;
+}
+bool uci_config_section_add_list(uci_config_section_t* section, const char* list_item, const char* value) {
+    uci_config_list_t* list = uci_config_get_list(section, list_item);
+    bool rc = false;
+    if(NULL == list) {
+        list = (uci_config_list_t*) calloc(1, sizeof(uci_config_list_t));
+        when_null(list, error);
+
+        rc = uci_config_list_init(list, list_item);
+        when_failed(rc, error);
+        rc = uci_config_list_add_item(list, value);
+        when_failed(rc, error);
+
+        rc = uci_config_section_append_list(section, list);
+        when_failed(rc, error);
+    } else {
+        rc = uci_config_list_add_item(list, value);
+        when_failed(rc, exit);
+
+        rc = uci_config_section_append_list(section, list);
+        when_failed(rc, exit);
+    }
+exit:
+    return rc;
+error:
+    free(list);
+    return false;
 }
 
 bool uci_config_section_add_option(uci_config_section_t* section, const char* option, const char* value) {
@@ -281,11 +308,15 @@ bool uci_config_load(uci_config_t* config) {
         if('#' == amxc_string_get(&s_line, 0)[0]) {
             continue;
         }
-        uci_config_parse_line(config, &s_line);
+        rc = uci_config_parse_line(config, &s_line);
+        if(false == rc) {
+            printf("Cannot parse  %s\n", amxc_string_get(&s_line, 0));
+        }
         amxc_string_clean(&s_line);
+        when_failed(rc, cleanup);
     }
 
-
+cleanup:
     fclose(input);
 
 exit:
@@ -313,13 +344,14 @@ exit:
 }
 
 bool uci_config_construct_section(uci_config_t* config,
-                                  const char* section_name,
+                                  const char* type,
+                                  const char* name,
                                   const char* options[][2],
                                   int option_count) {
     uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
     bool rc = false;
 
-    when_failed(uci_config_section_init(section, section_name, NULL), error);
+    when_failed(uci_config_section_init(section, type, name), error);
     when_failed(uci_config_add_section(config, section), error);
 
     for(int i = 0; i < option_count; ++i) {
@@ -359,6 +391,20 @@ void uci_config_dump_stdout(const uci_config_t* config) {
         fprintf(stdout, "### UCI Config Dump End ###\n");
     }
 
+}
+
+uci_config_list_t* uci_config_get_list(uci_config_section_t* section, const char* list_name) {
+    uci_config_list_t* list = NULL;
+    amxc_htable_it_t* iter = NULL;
+    when_null(section, exit);
+    when_null(list_name, exit);
+
+    iter = amxc_htable_get(&section->lists, list_name);
+    if(NULL != iter) {
+        list = amxc_htable_it_get_data(iter, uci_config_list_t, ht_it);
+    }
+exit:
+    return list;
 }
 
 static void uci_config_section_deleter(amxc_llist_it_t* it) {
@@ -431,7 +477,7 @@ static bool uci_config_write_stream(FILE* output, const uci_config_t* config) {
             const char* type = amxc_string_get(&section->type, 0);
             const char* name = amxc_string_get(&section->name, 0);
             if(NULL != name) {
-                rc = (0 < fprintf(output, "config \"%s\" %s\n", name, type));
+                rc = (0 < fprintf(output, "config %s '%s'\n", type, name));
             } else {
                 rc = (0 < fprintf(output, "config %s\n", type));
             }
@@ -452,8 +498,9 @@ exit:
     return rc;
 }
 
-static void uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* line) {
+static bool uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* line) {
     amxc_llist_t sliced;
+    bool rc = false;
     amxc_llist_init(&sliced);
 
     if(AMXC_STRING_SPLIT_OK == amxc_string_split_to_llist(line, &sliced, ' ')) {
@@ -467,23 +514,28 @@ static void uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* li
         if(0 == strcmp("config", action)) {
             uci_config_append_tmp_section(config);
             if(3 == amxc_llist_size(&sliced)) {
-                uci_config_section_tmp_init(
+                rc = uci_config_section_tmp_init(
                     amxc_string_get_text_from_llist(&sliced, 1),
                     amxc_string_get_text_from_llist(&sliced, 2));
             } else {
-                uci_config_section_tmp_init(amxc_string_get_text_from_llist(&sliced, 1), NULL);
+                rc = uci_config_section_tmp_init(amxc_string_get_text_from_llist(&sliced, 1), NULL);
             }
-        } else if((0 == strcmp("option", action)) && (3 == amxc_llist_size(&sliced))) {
-            (void) uci_config_section_add_option(tmp_section,
+
+        } else if(3 == amxc_llist_size(&sliced)) {
+            if(0 == strcmp("option", action)) {
+                rc = uci_config_section_add_option(tmp_section,
+                                                   amxc_string_get_text_from_llist(&sliced, 1),
+                                                   amxc_string_get_text_from_llist(&sliced, 2));
+            } else if(0 == strcmp("list", action)) {
+                rc = uci_config_section_add_list(tmp_section,
                                                  amxc_string_get_text_from_llist(&sliced, 1),
                                                  amxc_string_get_text_from_llist(&sliced, 2));
+            }
         }
-
-
     }
 
-
     amxc_llist_clean(&sliced, amxc_string_list_it_free);
+    return rc;
 }
 
 static int is_quotation(int c) {
@@ -496,14 +548,15 @@ static int is_quotation(int c) {
     }
 }
 
-static void uci_config_section_tmp_init(const char* type, const char* name) {
+static bool uci_config_section_tmp_init(const char* type, const char* name) {
+    bool rc = false;
     tmp_section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
     when_null(tmp_section, exit);
 
-    uci_config_section_init(tmp_section, type, name);
+    rc = uci_config_section_init(tmp_section, type, name);
 
 exit:
-    return;
+    return rc;
 }
 
 static void uci_config_append_tmp_section(uci_config_t* config) {

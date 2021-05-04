@@ -98,17 +98,20 @@ void uci_config_list_cleanup(uci_config_list_t* list);
 void uci_config_option_cleanup(uci_config_option_t* item);
 
 bool uci_config_add_section(uci_config_t* config, uci_config_section_t* section);
-bool uci_config_section_add_list(uci_config_section_t* section, uci_config_list_t* list);
+bool uci_config_section_append_list(uci_config_section_t* section, uci_config_list_t* list);
+bool uci_config_section_add_list(uci_config_section_t* section, const char* list_item, const char* value);
 bool uci_config_section_add_option(uci_config_section_t* section, const char* option, const char* value);
 bool uci_config_section_append_option(uci_config_section_t* section, uci_config_option_t* option);
 bool uci_config_list_add_item(uci_config_list_t* list, const char* item);
 bool uci_config_construct_section(uci_config_t* config,
-                                  const char* section_name,
+                                  const char* type,
+                                  const char* name,
                                   const char* options[][2],
                                   int option_count);
 
 
 uci_config_section_t* uci_config_get_section(uci_config_t* config, const char* section_name);
+uci_config_list_t* uci_config_get_list(uci_config_section_t* section, const char* list_name);
 
 bool uci_config_write(const uci_config_t* config);
 bool uci_config_load(uci_config_t* config);

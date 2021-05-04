@@ -113,13 +113,13 @@ static bool add_static_sections(uci_config_t* config) {
         {"limit", "3"}
     };
 
-    rc = uci_config_construct_section(config, "dhcp_ntp_server", dhcp_ntp_server_options, 1);
+    rc = uci_config_construct_section(config, "dhcp_ntp_server", NULL, dhcp_ntp_server_options, 1);
     when_failed(rc, exit);
 
-    rc = uci_config_construct_section(config, "allow", allow_options, 1);
+    rc = uci_config_construct_section(config, "allow", NULL, allow_options, 1);
     when_failed(rc, exit);
 
-    rc = uci_config_construct_section(config, "makestep", makestep_options, 2);
+    rc = uci_config_construct_section(config, "makestep", NULL, makestep_options, 2);
 
 exit:
     return rc;
@@ -137,7 +137,7 @@ static bool add_pools(uci_config_t* config) {
         if(NULL == host) {
             continue;
         }
-        rc = uci_config_construct_section(config, "pool", pool_params, 3);
+        rc = uci_config_construct_section(config, "pool", NULL, pool_params, 3);
         when_failed(rc, exit);
     }
 exit:

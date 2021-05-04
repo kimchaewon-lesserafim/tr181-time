@@ -67,7 +67,11 @@
 #include "configuration/tr_181.h"
 #include "configuration/uci_config_handler.h"
 
+#ifndef UNIT_TEST
 static const char* chrony_config_file = "/etc/config/chrony";
+#else
+static const char* chrony_config_file = "chrony.conf";
+#endif
 
 static bool add_static_sections(uci_config_t* config);
 static bool add_pools(uci_config_t* config);

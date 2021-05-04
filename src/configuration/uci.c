@@ -75,7 +75,11 @@ typedef struct {
 } uci_timeserver_config_t;
 
 static uci_timeserver_config_t configuration;
+#ifndef UNIT_TEST
 static const char* uci_config_file = "/etc/config/system";
+#else
+static const char* uci_config_file = "system.conf";
+#endif
 
 static const char* uci_config_item_string[] = {
     "system.ntp.enabled",

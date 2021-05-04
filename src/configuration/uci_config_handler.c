@@ -119,7 +119,7 @@ exit:
 }
 
 bool uci_config_option_init(uci_config_option_t* item, const char* option, const char* value) {
-    bool rc;
+    bool rc = false;
 
     when_null(item, exit);
     when_null(option, exit);

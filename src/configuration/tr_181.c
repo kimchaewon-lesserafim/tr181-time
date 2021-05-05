@@ -115,12 +115,14 @@ const char* tr_181_to_string(tr_181_config_item_t item) {
 
 tr_181_config_item_t tr_181_from_string(const char* item_str) {
     tr_181_config_item_t item = Tr_181_Undefined;
+    when_null(item_str, exit);
     for(int i = Tr_181_Enable; i <= Tr_181_Undefined; ++i) {
         if(strcmp(item_str, tr_181_config_item_string[i]) == 0) {
             item = (tr_181_config_item_t) i;
             break;
         }
     }
+exit:
     return item;
 }
 

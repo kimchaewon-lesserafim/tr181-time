@@ -105,12 +105,14 @@ const char* uci_config_item_to_string(uci_config_item_t item) {
 
 uci_config_item_t uci_config_item_from_string(const char* item_str) {
     uci_config_item_t item = System_ntp_undefined;
+    when_null(item_str, exit);
     for(int i = System_ntp_enabled; i <= System_ntp_undefined; ++i) {
         if(strcmp(item_str, uci_config_item_string[i]) == 0) {
             item = (uci_config_item_t) i;
             break;
         }
     }
+exit:
     return item;
 }
 

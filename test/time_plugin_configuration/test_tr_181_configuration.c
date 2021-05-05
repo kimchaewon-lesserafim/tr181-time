@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,15 +59,70 @@
 ****************************************************************************/
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
+#include <string.h>
 
-#include "test_parameters_change.h"
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_time_plugin_can_be_enabled)
-    };
-    return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+
+#include <amxo/amxo.h>
+
+#include "utils.h"
+#include "configuration/tr_181.h"
+#include "test_tr_181_configuration.h"
+
+#define NTP_SERVER_ITEMS_COUNT (5)
+
+static const char* test_ntp_servers[NTP_SERVER_ITEMS_COUNT] = {
+    "0.openwrt.pool.ntp.org",
+    "1.openwrt.pool.ntp.org",
+    "2.openwrt.pool.ntp.org",
+    "3.openwrt.pool.ntp.org",
+    "4.openwrt.pool.ntp.org"
+};
+
+static const char* test_time_zone = "EST+5 EDT,M4.1.0/2,M10.5.0/2";
+
+int test_tr_181_configuration_setup(UNUSED void** state) {
+    tr_181_init();
+    return 0;
+}
+
+int test_tr_181_configuration_teardown(UNUSED void** state) {
+    tr_181_cleanup();
+    return 0;
+}
+
+void test_tr_181_configuration_set_ntp_servers(UNUSED void** state) {
+
+    for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
+        assert_null(tr_181_get_str_parameter((tr_181_config_item_t) i));
+        assert_true(tr_181_set_str_parameter((tr_181_config_item_t) i, test_ntp_servers[i - 1]));
+    }
+
+    for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
+        const char* server = tr_181_get_str_parameter((tr_181_config_item_t) i);
+        assert_non_null(server);
+        assert_int_equal(strcmp(server, test_ntp_servers[i - 1]), 0);
+    }
+}
+
+void test_tr_181_configuration_set_time_zone(UNUSED void** state) {
+    const char* tr_181_config_item_key = "LocalTimeZone";
+    tr_181_config_item_t item = tr_181_from_string(tr_181_config_item_key);
+
+    assert_int_equal(item, Tr_181_LocalTimeZone);
+    assert_null(tr_181_get_str_parameter(item));
+
+    assert_true(tr_181_set_str_parameter(item, test_time_zone));
+    assert_false(tr_181_set_str_parameter(item, test_time_zone));
+
+    assert_int_equal(strcmp(test_time_zone, tr_181_get_str_parameter(item)), 0);
 }

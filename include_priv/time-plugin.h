@@ -78,11 +78,7 @@ extern "C"
 
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
-
-#define PRIVATE __attribute__ ((visibility("hidden")))
-#define UNUSED __attribute__((unused))
-
-#define ME "time"
+#include "utils.h"
 
 typedef struct _time_app {
     amxd_dm_t* dm;
@@ -114,6 +110,11 @@ amxd_status_t _update_status(amxd_object_t* object,
                              amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret);
+
+amxd_status_t _update_uci(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
 
 amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
                                                    amxd_param_t* param,

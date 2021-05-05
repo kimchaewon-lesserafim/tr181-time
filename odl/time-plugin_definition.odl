@@ -1,6 +1,20 @@
 %define {
     %persistent object Time {
         /**
+         *
+         *  Publish UCI system.ntp.{option} parameter value to DM to align mapped TR-181 parameters in accordance to
+         *  change in UCI configuration
+         *
+         * @param param - UCI NTP parameter in format:
+         *                system.ntp.{option} with possible values ["enabled", "server_enable", "server"]
+         *
+         * @param value - Value of specified UCI parameter in same format as `uci show system.ntp.{option} output
+         *
+         * @version 1.0
+         */
+         %protected  void  update_uci(%in %mandatory string param, %in %mandatory string value);
+
+        /**
          * Enables/disables the NTP daemon.
          *
          * @version 1.0
@@ -22,6 +36,7 @@
         /**
          * Request Status parameter update
          *
+         * @version 1.0
          */
         string update_status();
 

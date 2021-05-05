@@ -1,0 +1,142 @@
+/****************************************************************************
+**
+** Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <amxc/amxc.h>
+
+#include "utils.h"
+#include "configuration/time_configuration.h"
+#include "configuration/tr_181.h"
+#include "configuration/uci.h"
+
+static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t);
+static void align_uci_with_tr_181(tr_181_config_item_t);
+static void align_tr_181_with_uci(uci_config_item_t);
+
+void time_config_init(void) {
+    tr_181_init();
+    uci_config_init();
+}
+
+void time_config_cleanup(void) {
+    tr_181_cleanup();
+    uci_config_cleanup();
+}
+
+void time_config_set_enable(bool value) {
+    if(tr_181_set_enable(value)) {
+        (void) uci_set_enable(value);
+    }
+}
+
+bool time_config_uci_update(const char* param, const char* value) {
+    bool status = false;
+    uci_config_item_t item = System_ntp_undefined;
+
+    when_null(param, exit);
+    when_null(value, exit);
+    item = uci_config_item_from_string(param);
+    when_failed_l(System_ntp_undefined != item, exit, "Incorrect UCI parameter %s\n", param);
+
+    status = true;
+    if(uci_update_parameter(item, value)) {
+        align_tr_181_with_uci(item);
+    }
+
+exit:
+    return status;
+}
+
+void time_config_tr_181_ntp_server_x_update(const char* param, const char* value) {
+    tr_181_config_item_t item = tr_181_from_string(param);
+    if((Tr_181_NTPServer1 <= item) && (Tr_181_NTPServer5 >= item)) {
+        if(tr_181_set_str_parameter(item, value)) {
+            align_uci_with_tr_181(item);
+        }
+    }
+}
+
+static void align_uci_with_tr_181(tr_181_config_item_t item) {
+    const char* value = tr_181_get_str_parameter(item);
+    int server_item_index = tr_181_ntp_server_to_uci_mapping(item);
+    if(NULL != value) {
+        (void) uci_set_server_item(server_item_index, value);
+    }
+}
+
+static void align_tr_181_with_uci(uci_config_item_t item) {
+    if(System_ntp_enabled == item) {
+        tr_181_set_enable(uci_get_enable());
+    } else if(System_ntp_server == item) {
+        for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
+            const char* value = uci_get_server_item(tr_181_ntp_server_to_uci_mapping((tr_181_config_item_t) i));
+            if(NULL == value) {
+                continue;
+            }
+            (void) tr_181_set_str_parameter((tr_181_config_item_t) i, value);
+        }
+    }
+}
+
+static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t item) {
+    return item - (int) Tr_181_NTPServer1;
+}

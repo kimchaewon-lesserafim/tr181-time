@@ -58,12 +58,12 @@
 **
 ****************************************************************************/
 
-#ifndef __TR181_TIME_TEST_START_STOP_H__
-#define __TR181_TIME_TEST_START_STOP_H__
 
-int test_time_plugin_setup(void** state);
-int test_time_plugin_teardown(void** state);
+#ifndef TR181_TIME_NTP_STATE_MOCK_H
+#define TR181_TIME_NTP_STATE_MOCK_H
 
-void test_time_plugin_can_be_enabled(void** state);
+#include "ntp_state.h"
 
-#endif //TR181_TIME_TEST_START_STOP_H
+void mock_set_ntp_status(ntp_sync_state_t);
+
+#endif //TR181_TIME_NTP_STATE_MOCK_H

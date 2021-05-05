@@ -120,6 +120,9 @@ void time_config_tr_181_ntp_server_x_update(const char* param, const char* value
     if((Tr_181_NTPServer1 <= item) && (Tr_181_NTPServer5 >= item)) {
         if(tr_181_set_str_parameter(item, value)) {
             align_uci_with_tr_181(item);
+            if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
+                ntp_daemon_service_restart();
+            }
         }
     }
 }

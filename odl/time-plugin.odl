@@ -64,7 +64,7 @@
 
     // SAHTRACE
     sahtrace = {
-        type = "stdout",
+        type = "syslog",
         level = 500
     };
     trace-zones =  [ "time-main" ];

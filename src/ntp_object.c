@@ -63,9 +63,6 @@
 #include "ntp_object.h"
 #include "ntp_state.h"
 
-#define SYNC_NOT_REACHED_POLL_INTERVAL (2000u)
-#define SYNC_REACHED_POLL_INTERVAL (60000u)
-
 typedef struct {
     bool enable;
     ntp_sync_state_t sync_state;

@@ -23,11 +23,14 @@ CFLAGS += -DCHRONY_BACKEND
 endif
 
 BACKEND_SRCDIR = $(SRCDIR)/$(BACKEND_SRC)
+CONFIG_SRCDIR = $(SRCDIR)/configuration
 
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+CONFIG_SOURCES =  $(wildcard $(CONFIG_SRCDIR)/*.c)
 BACKEND_SOURCES = $(wildcard $(BACKEND_SRCDIR)/*.c)
 
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
+CONFIG_OBJECTS = $(addprefix $(OBJDIR)/configuration/,$(notdir $(CONFIG_SOURCES:.c=.o)))
 BACKEND_OBJECTS = $(addprefix $(OBJDIR)/$(BACKEND_SRC)/,$(notdir $(BACKEND_SOURCES:.c=.o)))
 
 
@@ -46,15 +49,17 @@ else
 endif
 
 LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) \
-           -lamxc -lamxp -lamxd -lamxo
+           -lamxc -lamxp -lamxd -lamxo -lsahtrace
 
+CFLAGS += -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 # targets
 all: $(TARGET_SO)
 
-$(TARGET_SO): $(OBJECTS) $(BACKEND_OBJECTS)
-	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(BACKEND_OBJECTS) $(LDFLAGS)
+$(TARGET_SO): $(OBJECTS) $(CONFIG_OBJECTS) $(BACKEND_OBJECTS)
+	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(CONFIG_OBJECTS) $(BACKEND_OBJECTS) $(LDFLAGS)
 
 -include $(OBJECTS:.o=.d)
+-include $(CONFIG_OBJECTS:.o=.d)
 -include $(BACKEND_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
@@ -65,10 +70,17 @@ $(OBJDIR)/$(BACKEND_SRC)/%.o: $(BACKEND_SRC)/%.c | $(OBJDIR)/$(BACKEND_SRC)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
+$(OBJDIR)/configuration/%.o: configuration/%.c | $(OBJDIR)/configuration/
+	$(CC) $(CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
 $(OBJDIR)/:
 	$(MKDIR) -p $@
 
 $(OBJDIR)/$(BACKEND_SRC)/:
+	$(MKDIR) -p $@
+
+$(OBJDIR)/configuration/:
 	$(MKDIR) -p $@
 
 clean:

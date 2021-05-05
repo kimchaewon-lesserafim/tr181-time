@@ -66,8 +66,14 @@ extern "C"
 #endif
 
 #include <stdbool.h>
+#include <debug/sahtrace.h>
 
-#define when_failed_l(cond, label, ...) if(false == (cond)) { fprintf(stderr, __VA_ARGS__); goto label; }
+#define ME "time-main"
+
+#define PRIVATE __attribute__ ((visibility("hidden")))
+#define UNUSED __attribute__((unused))
+
+#define when_failed_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
 #define when_failed(cond, label) if(false == (cond)) { goto label; }
 
 #define when_null(cond, label) if(NULL == (cond)) { goto label; }

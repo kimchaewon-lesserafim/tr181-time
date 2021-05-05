@@ -92,7 +92,7 @@ int ntp_socket(unsigned int port) {
     when_failed_l(-1 != sock, exit, "Socket creation error: %d\n", errno);
 
     if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
-        fprintf(stderr, "Cannot connect to NTP daemon on port %d\n", port);
+        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d\n", port);
         close(sock);
         sock = -1;
     }
@@ -108,7 +108,8 @@ int wait_for_response(int sock) {
         .tv_usec = 0
     };
 
-    fd_set fds = {0};
+    fd_set fds;
+    memset(&fds, 0, sizeof(fd_set));
 
     FD_SET(sock, &fds);
     return select(sock + 1, &fds, (fd_set*) 0, (fd_set*) 0, &tv);

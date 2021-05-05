@@ -38,7 +38,7 @@ BACKEND_OBJECTS = $(addprefix $(OBJDIR)/$(BACKEND_SRC)/,$(notdir $(BACKEND_SOURC
 CFLAGS += -Werror -Wall -Wextra \
           -Wformat=2 -Wshadow \
           -Wwrite-strings -Wredundant-decls \
-		  -Wpedantic -Wmissing-declarations -Wno-attributes \
+		  -Wmissing-declarations -Wno-attributes \
 		  -Wno-format-nonliteral \
 		  -fPIC -g3 $(addprefix -I ,$(INCDIRS))
 

@@ -77,6 +77,8 @@ dependencies:
       min: "*"
     - name: "libsahtrace"
       min: "*"
+    - name: "mod-dmext"
+      min: "*"
 
   runtime:
     - name: "libamxc"
@@ -86,3 +88,4 @@ dependencies:
     - name: "libamxo"
     - name: "amxrt"
     - name: "libsahtrace"
+    - name: "mod-dmext"

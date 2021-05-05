@@ -30,7 +30,7 @@
 ** source or binary form) alone; or
 **
 ** (b) combination of their Contribution(s) with the work of
-** stderrauthorship to which such Contribution(s) was added by such
+** authorship to which such Contribution(s) was added by such
 ** copyright holder or contributor, if, at the time the Contribution
 ** is added, such addition causes such combination to be necessarily
 ** infringed. The patent license shall not apply to any other

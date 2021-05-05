@@ -108,7 +108,8 @@ int wait_for_response(int sock) {
         .tv_usec = 0
     };
 
-    fd_set fds = {0};
+    fd_set fds;
+    memset(&fds, 0, sizeof(fd_set));
 
     FD_SET(sock, &fds);
     return select(sock + 1, &fds, (fd_set*) 0, (fd_set*) 0, &tv);

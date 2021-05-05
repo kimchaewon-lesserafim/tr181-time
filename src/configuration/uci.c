@@ -156,12 +156,11 @@ void uci_set_server_item(int index, const char* value) {
     amxc_string_t* item = NULL;
     if(NULL == iter) {
         (void) amxc_llist_add_string(&configuration.server, value);
-        uci_rebuild_host_list();
     } else {
         item = amxc_llist_it_get_data(iter, amxc_string_t, it);
         (void) amxc_string_set(item, value);
-        uci_rebuild_host_list();
     }
+    uci_rebuild_host_list();
 }
 
 bool uci_get_enable(void) {

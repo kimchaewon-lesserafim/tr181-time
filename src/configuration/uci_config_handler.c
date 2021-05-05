@@ -78,6 +78,7 @@ static void uci_config_section_option_deleter(amxc_llist_it_t*);
 
 static bool uci_config_write_options(FILE*, amxc_llist_t*);
 static bool uci_config_write_lists(FILE*, amxc_htable_t*);
+static bool uci_config_write_list(FILE*, uci_config_list_t*, const char*);
 static bool uci_config_write_stream(FILE*, const uci_config_t*);
 
 static bool uci_config_parse_line(uci_config_t*, amxc_string_t*);
@@ -458,24 +459,32 @@ static bool uci_config_write_lists(FILE* config, amxc_htable_t* lists) {
     amxc_htable_for_each(iter, lists) {
         uci_config_list_t* list = amxc_htable_it_get_data(iter, uci_config_list_t, ht_it);
         const char* key = amxc_htable_it_get_key(iter);
-        when_null(list, error);
-
-        amxc_llist_for_each(it, &list->items) {
-            amxc_string_t* item = amxc_llist_it_get_data(it, amxc_string_t, it);
-            when_null(item, error);
-            when_failed(0 < fprintf(config, "\tlist %s '%s'\n",
-                                    key,
-                                    amxc_string_get(item, 0)),
-                        error);
-
-        }
+        when_failed(uci_config_write_list(config, list, key), error);
     }
+
 
     return true;
 error:
     return false;
 }
 
+static bool uci_config_write_list(FILE* config, uci_config_list_t* list, const char* key) {
+    when_null(list, error);
+    when_null(key, error);
+
+    amxc_llist_for_each(it, &list->items) {
+        amxc_string_t* item = amxc_llist_it_get_data(it, amxc_string_t, it);
+        when_null(item, error);
+        when_failed(0 < fprintf(config, "\tlist %s '%s'\n",
+                                key,
+                                amxc_string_get(item, 0)),
+                    error);
+
+    }
+    return true;
+error:
+    return false;
+}
 static bool uci_config_write_stream(FILE* output, const uci_config_t* config) {
     bool rc = false;
     amxc_llist_for_each(iter, &config->sections) {

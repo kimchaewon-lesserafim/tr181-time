@@ -119,7 +119,7 @@ static int unix_socket(void) {
         strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
 
         if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
-            fprintf(stderr, "Cannot connect to chronyd via socket file: Errno =  %d\n", errno);
+            SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d\n", errno);
             CLEAN_FD(sock);
         }
     }
@@ -136,7 +136,7 @@ static bool set_nonblock(int socket) {
 
     if(-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
         rc = false;
-        fprintf(stderr, "Unable to set FD flags %d\n", errno);
+        SAH_TRACEZ_ERROR(ME, "Unable to set FD flags %d\n", errno);
     }
 
 exit:

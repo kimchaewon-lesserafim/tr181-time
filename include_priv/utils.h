@@ -30,7 +30,7 @@
 ** source or binary form) alone; or
 **
 ** (b) combination of their Contribution(s) with the work of
-** authorship to which such Contribution(s) was added by such
+** stderrauthorship to which such Contribution(s) was added by such
 ** copyright holder or contributor, if, at the time the Contribution
 ** is added, such addition causes such combination to be necessarily
 ** infringed. The patent license shall not apply to any other
@@ -66,11 +66,14 @@ extern "C"
 #endif
 
 #include <stdbool.h>
+#include <debug/sahtrace.h>
+
+#define ME "time-main"
 
 #define PRIVATE __attribute__ ((visibility("hidden")))
 #define UNUSED __attribute__((unused))
 
-#define when_failed_l(cond, label, ...) if(false == (cond)) { fprintf(stderr, __VA_ARGS__); goto label; }
+#define when_failed_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
 #define when_failed(cond, label) if(false == (cond)) { goto label; }
 
 #define when_null(cond, label) if(NULL == (cond)) { goto label; }

@@ -195,7 +195,7 @@ static bool uci_update_server_parameter(const char* server) {
         }
         if(AMXC_STRING_SPLIT_OK !=
            (split_status = amxc_string_split_to_llist(&configuration.server_uci_fmt, &configuration.server, ' '))) {
-            fprintf(stderr, "Cannot split uci host list. RC = %d\n", split_status);
+            SAH_TRACEZ_ERROR(ME, "Cannot split uci host list. RC = %d\n", split_status);
             amxc_llist_clean(&configuration.server, amxc_string_list_it_free);
         } else {
             updated = true;

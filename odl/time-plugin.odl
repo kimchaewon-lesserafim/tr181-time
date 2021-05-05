@@ -62,6 +62,13 @@
     name = "time-plugin";
     import-dbg = true;
 
+    // SAHTRACE
+    sahtrace = {
+        type = "stdout",
+        level = 500
+    };
+    trace-zones =  [ "time-main" ];
+
     // main files
     definition_file = "${name}_definition.odl";
     defaults_file = "${name}_defaults.odl";

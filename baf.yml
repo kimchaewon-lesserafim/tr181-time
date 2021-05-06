@@ -6,7 +6,8 @@ type: plugin
 category: amx
 
 urls:
-  proprietary: "https://gitlab.com/soft.at.home/plugins/tr181-time"
+  proprietary: "https://gitlabinternal.softathome.com/hop/mirrors/tr181-time"
+  opensource: "https://gitlab.com/soft.at.home/plugins/tr181-time"
 
 licenses:
   - name: "SAH"

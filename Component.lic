@@ -6,5 +6,5 @@
 ###           To regenerate this file manually, please refer to the BAF README:                 ###
 ###           https://gitlabinternal.softathome.com/sofa/gitlab-ci/baf/-/blob/master/README.md  ###
 ###################################################################################################
-/:sah:proprietary
+/:opensource:BSD-2-Clause-Patent
 

@@ -7,9 +7,10 @@ category: amx
 
 urls:
   proprietary: "https://gitlab.com/soft.at.home/plugins/tr181-time"
-
+  opensource: "https://gitlab.com/soft.at.home/plugins/tr181-time"
+  
 licenses:
-  - name: "SAH"
+- name: "BSD-2-Clause-Patent"
 
 configs:
   CONFIG_SAH_AMX_TR181_TIME:

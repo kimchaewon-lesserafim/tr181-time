@@ -60,12 +60,13 @@
 #include <stdbool.h>
 
 #include "ntp_daemon/service.h"
+#include "utils.h"
 
 static bool running = false;
 bool ntp_daemon_service_running(void) {
     return running;
 }
-bool ntp_daemon_service_start(void) {
+bool ntp_daemon_service_start(UNUSED amxp_slot_fn_t callback) {
     running = true;
     return true;
 }

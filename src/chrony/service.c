@@ -58,28 +58,38 @@
 **
 ****************************************************************************/
 #include <stdio.h>
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
 
 #include "utils.h"
 #include "ntp_daemon/service.h"
 
+#define TERMINATE_TIMEOUT_MS (10)
+#define PROCESS_STILL_RUNNING (1)
 
 static amxp_subproc_t* chronyd = NULL;
+static amxp_slot_fn_t termination_callback = NULL;
+
+static void crash_handler(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv);
+
 
 bool ntp_daemon_service_running(void) {
     return NULL == chronyd ? false : amxp_subproc_is_running(chronyd);
 }
 
-bool ntp_daemon_service_start(void) {
+bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
     bool rc = false;
     if(NULL == chronyd) {
         const char* args[] = {"/usr/sbin/chronyd",
-            "-n",
-            "-f",
-            "/var/etc/chrony.conf",
+            "-d",
+            "-x",
+//            "/var/etc/chrony.conf",
             NULL};
         amxp_subproc_new(&chronyd);
+        termination_callback = callback;
+
+        amxp_slot_connect(amxp_subproc_get_sigmngr(chronyd), "stop", NULL, crash_handler, NULL);
+
         rc = (0 == amxp_subproc_vstart(chronyd, (char**) args));
     }
 
@@ -89,13 +99,28 @@ bool ntp_daemon_service_start(void) {
 
 void ntp_daemon_service_terminate(void) {
     if((NULL != chronyd) && (ntp_daemon_service_running())) {
+        amxp_slot_disconnect(amxp_subproc_get_sigmngr(chronyd), "stop", crash_handler);
+        termination_callback = NULL;
+
         amxp_subproc_kill(chronyd, SIGTERM);
-        amxp_subproc_wait(chronyd, 2);
+        if(PROCESS_STILL_RUNNING == amxp_subproc_wait(chronyd, TERMINATE_TIMEOUT_MS)) {
+            amxp_subproc_kill(chronyd, SIGKILL);
+        }
         amxp_subproc_delete(&chronyd);
     }
 }
 
 void ntp_daemon_service_restart(void) {
     ntp_daemon_service_terminate();
-    (void) ntp_daemon_service_start();
+    (void) ntp_daemon_service_start(termination_callback);
+}
+
+static void crash_handler(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv) {
+    if(NULL != termination_callback) {
+        termination_callback(sig_name, data, priv);
+    }
+    termination_callback = NULL;
+    amxp_subproc_delete(&chronyd);
 }

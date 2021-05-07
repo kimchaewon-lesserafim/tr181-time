@@ -74,6 +74,9 @@ static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
 static const char* update_ntp_status(void);
 static void toggle_ntp_daemon_state(bool);
 static amxd_status_t update_dm_status_parameter(const char*);
+static void ntp_daemon_termination_event_handler(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 void* const priv);
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
@@ -104,7 +107,7 @@ int _time_main(int reason,
         printf("*************************************\n");
         app.dm = dm;
         app.parser = parser;
-
+        ntp_init(ntp_daemon_termination_event_handler);
         time_config_init();
         amxp_timer_new(&app.timer, check_ntp_sync_status_cb, NULL);
         ntp_sync_state_register_timer(app.timer);
@@ -115,6 +118,7 @@ int _time_main(int reason,
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app.timer);
         time_config_cleanup();
+        ntp_cleanup();
         if(ntp_daemon_service_running()) {
             ntp_daemon_service_terminate();
         }
@@ -246,4 +250,12 @@ static const char* update_ntp_status(void) {
         status = NULL;
     }
     return status;
+}
+
+static void ntp_daemon_termination_event_handler(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 UNUSED void* const priv) {
+    int pid = amxc_var_dyncast(int64_t, amxc_var_get_key(data, "PID", AMXC_VAR_FLAG_DEFAULT));
+    SAH_TRACEZ_ERROR(ME, "NTP Daemon terminated:[PID=%d, Signal=%s]", pid, sig_name);
+    (void) update_ntp_status();
 }

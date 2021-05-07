@@ -57,97 +57,45 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef _POSIX_SOURCE
-#define _POSIX_SOURCE
-#endif
-
 #include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-#include <pthread.h>
-#include <signal.h>
-#include <unistd.h>
-
-#include <sys/wait.h>
-#include <sys/types.h>
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
 
 #include "utils.h"
 #include "ntp_daemon/service.h"
 
-typedef struct {
-    pid_t service_pid;
-    const char* name;
-    pthread_t work_thread;
-} chronyd_service_t;
 
-static chronyd_service_t chronyd = {
-    .service_pid = -1,
-    .name = "/usr/sbin/chronyd",
-    .work_thread = 0
-};
-
-static pthread_mutex_t guard;
-
-static void* spawner(void*);
-
-static pid_t get_pid(void);
-
-static void set_pid(pid_t);
+static amxp_subproc_t* chronyd = NULL;
 
 bool ntp_daemon_service_running(void) {
-    return (-1 != get_pid());
+    return NULL == chronyd ? false : amxp_subproc_is_running(chronyd);
 }
 
 bool ntp_daemon_service_start(void) {
-    return (0 == pthread_create(&chronyd.work_thread, NULL, spawner, NULL));
+    bool rc = false;
+    if(NULL == chronyd) {
+        const char* args[] = {"/usr/sbin/chronyd",
+            "-n",
+            "-f",
+            "/var/etc/chrony.conf",
+            NULL};
+        amxp_subproc_new(&chronyd);
+        rc = (0 == amxp_subproc_vstart(chronyd, (char**) args));
+    }
+
+    return rc;
+
 }
 
 void ntp_daemon_service_terminate(void) {
-    pid_t pid = get_pid();
-    printf("Terminate chronyd [PID=%d]\n", pid);
-    if(-1 != pid) {
-        kill(pid, SIGKILL);
+    if((NULL != chronyd) && (ntp_daemon_service_running())) {
+        amxp_subproc_kill(chronyd, SIGTERM);
+        amxp_subproc_wait(chronyd, 2);
+        amxp_subproc_delete(&chronyd);
     }
-    (void) pthread_join(chronyd.work_thread, NULL);
-
 }
 
 void ntp_daemon_service_restart(void) {
     ntp_daemon_service_terminate();
     (void) ntp_daemon_service_start();
-}
-
-static void* spawner(UNUSED void* param) {
-    pid_t pid = fork();
-    if(-1 == pid) {
-        fprintf(stderr, "Error! Fork failed\n");
-    } else if(pid > 0) {
-        int status;
-        set_pid(pid);
-        waitpid(pid, &status, 0);
-        set_pid(-1);
-    } else {
-        char* args[] = {(char*) "chronyd",
-            (char*) "-n",
-            (char*) "-f",
-            (char*) "/var/etc/chrony.conf",
-            (char*) NULL};
-        execv(chronyd.name, args);
-        _exit(EXIT_FAILURE);
-    }
-    return NULL;
-}
-
-static pid_t get_pid(void) {
-    pid_t pid = -1;
-    pthread_mutex_lock(&guard);
-    pid = chronyd.service_pid;
-    pthread_mutex_unlock(&guard);
-    return pid;
-}
-
-static void set_pid(pid_t pid) {
-    pthread_mutex_lock(&guard);
-    chronyd.service_pid = pid;
-    pthread_mutex_unlock(&guard);
 }

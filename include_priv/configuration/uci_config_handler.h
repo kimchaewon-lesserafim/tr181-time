@@ -106,8 +106,7 @@ bool uci_config_list_add_item(uci_config_list_t* list, const char* item);
 bool uci_config_construct_section(uci_config_t* config,
                                   const char* type,
                                   const char* name,
-                                  const char* options[][2],
-                                  int option_count);
+                                  amxc_var_t* options);
 
 
 uci_config_section_t* uci_config_get_section(uci_config_t* config, const char* section_name);

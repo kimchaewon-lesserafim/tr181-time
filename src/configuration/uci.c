@@ -207,7 +207,7 @@ static bool uci_update_server_parameter(const char* server) {
         }
         if(AMXC_STRING_SPLIT_OK !=
            (split_status = amxc_string_split_to_llist(&configuration.server_uci_fmt, &configuration.server, ' '))) {
-            SAH_TRACEZ_ERROR(ME, "Cannot split uci host list. RC = %d\n", split_status);
+            SAH_TRACEZ_ERROR(ME, "Cannot split uci host list. RC = %d", split_status);
             amxc_llist_clean(&configuration.server, amxc_string_list_it_free);
         } else {
             updated = true;
@@ -239,9 +239,8 @@ static bool uci_update_system_config(void) {
     when_failed(rc, exit);
 
     if(false == uci_config_load(&systemconf)) {
-        fprintf(stderr, "Cannot parse config %s\n", uci_config_file);
+        SAH_TRACEZ_ERROR(ME, "Cannot parse config %s", uci_config_file);
     } else {
-        uci_config_dump_stdout(&systemconf);
         uci_config_drop_sections(&systemconf, "timeserver");
     }
 
@@ -258,12 +257,13 @@ exit:
 static bool uci_construct_config_section(uci_config_t* config) {
     bool rc = false;
     uci_config_section_t* section = NULL;
-    const char* params[][2] = {
-        {"enabled", uci_get_enable() ? "1" : "0"},
-        {"enable_server", uci_get_server_enable() ? "1" : "0"}
-    };
+    amxc_var_t options;
+    amxc_var_init(&options);
 
-    rc = uci_config_construct_section(config, "timeserver", "ntp", params, 2);
+    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &options, "enabled", uci_get_enable() ? "1" : "0");
+    amxc_var_add_key(cstring_t, &options, "enable_server", uci_get_server_enable() ? "1" : "0");
+    rc = uci_config_construct_section(config, "timeserver", "ntp", &options);
     when_failed(rc, exit);
 
     section = uci_config_get_section(config, "timeserver");
@@ -280,5 +280,6 @@ static bool uci_construct_config_section(uci_config_t* config) {
     }
 
 exit:
+    amxc_var_clean(&options);
     return rc;
 }

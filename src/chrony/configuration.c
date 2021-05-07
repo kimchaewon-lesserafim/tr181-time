@@ -84,13 +84,12 @@ bool ntp_daemon_write_config_file(void) {
 
     when_failed(rc, exit);
     if(false == uci_config_load(&chronyd_conf)) {
-        fprintf(stdout, "Chronyd configuration file not exist generate default one\n");
+        SAH_TRACEZ_INFO(ME, "Chronyd configuration file not exist generate default one");
         rc = add_static_sections(&chronyd_conf);
-        when_failed_l(rc, exit, "Unable to add static sections\n");
+        when_failed_l(rc, exit, "Unable to add static sections");
         rc = add_pools(&chronyd_conf);
-        when_failed_l(rc, exit, "Cannot add pools\n");
+        when_failed_l(rc, exit, "Cannot add pools");
     } else {
-        uci_config_dump_stdout(&chronyd_conf);
         uci_config_drop_sections(&chronyd_conf, "pool");
 
         rc = add_pools(&chronyd_conf);
@@ -104,47 +103,54 @@ exit:
     uci_config_cleanup(&chronyd_conf);
     return rc;
 }
+
 static bool add_static_sections(uci_config_t* config) {
     bool rc = false;
-    const char* dhcp_ntp_server_options[][2] = {
-        {"iburst", "yes"}
-    };
-    const char* allow_options[][2] = {
-        {"interface", "lan"}
-    };
-    const char* makestep_options[][2] = {
-        {"threshold", "1.0"},
-        {"limit", "3"}
-    };
+    amxc_var_t options;
 
-    rc = uci_config_construct_section(config, "dhcp_ntp_server", NULL, dhcp_ntp_server_options, 1);
+    amxc_var_init(&options);
+    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &options, "iburst", "yes");
+    rc = uci_config_construct_section(config, "dhcp_ntp_server", NULL, &options);
     when_failed(rc, exit);
 
-    rc = uci_config_construct_section(config, "allow", NULL, allow_options, 1);
+    amxc_var_clean(&options);
+    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &options, "interface", "lan");
+    rc = uci_config_construct_section(config, "allow", NULL, &options);
     when_failed(rc, exit);
 
-    rc = uci_config_construct_section(config, "makestep", NULL, makestep_options, 2);
+    amxc_var_clean(&options);
+    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &options, "threshold", "1.0");
+    amxc_var_add_key(cstring_t, &options, "limit", "3");
+    rc = uci_config_construct_section(config, "makestep", NULL, &options);
 
 exit:
+    amxc_var_clean(&options);
     return rc;
 }
 
 static bool add_pools(uci_config_t* config) {
     bool rc = true;
+    amxc_var_t options;
+    amxc_var_init(&options);
     for(int i = Tr_181_NTPServer1; i <= Tr_181_NTPServer5; ++i) {
         const char* host = tr_181_get_str_parameter((tr_181_config_item_t) i);
-        const char* pool_params[][2] = {
-            {"hostname", host},
-            {"maxpoll", "12"},
-            {"iburst", "yes"}
-        };
+
         if(NULL == host) {
             continue;
         }
-        rc = uci_config_construct_section(config, "pool", NULL, pool_params, 3);
+        amxc_var_clean(&options);
+        amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, &options, "hostname", host);
+        amxc_var_add_key(cstring_t, &options, "maxpoll", "12");
+        amxc_var_add_key(cstring_t, &options, "iburst", "yes");
+        rc = uci_config_construct_section(config, "pool", NULL, &options);
         when_failed(rc, exit);
     }
 exit:
+    amxc_var_clean(&options);
     return rc;
 }
 

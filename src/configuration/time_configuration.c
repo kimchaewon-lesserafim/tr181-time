@@ -99,7 +99,7 @@ bool time_config_uci_update(const char* param, const char* value) {
     when_null(param, exit);
     when_null(value, exit);
     item = uci_config_item_from_string(param);
-    when_failed_l(System_ntp_undefined != item, exit, "Incorrect UCI parameter %s\n", param);
+    when_failed_l(System_ntp_undefined != item, exit, "Incorrect UCI parameter %s", param);
 
     status = true;
     if(uci_update_parameter(item, value)) {
@@ -184,7 +184,7 @@ static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value
     }
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
-    amxd_trans_clean(&transaction);
 exit:
+    amxd_trans_clean(&transaction);
     return rc;
 }

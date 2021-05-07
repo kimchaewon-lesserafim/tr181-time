@@ -163,20 +163,26 @@ void uci_config_cleanup(uci_config_t* config) {
 }
 
 void uci_config_section_cleanup(uci_config_section_t* section) {
-    amxc_string_clean(&section->name);
-    amxc_string_clean(&section->type);
-    amxc_htable_clean(&section->lists, uci_config_section_lists_deleter);
-    amxc_llist_clean(&section->options, uci_config_section_option_deleter);
+    if(NULL != section) {
+        amxc_string_clean(&section->name);
+        amxc_string_clean(&section->type);
+        amxc_htable_clean(&section->lists, uci_config_section_lists_deleter);
+        amxc_llist_clean(&section->options, uci_config_section_option_deleter);
+    }
 }
 
 void uci_config_list_cleanup(uci_config_list_t* list) {
-    amxc_llist_clean(&list->items, amxc_string_list_it_free);
-    amxc_string_clean(&list->key);
+    if(NULL != list) {
+        amxc_llist_clean(&list->items, amxc_string_list_it_free);
+        amxc_string_clean(&list->key);
+    }
 }
 
 void uci_config_option_cleanup(uci_config_option_t* item) {
-    amxc_string_clean(&item->option);
-    amxc_string_clean(&item->value);
+    if(NULL != item) {
+        amxc_string_clean(&item->option);
+        amxc_string_clean(&item->value);
+    }
 }
 
 bool uci_config_add_section(uci_config_t* config, uci_config_section_t* section) {
@@ -231,13 +237,12 @@ bool uci_config_section_add_list(uci_config_section_t* section, const char* list
     } else {
         rc = uci_config_list_add_item(list, value);
         when_failed(rc, exit);
-
-        rc = uci_config_section_append_list(section, list);
-        when_failed(rc, exit);
     }
 exit:
     return rc;
 error:
+
+    uci_config_list_cleanup(list);
     free(list);
     return false;
 }
@@ -318,7 +323,7 @@ bool uci_config_load(uci_config_t* config) {
         }
         rc = uci_config_parse_line(config, &s_line);
         if(false == rc) {
-            printf("Cannot parse  %s\n", amxc_string_get(&s_line, 0));
+            SAH_TRACEZ_ERROR(ME, "Cannot parse  %s", amxc_string_get(&s_line, 0));
         }
         amxc_string_clean(&s_line);
         when_failed(rc, cleanup);
@@ -354,23 +359,34 @@ exit:
 bool uci_config_construct_section(uci_config_t* config,
                                   const char* type,
                                   const char* name,
-                                  const char* options[][2],
-                                  int option_count) {
+                                  amxc_var_t* options) {
     uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
     bool rc = false;
+    when_null(options, error);
 
+    const amxc_htable_t* options_ht = amxc_var_constcast(amxc_htable_t, options);
+    when_null(options_ht, error);
     when_failed(uci_config_section_init(section, type, name), error);
-    when_failed(uci_config_add_section(config, section), error);
 
-    for(int i = 0; i < option_count; ++i) {
-        rc = uci_config_section_add_option(section, options[i][0], options[i][1]);
-        when_failed_l(rc, exit, "Cannot add option:[i=%d, OPT=%s, VAL=%s]\n", i, options[i][0], options[i][1]);
+    amxc_htable_for_each(iter, options_ht) {
+        const char* key = amxc_htable_it_get_key(iter);
+        amxc_var_t* value = amxc_htable_it_get_data(iter, amxc_var_t, hit);
+        when_null(key, error);
+        when_null(value, error);
+
+        const char* option_value = amxc_var_constcast(cstring_t, value);
+        when_null(option_value, exit);
+        rc = uci_config_section_add_option(section, key, option_value);
+        when_failed_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
     }
 
+
+    when_failed(uci_config_add_section(config, section), error);
 exit:
     return rc;
 
 error:
+    uci_config_section_cleanup(section);
     free(section);
     return false;
 }
@@ -527,6 +543,7 @@ static bool uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* li
             }
         }
         const char* action = amxc_string_get_text_from_llist(&sliced, 0);
+        when_null(action, exit);
         if(0 == strcmp("config", action)) {
             uci_config_append_tmp_section(config);
             if(3 == amxc_llist_size(&sliced)) {
@@ -550,6 +567,7 @@ static bool uci_config_parse_line(UNUSED uci_config_t* config, amxc_string_t* li
         }
     }
 
+exit:
     amxc_llist_clean(&sliced, amxc_string_list_it_free);
     return rc;
 }

@@ -105,12 +105,12 @@ static int unix_socket(void) {
     int sock = -1;
     bool rc = socket_file_exist();
 
-    when_failed_l(rc, exit, "Socket file not exist\n");
+    when_failed_l(rc, exit, "Socket file not exist");
 
     memset(&addr, 0, sizeof(struct sockaddr_un));
 
     sock = socket(AF_UNIX, SOCK_DGRAM, 0);
-    when_failed_l(-1 != sock, exit, "Socket creation error: %d\n", errno);
+    when_failed_l(-1 != sock, exit, "Socket creation error: %d", errno);
 
     if(false == set_nonblock(sock)) {
         CLEAN_FD(sock);
@@ -119,7 +119,7 @@ static int unix_socket(void) {
         strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
 
         if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
-            SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d\n", errno);
+            SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d", errno);
             CLEAN_FD(sock);
         }
     }
@@ -132,11 +132,11 @@ static bool set_nonblock(int socket) {
     int flags = fcntl(socket, F_GETFL, 0);
     bool rc = (-1 != flags);
 
-    when_failed_l(rc, exit, "Cannot read FD flags %d\n", errno);
+    when_failed_l(rc, exit, "Cannot read FD flags %d", errno);
 
     if(-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
         rc = false;
-        SAH_TRACEZ_ERROR(ME, "Unable to set FD flags %d\n", errno);
+        SAH_TRACEZ_ERROR(ME, "Unable to set FD flags %d", errno);
     }
 
 exit:

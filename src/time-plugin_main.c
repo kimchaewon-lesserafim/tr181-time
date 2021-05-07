@@ -143,22 +143,20 @@ void _ntp_server_changed(UNUSED const char* const event_name,
     amxc_var_t* parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
     when_null(parameters, exit);
 
-    {
-        const amxc_htable_t* param_table = amxc_var_constcast(amxc_htable_t, parameters);
-        when_null(param_table, exit);
-        amxc_htable_for_each(it, param_table) {
-            const char* key = amxc_htable_it_get_key(it);
-            amxc_var_t* changed_to = NULL;
-            amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
-            when_null(server, exit);
+    const amxc_htable_t* param_table = amxc_var_constcast(amxc_htable_t, parameters);
+    when_null(param_table, exit);
+    amxc_htable_for_each(it, param_table) {
+        const char* key = amxc_htable_it_get_key(it);
+        amxc_var_t* changed_to = NULL;
+        amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
+        when_null(server, exit);
 
-            changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
-            when_null(changed_to, exit);
+        changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
+        when_null(changed_to, exit);
 
-            (void) time_config_tr_181_ntp_server_x_update(key, amxc_var_constcast(cstring_t, changed_to));
-        }
-
+        (void) time_config_tr_181_ntp_server_x_update(key, amxc_var_constcast(cstring_t, changed_to));
     }
+
 exit:
     return;
 }

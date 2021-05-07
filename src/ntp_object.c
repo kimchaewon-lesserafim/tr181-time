@@ -113,7 +113,11 @@ const char* ntp_sync_state(void) {
     uint32_t polling_interval = 0u;
 
     if(true == instance.enable) {
-        state = get_sync_state();
+        if(ntp_daemon_service_running()) {
+            state = get_sync_state();
+        } else {
+            state = Error;
+        }
     }
 
     if(state != instance.sync_state) {

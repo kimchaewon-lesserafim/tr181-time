@@ -81,9 +81,9 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
     bool rc = false;
     if(NULL == chronyd) {
         const char* args[] = {"/usr/sbin/chronyd",
-            "-d",
-            "-x",
-//            "/var/etc/chrony.conf",
+            "-n",
+            "-f",
+            "/var/etc/chrony.conf",
             NULL};
         amxp_subproc_new(&chronyd);
         termination_callback = callback;

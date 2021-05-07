@@ -360,28 +360,29 @@ bool uci_config_construct_section(uci_config_t* config,
                                   const char* type,
                                   const char* name,
                                   amxc_var_t* options) {
-    uci_config_section_t* section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
     bool rc = false;
-    when_null(options, error);
+    uci_config_section_t* section = NULL;
+    if(NULL != options) {
+        section = (uci_config_section_t*) calloc(1, sizeof(uci_config_section_t));
+        const amxc_htable_t* options_ht = amxc_var_constcast(amxc_htable_t, options);
 
-    const amxc_htable_t* options_ht = amxc_var_constcast(amxc_htable_t, options);
-    when_null(options_ht, error);
-    when_failed(uci_config_section_init(section, type, name), error);
+        when_null(options_ht, error);
+        when_failed(uci_config_section_init(section, type, name), error);
 
-    amxc_htable_for_each(iter, options_ht) {
-        const char* key = amxc_htable_it_get_key(iter);
-        amxc_var_t* value = amxc_htable_it_get_data(iter, amxc_var_t, hit);
-        when_null(key, error);
-        when_null(value, error);
+        amxc_htable_for_each(iter, options_ht) {
+            const char* key = amxc_htable_it_get_key(iter);
+            amxc_var_t* value = amxc_htable_it_get_data(iter, amxc_var_t, hit);
+            when_null(key, error);
+            when_null(value, error);
 
-        const char* option_value = amxc_var_constcast(cstring_t, value);
-        when_null(option_value, exit);
-        rc = uci_config_section_add_option(section, key, option_value);
-        when_failed_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
+            const char* option_value = amxc_var_constcast(cstring_t, value);
+            when_null(option_value, exit);
+            rc = uci_config_section_add_option(section, key, option_value);
+            when_failed_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
+        }
+
+        when_failed(uci_config_add_section(config, section), error);
     }
-
-
-    when_failed(uci_config_add_section(config, section), error);
 exit:
     return rc;
 

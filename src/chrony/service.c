@@ -166,7 +166,7 @@ static void crash_handler(const char* const sig_name,
 }
 
 static void ntp_daemon_restart(void) {
-    SAH_TRACEZ_INFO(ME, "Restart chronyd daemon. Crash counter %ld", chronyd.crash_count);
+    SAH_TRACEZ_INFO(ME, "Restart chronyd daemon. Crash counter %d", chronyd.crash_count);
     amxp_subproc_delete(&chronyd.proc);
     ntp_daemon_service_start(chronyd.termination_callback);
 }

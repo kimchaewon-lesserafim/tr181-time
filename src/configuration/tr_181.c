@@ -89,8 +89,7 @@ static const char* tr_181_config_item_string[] = {
 };
 
 static amxc_string_t* tr_181_ntp_server_item(tr_181_config_item_t);
-
-static amxc_string_t* tr_181_get_str_config_item(tr_181_config_item_t item);
+static amxc_string_t* tr_181_get_str_config_item(tr_181_config_item_t);
 
 void tr_181_init(void) {
     configuration.enable = false;

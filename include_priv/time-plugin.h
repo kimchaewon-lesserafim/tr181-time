@@ -102,9 +102,9 @@ void _ntp_toggle(const char* const event_name,
                  const amxc_var_t* const event_data,
                  void* const priv);
 
-void _parameter_change(const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
+void _ntp_server_changed(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
 
 amxd_status_t _update_status(amxd_object_t* object,
                              amxd_function_t* func,

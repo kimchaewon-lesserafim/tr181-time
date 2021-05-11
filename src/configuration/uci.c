@@ -65,15 +65,21 @@
 
 #include "utils.h"
 #include "configuration/uci.h"
+#include "configuration/uci_config_handler.h"
 
 typedef struct {
     bool enable;
     bool enable_server;
     amxc_llist_t server;
     amxc_string_t server_uci_fmt;
-} uci_config_t;
+} uci_timeserver_config_t;
 
-static uci_config_t configuration;
+static uci_timeserver_config_t configuration;
+#ifndef UNIT_TEST
+static const char* uci_config_file = "/etc/config/system";
+#else
+static const char* uci_config_file = "system.conf";
+#endif
 
 static const char* uci_config_item_string[] = {
     "system.ntp.enabled",
@@ -85,15 +91,17 @@ static const char* uci_config_item_string[] = {
 static bool uci_update_server_parameter(const char*);
 static bool uci_update_boolean_parameter(bool*, const bool);
 static void uci_rebuild_host_list(void);
+static bool uci_update_system_config(void);
+static bool uci_construct_config_section(uci_config_t* config);
 
-void uci_config_init(void) {
+void uci_time_config_init(void) {
     configuration.enable = true;
     configuration.enable_server = false;
     (void) amxc_llist_init(&configuration.server);
     (void) amxc_string_init(&configuration.server_uci_fmt, 0);
 }
 
-void uci_config_cleanup(void) {
+void uci_time_config_cleanup(void) {
     amxc_llist_clean(&configuration.server, amxc_string_list_it_free);
     amxc_string_clean(&configuration.server_uci_fmt);
 }
@@ -144,12 +152,14 @@ const char* uci_host_list(void) {
 void uci_set_enable(const bool value) {
     if(value != configuration.enable) {
         configuration.enable = value;
+        (void) uci_update_system_config();
     }
 }
 
 void uci_set_server_enable(const bool value) {
     if(value != configuration.enable_server) {
         configuration.enable_server = value;
+        (void) uci_update_system_config();
     }
 }
 
@@ -163,6 +173,8 @@ void uci_set_server_item(int index, const char* value) {
         (void) amxc_string_set(item, value);
     }
     uci_rebuild_host_list();
+    (void) uci_update_system_config();
+
 }
 
 bool uci_get_enable(void) {
@@ -195,7 +207,7 @@ static bool uci_update_server_parameter(const char* server) {
         }
         if(AMXC_STRING_SPLIT_OK !=
            (split_status = amxc_string_split_to_llist(&configuration.server_uci_fmt, &configuration.server, ' '))) {
-            SAH_TRACEZ_ERROR(ME, "Cannot split uci host list. RC = %d\n", split_status);
+            SAH_TRACEZ_ERROR(ME, "Cannot split uci host list. RC = %d", split_status);
             amxc_llist_clean(&configuration.server, amxc_string_list_it_free);
         } else {
             updated = true;
@@ -217,4 +229,57 @@ static bool uci_update_boolean_parameter(bool* parameter, const bool value) {
 static void uci_rebuild_host_list(void) {
     (void) amxc_string_reset(&configuration.server_uci_fmt);
     (void) amxc_string_join_llist(&configuration.server_uci_fmt, &configuration.server, ' ');
+}
+
+static bool uci_update_system_config(void) {
+    uci_config_t systemconf;
+    bool rc = false;
+
+    rc = uci_config_init(&systemconf, uci_config_file);
+    when_failed(rc, exit);
+
+    if(false == uci_config_load(&systemconf)) {
+        SAH_TRACEZ_ERROR(ME, "Cannot parse config %s", uci_config_file);
+    } else {
+        uci_config_drop_sections(&systemconf, "timeserver");
+    }
+
+    rc = uci_construct_config_section(&systemconf);
+    when_failed(rc, exit);
+
+    rc = uci_config_write(&systemconf);
+
+exit:
+    uci_config_cleanup(&systemconf);
+    return rc;
+}
+
+static bool uci_construct_config_section(uci_config_t* config) {
+    bool rc = false;
+    uci_config_section_t* section = NULL;
+    amxc_var_t options;
+    amxc_var_init(&options);
+
+    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &options, "enabled", uci_get_enable() ? "1" : "0");
+    amxc_var_add_key(cstring_t, &options, "enable_server", uci_get_server_enable() ? "1" : "0");
+    rc = uci_config_construct_section(config, "timeserver", "ntp", &options);
+    when_failed(rc, exit);
+
+    section = uci_config_get_section(config, "timeserver");
+    if(NULL == section) {
+        rc = false;
+    } else {
+        amxc_llist_for_each(it, &configuration.server) {
+            amxc_string_t* host = amxc_llist_it_get_data(it, amxc_string_t, it);
+            if(NULL != host) {
+                rc = uci_config_section_add_list(section, "server", amxc_string_get(host, 0));
+                when_failed(rc, exit);
+            }
+        }
+    }
+
+exit:
+    amxc_var_clean(&options);
+    return rc;
 }

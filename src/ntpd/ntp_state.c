@@ -93,13 +93,13 @@ ntp_sync_state_t get_sync_state(void) {
 
 
     n = send(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_failed_l(0 <= n, clean_up, "Unable to send command to NTP daemon\n");
+    when_failed_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_failed_l(0 < n, clean_up, "Select return: %s\n", (n == -1 ? "error" : "timeout"));
+    when_failed_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_failed_l(0 < n, clean_up, "Unable to talk with NTP daemon\n");
+    when_failed_l(0 < n, clean_up, "Unable to talk with NTP daemon");
 
     state = is_leap_indicator_unsynchronized(ntp_msg.status) ? Unsynchronized : Synchronized;
 

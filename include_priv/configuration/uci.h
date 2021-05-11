@@ -69,8 +69,8 @@ typedef enum {
     System_ntp_undefined,
 } uci_config_item_t;
 
-void uci_config_init(void);
-void uci_config_cleanup(void);
+void uci_time_config_init(void);
+void uci_time_config_cleanup(void);
 
 const char* uci_config_item_to_string(uci_config_item_t);
 uci_config_item_t uci_config_item_from_string(const char*);

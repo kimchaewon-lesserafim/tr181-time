@@ -103,7 +103,9 @@ int test_time_plugin_setup(UNUSED void** state) {
 
     assert_int_equal(amxo_resolver_ftab_add(&parser, "print_event", AMXO_FUNC(_print_event)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_toggle", AMXO_FUNC(_ntp_toggle)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "parameter_change", AMXO_FUNC(_parameter_change)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_server_changed", AMXO_FUNC(_ntp_server_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_uci", AMXO_FUNC(_update_uci)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
     assert_int_equal(
         amxo_resolver_ftab_add(&parser, "check_local_time_zone", AMXO_FUNC(_LocalTimeZone_check_local_time_zone)),
         0);

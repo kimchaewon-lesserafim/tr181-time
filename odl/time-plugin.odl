@@ -65,7 +65,7 @@
     // SAHTRACE
     sahtrace = {
         type = "syslog",
-        level = 500
+        level = 200
     };
     trace-zones =  [ "time-main" ];
 
@@ -79,8 +79,8 @@
 }
 
 import "${name}.so" as "${name}";
-
-#include "mod_sahtrace.odl";
+import "mod-dmext.so";
+include "mod_sahtrace.odl";
 
 include "${definition_file}";
 include "${defaults_file}";

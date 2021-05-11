@@ -38,6 +38,7 @@ install:
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d $(STAGINGDIR)$(BINDIR)
 	ln -sfr $(STAGINGDIR)$(BINDIR)/amxrt $(STAGINGDIR)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT)_uci.sh $(STAGINGDIR)$(BINDIR)/$(COMPONENT)_uci
 	$(call install_init,scripts/$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER),$(CONFIG_SAH_AMX_TR181_TIME_ORDER))
 	$(call install_debuginfo,scripts/$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER))
 
@@ -48,6 +49,7 @@ release:
 	$(call install_so_release,$(COMPONENT).so,/usr/lib/amx/$(COMPONENT))
 	$(INSTALL) -d $(ROOT_FS_DIR)$(BINDIR)
 	ln -sfr $(ROOT_FS_DIR)$(BINDIR)/amxrt $(ROOT_FS_DIR)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 $(STAGINGDIR)$(BINDIR)/$(COMPONENT)_uci $(ROOT_FS_DIR)$(BINDIR)/$(COMPONENT)_uci
 	$(call install_init_release,$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER),$(CONFIG_SAH_AMX_TR181_TIME_ORDER))
 	$(call install_debuginfo_release,$(COMPONENT).sh,$(CONFIG_SAH_AMX_TR181_TIME_ORDER))
 

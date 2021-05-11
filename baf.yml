@@ -52,6 +52,9 @@ artifacts:
   - source: "$(BINDIR)/amxrt"
     destination: "$(BINDIR)/$(COMPONENT)"
     symbolic: "True"
+  - source: "scripts/$(COMPONENT)_uci.sh"
+    destination: "$(BINDIR)/$(COMPONENT)_uci"
+    permissions: "0755"
   - source: "scripts/$(COMPONENT).sh"
     destination: "$(INITDIR)/$(COMPONENT)"
     permissions: "0755"
@@ -75,6 +78,8 @@ dependencies:
       min: "*"
     - name: "libsahtrace"
       min: "*"
+    - name: "mod-dmext"
+      min: "*"
 
   runtime:
     - name: "libamxc"
@@ -84,3 +89,4 @@ dependencies:
     - name: "libamxo"
     - name: "amxrt"
     - name: "libsahtrace"
+    - name: "mod-dmext"

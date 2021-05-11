@@ -74,7 +74,8 @@ extern  "C" {
 #define SYNC_NOT_REACHED_POLL_INTERVAL (2000u)
 #define SYNC_REACHED_POLL_INTERVAL (60000u)
 
-
+void ntp_init(amxp_slot_fn_t callback);
+void ntp_cleanup(void);
 bool ntp_set_enable(const bool new_state);
 
 const char* ntp_sync_state(void);

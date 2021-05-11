@@ -62,22 +62,35 @@
 
 #include "ntp_object.h"
 #include "ntp_state.h"
+#include "ntp_daemon/service.h"
+
 
 typedef struct {
     bool enable;
     ntp_sync_state_t sync_state;
     uint32_t polling_interval;
     amxp_timer_t* polling_timer;
+    amxp_slot_fn_t daemon_termination_event;
 } ntp_object_state_t;
 
 static ntp_object_state_t instance = {
     .enable = false,
     .sync_state = Disabled,
     .polling_interval = SYNC_NOT_REACHED_POLL_INTERVAL,
-    .polling_timer = NULL
+    .polling_timer = NULL,
+    .daemon_termination_event = NULL
 };
 
 static void update_timer_interval(void);
+
+
+void ntp_init(amxp_slot_fn_t callback) {
+    instance.daemon_termination_event = callback;
+}
+void ntp_cleanup(void) {
+    instance.daemon_termination_event = NULL;
+    ntp_daemon_service_terminate();
+}
 
 bool ntp_set_enable(const bool new_state) {
     bool rc = false;
@@ -85,6 +98,11 @@ bool ntp_set_enable(const bool new_state) {
     if(new_state != instance.enable) {
         instance.enable = new_state;
         rc = true;
+        if(true == new_state) {
+            (void) ntp_daemon_service_start(instance.daemon_termination_event);
+        } else {
+            ntp_daemon_service_terminate();
+        }
     }
 
     return rc;
@@ -95,7 +113,11 @@ const char* ntp_sync_state(void) {
     uint32_t polling_interval = 0u;
 
     if(true == instance.enable) {
-        state = get_sync_state();
+        if(ntp_daemon_service_running()) {
+            state = get_sync_state();
+        } else {
+            state = Error;
+        }
     }
 
     if(state != instance.sync_state) {

@@ -58,85 +58,55 @@
 **
 ****************************************************************************/
 
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
+#if !defined(__TIME_MANAGER_CLIENT_H__)
+#define __TIME_MANAGER_CLIENT_H__
 
-#include "time-plugin.h"
-#include "client/time-plugin_client.h"
-#include "server/time-plugin_server.h"
-#include "client/ntp_object.h"
-#include "configuration/time_configuration.h"
-#include "configuration/tr_181.h"
-#include "ntp_daemon/service.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-static time_app_t app;
+#include <amxc/amxc.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_dm.h>
 
 
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
-                  UNUSED void* const priv) {
-    printf("event received - %s\n", sig_name);
-    if(data != NULL) {
-        printf("Event data = \n");
-        fflush(stdout);
-        amxc_var_dump(data, STDOUT_FILENO);
-    }
+#include "utils.h"
+
+void client_init(time_app_t* time_app);
+
+void client_cleanup(void);
+
+void _ntp_toggle(const char* const event_name,
+                 const amxc_var_t* const event_data,
+                 void* const priv);
+
+void _ntp_server_changed(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
+
+amxd_status_t _update_status(amxd_object_t* object,
+                             amxd_function_t* func,
+                             amxc_var_t* args,
+                             amxc_var_t* ret);
+
+amxd_status_t _update_uci(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
+
+amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
+                                                   amxd_param_t* param,
+                                                   amxd_action_t reason,
+                                                   const amxc_var_t* const args,
+                                                   amxc_var_t* const retval,
+                                                   void* priv);
+const char* update_ntp_status(void);
+
+
+#ifdef __cplusplus
 }
+#endif
 
-amxd_dm_t* PRIVATE time_get_dm(void) {
-    return app.dm;
-}
-
-amxo_parser_t* PRIVATE time_get_parser(void) {
-    return app.parser;
-}
-
-int _time_main(int reason,
-               amxd_dm_t* dm,
-               amxo_parser_t* parser) {
-    switch(reason) {
-    case 0:                             // START
-        printf("*************************************\n");
-        printf("*          Time plugin started      *\n");
-        printf("*************************************\n");
-        app.dm = dm;
-        app.parser = parser;
-        ntp_init(ntp_daemon_termination_event_handler);
-        time_config_init();
-        client_init(&app);
-        server_init(&app);
-        printf("*************************************\n");
-        break;
-    case 1:                             // STOP
-        printf("\n*************************************\n");
-        client_cleanup();
-        server_cleanup();
-        time_config_cleanup();
-        ntp_cleanup();
-        if(ntp_daemon_service_running()) {
-            ntp_daemon_service_terminate();
-        }
-        app.dm = NULL;
-        app.parser = NULL;
-        printf("*************************************\n");
-        printf("*          Time plugin stopped      *\n");
-        printf("*************************************\n");
-        break;
-    }
-
-    return 0;
-}
-
-
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 UNUSED void* const priv) {
-    int pid = amxc_var_dyncast(int64_t, amxc_var_get_key(data, "PID", AMXC_VAR_FLAG_DEFAULT));
-    SAH_TRACEZ_ERROR(ME, "NTP Daemon terminated:[PID=%d, Signal=%s]", pid, sig_name);
-    (void) update_ntp_status();
-}
+#endif // __TIME_MANAGER_CLIENT_H__

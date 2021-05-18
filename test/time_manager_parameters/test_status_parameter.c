@@ -58,46 +58,81 @@
 **
 ****************************************************************************/
 
-#if !defined(__TIME_PLUGIN_SERVER_H__)
-#define __TIME_PLUGIN_SERVER_H__
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
 #include <amxc/amxc.h>
-#include <amxd/amxd_object.h>
+#include <amxp/amxp.h>
+
 #include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
 
-#include "utils.h"
+#include <amxo/amxo.h>
 
-void server_init(time_app_t* time_app);
+#include "time-manager.h"
+#include "client/ntp_state.h"
+#include "client/ntp_object.h"
+#include "test_utils.h"
+#include "test_status_parameter.h"
 
-void server_cleanup(void);
+#include "ntp_state_mock.h"
 
-void _server_toggle(const char* const event_name,
-                    const amxc_var_t* const event_data,
-                    void* const priv);
+static ntp_sync_state_t ntp_sync_status(void);
+static void wait_for_timer_event(void);
 
-void _interface_added(const char* const event_name,
-                      const amxc_var_t* const event_data,
-                      void* const priv);
-
-void _interface_removed(const char* const event_name,
-                        const amxc_var_t* const event_data,
-                        void* const priv);
-
-void _interface_toggle(const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
-
-void _interface_update(const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
-
-#ifdef __cplusplus
+void test_status_disable_when_enable_par_eq_false(UNUSED void** state) {
+    test_time_set_enable(false);
+    assert_true(test_time_enable_is(false));
+    assert_int_equal(ntp_sync_status(), Disabled);
 }
-#endif
 
-#endif // __TIME_PLUGIN_CLIENT_H__
+void test_status_poll_interval_change_when_sync(UNUSED void** state) {
+    test_time_set_enable(false);
+    assert_true(test_time_enable_is(false));
+    assert_int_equal(ntp_sync_status(), Disabled);
+    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_NOT_REACHED_POLL_INTERVAL);
+
+    mock_set_ntp_status(Unsynchronized);
+    assert_int_equal(ntp_sync_status(), Disabled);
+
+    test_time_set_enable(true);
+    wait_for_timer_event();
+    assert_int_equal(ntp_sync_status(), Unsynchronized);
+
+    mock_set_ntp_status(Synchronized);
+    wait_for_timer_event();
+    assert_int_equal(ntp_sync_status(), Synchronized);
+    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_REACHED_POLL_INTERVAL);
+
+    test_time_set_enable(false);
+    assert_int_equal(ntp_sync_status(), Disabled);
+    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_NOT_REACHED_POLL_INTERVAL);
+}
+
+static ntp_sync_state_t ntp_sync_status(void) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* time_plugin = NULL;
+    char* status_str = NULL;
+    ntp_sync_state_t status = Error;
+
+    assert_non_null(dm);
+    time_plugin = amxd_dm_findf(dm, "Time");
+    assert_non_null(time_plugin);
+
+    status_str = amxd_object_get_value(cstring_t, time_plugin, "Status", NULL);
+    status = sync_state_from_string(status_str);
+
+    free(status_str);
+    return status;
+}
+
+static void wait_for_timer_event(void) {
+    test_time_read_sigalrm();
+    amxp_timers_calculate();
+    amxp_timers_check();
+}

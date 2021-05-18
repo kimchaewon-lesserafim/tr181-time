@@ -69,7 +69,7 @@
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
 
-#include "time-plugin.h"
+#include "time-manager.h"
 #include "server/time_server.h"
 #include "server/time_server_interface.h"
 #include "interface/interface_monitor.h"

@@ -62,7 +62,7 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
-#include <time-plugin.h>
+#include <time-manager.h>
 
 #include "utils.h"
 #include "configuration/time_configuration.h"

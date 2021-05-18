@@ -57,7 +57,6 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
 #include <stdlib.h>
 #include <stdio.h>
 #include <setjmp.h>
@@ -65,32 +64,118 @@
 #include <cmocka.h>
 #include <string.h>
 
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
-
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
-
-#include <amxo/amxo.h>
-
-#include "time-plugin.h"
+#include "time-manager.h"
+#include "client/time-manager_client.h"
 #include "test_utils.h"
-#include "test_parameters_change.h"
+
+static amxd_dm_t dm;
+static amxo_parser_t parser;
+static const char* odl_defs = "time-manager_test.odl";
+
+amxd_dm_t* test_get_dm(void) {
+    return &dm;
+}
+
+amxo_parser_t* test_get_parser(void) {
+    return &parser;
+}
 
 
-void test_time_plugin_can_be_toggled(UNUSED void** state) {
+int test_time_plugin_teardown(UNUSED void** state) {
+    _time_main(1, &dm, &parser);
+
+    amxo_parser_clean(&parser);
+    amxd_dm_clean(&dm);
+
+    return 0;
+}
+
+int test_time_plugin_setup(UNUSED void** state) {
+    amxd_object_t* root_obj = NULL;
+    amxp_signal_t* signal = NULL;
+
+    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
+    assert_int_equal(amxo_parser_init(&parser), 0);
+
+    assert_int_equal(amxp_signal_new(NULL, &signal, strsignal(SIGCHLD)), 0);
+
+    root_obj = amxd_dm_get_root(&dm);
+    assert_non_null(root_obj);
+
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "print_event", AMXO_FUNC(_print_event)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_toggle", AMXO_FUNC(_ntp_toggle)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_server_changed", AMXO_FUNC(_ntp_server_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_uci", AMXO_FUNC(_update_uci)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
+    assert_int_equal(
+        amxo_resolver_ftab_add(&parser, "check_local_time_zone", AMXO_FUNC(_LocalTimeZone_check_local_time_zone)),
+        0);
+
+    assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
+    amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
+
+    _time_main(0, &dm, &parser);
+
+    test_time_handle_events();
+
+    return 0;
+}
+
+void test_time_handle_events(void) {
+    printf("Handling events ");
+    while(amxp_signal_read() == 0) {
+        printf(".");
+    }
+    printf("\n");
+}
+
+bool test_time_enable_is(const bool state) {
     amxd_dm_t* dm = test_get_dm();
     amxd_object_t* time_plugin = NULL;
 
     assert_non_null(dm);
     time_plugin = amxd_dm_findf(dm, "Time");
     assert_non_null(time_plugin);
-    assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
 
-    test_time_set_enable(true);
-    assert_true(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
+    return state == amxd_object_get_value(bool, time_plugin, "Enable", NULL);
+}
 
-    test_time_set_enable(false);
-    assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
+void test_time_set_enable(bool state) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* time_plugin = NULL;
+    amxd_trans_t transaction;
+
+    assert_non_null(dm);
+
+    time_plugin = amxd_dm_findf(dm, "Time");
+    assert_non_null(time_plugin);
+    amxd_trans_init(&transaction);
+    amxd_trans_select_object(&transaction, time_plugin);
+    amxd_trans_set_value(bool, &transaction, "Enable", state);
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+void test_time_read_sigalrm(void) {
+    sigset_t mask;
+    int sfd;
+    struct signalfd_siginfo fdsi;
+    ssize_t s;
+
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGALRM);
+
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+
+    sfd = signalfd(-1, &mask, 0);
+    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
+    assert_int_equal(s, sizeof(struct signalfd_siginfo));
+    if(fdsi.ssi_signo == SIGALRM) {
+        printf("Got SIGALRM\n");
+    } else {
+        printf("Read unexpected signal\n");
+    }
 }

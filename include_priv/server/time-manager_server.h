@@ -57,121 +57,47 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
+
+#if !defined(__TIME_MANAGER_SERVER_H__)
+#define __TIME_MANAGER_SERVER_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
 #include <amxc/amxc.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_dm.h>
 
-#include "time-plugin.h"
-#include "server/time-plugin_server.h"
-#include "server/time_server.h"
 #include "utils.h"
 
-#define OFFSET (2)
+void server_init(time_app_t* time_app);
 
-static time_app_t* app = NULL;
+void server_cleanup(void);
 
-static char* interface_index_from_path(const char* value);
-
-void server_init(time_app_t* time_app) {
-    if(NULL != time_app) {
-        app = time_app;
-        (void) time_server_init();
-    }
-}
-
-void server_cleanup(void) {
-    if(NULL != app) {
-        time_server_cleanup();
-        app = NULL;
-    }
-}
-
-void _server_toggle(UNUSED const char* const event_name,
+void _server_toggle(const char* const event_name,
                     const amxc_var_t* const event_data,
-                    UNUSED void* const priv) {
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
-    time_server_set_enable(enable);
-}
+                    void* const priv);
 
-void _interface_added(UNUSED const char* const event_name,
+void _interface_added(const char* const event_name,
                       const amxc_var_t* const event_data,
-                      UNUSED void* const priv) {
-    const char* name = GET_CHAR(event_data, "name");
-    time_server_add_interface(name);
+                      void* const priv);
 
-}
-
-void _interface_removed(UNUSED const char* const event_name,
+void _interface_removed(const char* const event_name,
                         const amxc_var_t* const event_data,
-                        UNUSED void* const priv) {
-    const char* name = GET_CHAR(event_data, "name");
-    time_server_remove_interface(name);
-}
+                        void* const priv);
 
-void _interface_toggle(UNUSED const char* const event_name,
+void _interface_toggle(const char* const event_name,
                        const amxc_var_t* const event_data,
-                       UNUSED void* const priv) {
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    char* index = NULL;
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
+                       void* const priv);
 
-    when_null(path, exit);
-
-    index = interface_index_from_path(amxc_var_constcast(cstring_t, path));
-    when_null(index, exit);
-
-    time_server_set_intf_enable(index, enable);
-
-exit:
-    free(index);
-}
-
-void _interface_update(UNUSED const char* const event_name,
+void _interface_update(const char* const event_name,
                        const amxc_var_t* const event_data,
-                       UNUSED void* const priv) {
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    char* index = NULL;
-    const char* interface = GETP_CHAR(event_data, "parameters.Interface.to");
+                       void* const priv);
 
-    when_null(path, exit);
-    when_null(interface, exit);
-
-    index = interface_index_from_path(amxc_var_constcast(cstring_t, path));
-    when_null(index, exit);
-
-    time_server_update_intf(index, interface);
-
-exit:
-    free(index);
+#ifdef __cplusplus
 }
+#endif
 
-
-static char* interface_index_from_path(const char* value) {
-    amxc_string_t path;
-    amxc_llist_t items;
-    char* index = NULL;
-
-    when_null(value, exit);
-
-    amxc_string_init(&path, 0);
-    amxc_llist_init(&items);
-
-    amxc_string_set(&path, value);
-
-    if(AMXC_STRING_SPLIT_OK == amxc_string_split_to_llist(&path, &items, '.')) {
-        const char* item = amxc_string_get_text_from_llist(&items, amxc_llist_size(&items) - OFFSET);
-        if(NULL != item) {
-            int len = strlen(item);
-            index = (char*) calloc(len + 1, sizeof(char));
-            strcpy(index, item);
-        }
-    }
-
-    amxc_string_clean(&path);
-    amxc_llist_clean(&items, amxc_string_list_it_free);
-
-exit:
-    return index;
-}
+#endif // __TIME_MANAGER_SERVER_H__

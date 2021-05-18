@@ -58,35 +58,48 @@
 **
 ****************************************************************************/
 
-%config {
-    name = "time-plugin";
-    import-dbg = true;
+#if !defined(__TIME_MANAGER_H__)
+#define __TIME_MANAGER_H__
 
-    // SAHTRACE
-    sahtrace = {
-        type = "syslog",
-        level = 200
-    };
-    trace-zones =  [ "time-main" ];
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-    // main files
-    definition_file = "${name}_definition.odl";
-    time_server_definition = "${name}_prpl_timeserver_definition.odl";
-    defaults_file = "${name}_defaults.odl";
-    save_file = "${prefix}${cfg-dir}/${name}/${name}_save.odl";
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
 
-    system-signals = [ 17 ]; // enable SIGCHILD
+#include <amxb/amxb.h>
 
+#include <amxo/amxo.h>
+#include <amxo/amxo_save.h>
+#include "utils.h"
+
+typedef struct _time_app {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+    amxp_timer_t* timer;
+} time_app_t;
+
+int _time_main(int reason,
+               amxd_dm_t* dm,
+               amxo_parser_t* parser);
+
+amxd_dm_t* PRIVATE time_get_dm(void);
+
+amxo_parser_t* PRIVATE time_get_parser(void);
+
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  void* const priv);
+
+#ifdef __cplusplus
 }
+#endif
 
-import "${name}.so" as "${name}";
-import "mod-dmext.so";
-include "mod_sahtrace.odl";
-
-include "${definition_file}";
-include "${time_server_definition}";
-include "${defaults_file}";
-
-%define {
-    entry-point time-plugin.time_main;
-}
+#endif // __TIME_MANAGER_H__

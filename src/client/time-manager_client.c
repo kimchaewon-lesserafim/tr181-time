@@ -61,8 +61,8 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "time-plugin.h"
-#include "client/time-plugin_client.h"
+#include "time-manager.h"
+#include "client/time-manager_client.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"

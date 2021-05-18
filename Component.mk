@@ -18,12 +18,12 @@ export SLIBDIR ?= /slib
 export LUALIBDIR ?= /usr/lib/lua
 export INCLUDEDIR ?= /include
 export INITDIR ?= /etc/init.d
-export DOCDIR ?= $(STAGINGDIR)/doc/time-plugin
+export DOCDIR ?= $(STAGINGDIR)/doc/time-manager
 export PROCMONDIR ?= /usr/lib/processmonitor/scripts
 export RESETDIR ?= /etc/reset
 export MACHINE ?= $(shell $(CC) -dumpmachine)
 
-export COMPONENT = time-plugin
+export COMPONENT = time-manager
 
 all:
 	$(MAKE) -C src all

@@ -58,55 +58,35 @@
 **
 ****************************************************************************/
 
-#if !defined(__TIME_PLUGIN_CLIENT_H__)
-#define __TIME_PLUGIN_CLIENT_H__
+%config {
+    name = "time-manager";
+    import-dbg = true;
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+    // SAHTRACE
+    sahtrace = {
+        type = "syslog",
+        level = 200
+    };
+    trace-zones =  [ "time-main" ];
 
-#include <amxc/amxc.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_dm.h>
+    // main files
+    definition_file = "${name}_definition.odl";
+    time_server_definition = "${name}_prpl_timeserver_definition.odl";
+    defaults_file = "${name}_defaults.odl";
+    save_file = "${prefix}${cfg-dir}/${name}/${name}_save.odl";
 
+    system-signals = [ 17 ]; // enable SIGCHILD
 
-
-#include "utils.h"
-
-void client_init(time_app_t* time_app);
-
-void client_cleanup(void);
-
-void _ntp_toggle(const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 void* const priv);
-
-void _ntp_server_changed(const char* const event_name,
-                         const amxc_var_t* const event_data,
-                         void* const priv);
-
-amxd_status_t _update_status(amxd_object_t* object,
-                             amxd_function_t* func,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-amxd_status_t _update_uci(amxd_object_t* object,
-                          amxd_function_t* func,
-                          amxc_var_t* args,
-                          amxc_var_t* ret);
-
-amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
-                                                   amxd_param_t* param,
-                                                   amxd_action_t reason,
-                                                   const amxc_var_t* const args,
-                                                   amxc_var_t* const retval,
-                                                   void* priv);
-const char* update_ntp_status(void);
-
-
-#ifdef __cplusplus
 }
-#endif
 
-#endif // __TIME_PLUGIN_CLIENT_H__
+import "${name}.so" as "${name}";
+import "mod-dmext.so";
+include "mod_sahtrace.odl";
+
+include "${definition_file}";
+include "${time_server_definition}";
+include "${defaults_file}";
+
+%define {
+    entry-point time-manager.time_main;
+}

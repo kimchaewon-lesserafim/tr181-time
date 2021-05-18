@@ -57,6 +57,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <setjmp.h>
@@ -64,33 +65,40 @@
 #include <cmocka.h>
 #include <string.h>
 
-#include "time-plugin.h"
-#include "client/time-plugin_client.h"
-#include "test_utils.h"
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+
+#include <amxo/amxo.h>
+
+#include "time-manager.h"
+#include "client/time-manager_client.h"
+#include "utils.h"
+#include "configuration/time_configuration.h"
+#include "configuration/tr_181.h"
+#include "configuration/uci.h"
+#include "test_time_configuration.h"
+
+#define DEFAULT_HOST_LIST_SIZE (4)
+static const char* default_host_list = "0.openwrt.pool.ntp.org 1.openwrt.pool.ntp.org 2.openwrt.pool.ntp.org 3.openwrt.pool.ntp.org";
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-static const char* odl_defs = "time-plugin_test.odl";
+static const char* odl_defs = "time-manager_test.odl";
 
-amxd_dm_t* test_get_dm(void) {
-    return &dm;
+static void handle_events(void) {
+    printf("Handling events ");
+    while(amxp_signal_read() == 0) {
+        printf(".");
+    }
+    printf("\n");
 }
 
-amxo_parser_t* test_get_parser(void) {
-    return &parser;
-}
 
-
-int test_time_plugin_teardown(UNUSED void** state) {
-    _time_main(1, &dm, &parser);
-
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-
-    return 0;
-}
-
-int test_time_plugin_setup(UNUSED void** state) {
+int test_time_configuration_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
     amxp_signal_t* signal = NULL;
 
@@ -116,66 +124,67 @@ int test_time_plugin_setup(UNUSED void** state) {
 
     _time_main(0, &dm, &parser);
 
-    test_time_handle_events();
+    handle_events();
+    return 0;
+}
+
+int test_time_configuration_teardown(UNUSED void** state) {
+    _time_main(1, &dm, &parser);
+
+    amxo_parser_clean(&parser);
+    amxd_dm_clean(&dm);
 
     return 0;
 }
 
-void test_time_handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
+void test_time_config_uci_hosts_update(UNUSED void** state) {
+    const char* uci_parameter = "system.ntp.server";
+    assert_true(time_config_uci_update(uci_parameter, default_host_list));
+    handle_events();
+    for(int i = 0; i < DEFAULT_HOST_LIST_SIZE; ++i) {
+        assert_non_null(uci_get_server_item(i));
+        assert_non_null(tr_181_get_str_parameter(i + 1));
+        assert_int_equal(strcmp(uci_get_server_item(i), tr_181_get_str_parameter(i + 1)), 0);
     }
-    printf("\n");
 }
 
-bool test_time_enable_is(const bool state) {
-    amxd_dm_t* dm = test_get_dm();
-    amxd_object_t* time_plugin = NULL;
 
-    assert_non_null(dm);
-    time_plugin = amxd_dm_findf(dm, "Time");
-    assert_non_null(time_plugin);
+void test_time_config_tr_181_ntp_server_1_update(UNUSED void** state) {
+    const char* tr_181_parameter = "NTPServer2";
+    const char* uci_parameter = "system.ntp.server";
+    const char* ntp_server = "44.openwrt.pool.ntp.org";
+    tr_181_config_item_t item = tr_181_from_string(tr_181_parameter);
 
-    return state == amxd_object_get_value(bool, time_plugin, "Enable", NULL);
+    assert_int_equal(Tr_181_NTPServer2, item);
+    assert_true(time_config_uci_update(uci_parameter, default_host_list));
+    handle_events();
+    assert_non_null(tr_181_get_str_parameter(item));
+    assert_non_null(uci_get_server_item(item - 1));
+
+    time_config_tr_181_ntp_server_x_update(tr_181_parameter, ntp_server);
+    assert_int_equal(strcmp(uci_get_server_item(item - 1), tr_181_get_str_parameter(item)), 0);
+    assert_int_equal(strcmp(uci_get_server_item(item - 1), ntp_server), 0);
 }
 
-void test_time_set_enable(bool state) {
-    amxd_dm_t* dm = test_get_dm();
-    amxd_object_t* time_plugin = NULL;
-    amxd_trans_t transaction;
+void test_time_set_enable(UNUSED void** state) {
+    assert_true(uci_get_enable());
+    assert_false(tr_181_get_enable());
 
-    assert_non_null(dm);
+    time_config_set_enable(true);
 
-    time_plugin = amxd_dm_findf(dm, "Time");
-    assert_non_null(time_plugin);
-    amxd_trans_init(&transaction);
-    amxd_trans_select_object(&transaction, time_plugin);
-    amxd_trans_set_value(bool, &transaction, "Enable", state);
-    amxd_trans_apply(&transaction, dm);
+    assert_true(uci_get_enable());
+    assert_true(tr_181_get_enable());
 
-    test_time_handle_events();
-
-    amxd_trans_clean(&transaction);
+    time_config_set_enable(false);
+    assert_false(uci_get_enable());
+    assert_false(tr_181_get_enable());
 }
 
-void test_time_read_sigalrm(void) {
-    sigset_t mask;
-    int sfd;
-    struct signalfd_siginfo fdsi;
-    ssize_t s;
-
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGALRM);
-
-    sigprocmask(SIG_BLOCK, &mask, NULL);
-
-    sfd = signalfd(-1, &mask, 0);
-    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
-    assert_int_equal(s, sizeof(struct signalfd_siginfo));
-    if(fdsi.ssi_signo == SIGALRM) {
-        printf("Got SIGALRM\n");
-    } else {
-        printf("Read unexpected signal\n");
-    }
+void test_time_uci_incorrect_param(UNUSED void** state) {
+    const char* uci_parameter_dummy = "system.ntp.invalid";
+    const char* uci_parameter = "system.ntp.server";
+    const char* dummy_value = "Dummy";
+    assert_false(time_config_uci_update(uci_parameter_dummy, dummy_value));
+    assert_false(time_config_uci_update(NULL, dummy_value));
+    assert_false(time_config_uci_update(uci_parameter, NULL));
 }

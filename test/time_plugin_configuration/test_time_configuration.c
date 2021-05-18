@@ -75,6 +75,7 @@
 #include <amxo/amxo.h>
 
 #include "time-plugin.h"
+#include "client/time-plugin_client.h"
 #include "utils.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"

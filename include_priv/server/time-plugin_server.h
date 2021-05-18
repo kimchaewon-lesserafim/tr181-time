@@ -58,29 +58,46 @@
 **
 ****************************************************************************/
 
-#include <string.h>
+#if !defined(__TIME_PLUGIN_SERVER_H__)
+#define __TIME_PLUGIN_SERVER_H__
 
-#include "ntp_state.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-static const char* ntp_sync_state_string[] = {
-    "Disabled",
-    "Unsynchronized",
-    "Synchronized",
-    "Error_FailedToSynchronize",
-    "Error"
-};
+#include <amxc/amxc.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_dm.h>
 
-const char* sync_state_to_string(ntp_sync_state_t state) {
-    return Disabled <= state && Error >= state ? ntp_sync_state_string[state] : "Unsupported";
+#include "utils.h"
+
+void server_init(time_app_t* time_app);
+
+void server_cleanup(void);
+
+void _server_toggle(const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    void* const priv);
+
+void _interface_added(const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      void* const priv);
+
+void _interface_removed(const char* const event_name,
+                        const amxc_var_t* const event_data,
+                        void* const priv);
+
+void _interface_toggle(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
+
+void _interface_update(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
+
+#ifdef __cplusplus
 }
+#endif
 
-ntp_sync_state_t sync_state_from_string(const char* state_str) {
-    ntp_sync_state_t state = Error;
-    for(int i = Disabled; i < Error; ++i) {
-        if(strcmp(state_str, ntp_sync_state_string[i]) == 0) {
-            state = (ntp_sync_state_t) i;
-            break;
-        }
-    }
-    return state;
-}
+#endif // __TIME_PLUGIN_CLIENT_H__

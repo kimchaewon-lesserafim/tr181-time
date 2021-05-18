@@ -67,9 +67,9 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 
-#include "ntp_state.h"
+#include "client/ntp_state.h"
 #include "utils.h"
-#include "socket.h"
+#include "client/socket.h"
 #include "chrony/control_msg.h"
 #include "chrony/socket.h"
 

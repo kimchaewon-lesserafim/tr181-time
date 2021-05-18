@@ -65,6 +65,7 @@
 #include <string.h>
 
 #include "time-plugin.h"
+#include "client/time-plugin_client.h"
 #include "test_utils.h"
 
 static amxd_dm_t dm;

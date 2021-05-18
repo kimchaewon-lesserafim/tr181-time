@@ -29,7 +29,7 @@
               *
               * @version 1.0
               */
-             %persistent object PRPL_Intf {
+             %persistent object Intf[] {
                 /**
                  * Enables/disables listening on the specified interface
                  *
@@ -60,4 +60,25 @@
              }
        }
    }
+}
+
+%populate {
+    on event "dm:object-changed" call server_toggle
+        filter 'path == "Time.PRPL_TimeServer." && contains("parameters.Enable")';
+
+    on event "dm:instance-added" call interface_added
+        filter 'path == "Time.PRPL_TimeServer.Intf."';
+
+    on event "dm:instance-removed" call interface_removed
+        filter 'path == "Time.PRPL_TimeServer.Intf."';
+
+    on event "dm:object-changed" call interface_toggle
+            filter 'path matches "Time\.PRPL_TimeServer\.Intf\.[0-9]+\." and
+                    contains("parameters.Enable")';
+
+    on event "dm:object-changed" call interface_update
+            filter 'path matches "Time\.PRPL_TimeServer\.Intf\.[0-9]+\." and
+                    contains("parameters.Interface")';
+
+    on event "*" call print_event;
 }

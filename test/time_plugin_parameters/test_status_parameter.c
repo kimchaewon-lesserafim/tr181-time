@@ -75,8 +75,8 @@
 #include <amxo/amxo.h>
 
 #include "time-plugin.h"
-#include "ntp_state.h"
-#include "ntp_object.h"
+#include "client/ntp_state.h"
+#include "client/ntp_object.h"
 #include "test_utils.h"
 #include "test_status_parameter.h"
 

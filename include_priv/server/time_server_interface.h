@@ -57,60 +57,56 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <sys/time.h>
 
-#include <sys/socket.h>
-#include <arpa/inet.h>
+#if !defined(__TIME_SERVER_INTERFACE_H__)
+#define __TIME_SERVER_INTERFACE_H__
 
-#include "socket.h"
-#include "utils.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#define NTP_DEF_PORT (123u)
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <amxc/amxc.h>
+
+typedef enum {
+    Interface_Disabled,
+    Interface_Enabled,
+    Interface_Error
+} time_server_intf_status_t;
+
+typedef struct {
+    bool enabled;
+    amxc_string_t interface;
+    time_server_intf_status_t status;
+    amxc_htable_it_t it;
+} time_server_intf_t;
 
 
-int ntp_default_socket(void) {
-    return ntp_socket(NTP_DEF_PORT);
+const char* time_server_intf_status_to_string(time_server_intf_status_t);
+
+time_server_intf_status_t time_server_intf_status_from_string(const char*);
+
+bool time_server_intf_init(time_server_intf_t* intf, const char* name);
+
+void time_server_intf_cleanup(time_server_intf_t* intf);
+
+bool time_server_intf_set_enable(time_server_intf_t* intf, const bool value);
+
+bool time_server_intf_update(time_server_intf_t* intf, const char* value);
+
+bool time_server_intf_is_error(time_server_intf_t* intf);
+
+bool time_server_intf_refresh(time_server_intf_t* intf);
+
+amxd_status_t update_dm_time_server_intf_status_parameter(time_server_intf_t* intf, const char* index);
+
+
+#ifdef __cplusplus
 }
+#endif
 
-int ntp_socket(unsigned int port) {
-    int sock = -1;
-    struct sockaddr_in in_sock;
-    struct in_addr address = {
-        .s_addr = inet_addr("127.0.0.1")
-    };
+#endif // __TIME_SERVER_INTERFACE_H__
 
-    memset(&in_sock, 0, sizeof(struct sockaddr_in));
-    in_sock.sin_family = AF_INET;
-    in_sock.sin_addr = address;
-    in_sock.sin_port = htons(port);
-
-    sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_failed_l(-1 != sock, exit, "Socket creation error: %d", errno);
-
-    if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d", port);
-        close(sock);
-        sock = -1;
-    }
-
-exit:
-    return sock;
-}
-
-
-int wait_for_response(int sock) {
-    struct timeval tv = {
-        .tv_sec = 5,
-        .tv_usec = 0
-    };
-
-    fd_set fds;
-    memset(&fds, 0, sizeof(fd_set));
-
-    FD_SET(sock, &fds);
-    return select(sock + 1, &fds, (fd_set*) 0, (fd_set*) 0, &tv);
-}

@@ -115,6 +115,12 @@ exit:
     return status;
 }
 
+void time_config_server_config_update(void) {
+    if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
+        ntp_daemon_service_restart();
+    }
+}
+
 void time_config_tr_181_ntp_server_x_update(const char* param, const char* value) {
     tr_181_config_item_t item = tr_181_from_string(param);
     if((Tr_181_NTPServer1 <= item) && (Tr_181_NTPServer5 >= item)) {

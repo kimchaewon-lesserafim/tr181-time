@@ -63,17 +63,16 @@
 #include <stdlib.h>
 
 #include "time-plugin.h"
-#include "ntp_object.h"
+#include "client/time-plugin_client.h"
+#include "server/time-plugin_server.h"
+#include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"
 #include "ntp_daemon/service.h"
 
 static time_app_t app;
 
-static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
-static const char* update_ntp_status(void);
-static void toggle_ntp_daemon_state(bool);
-static amxd_status_t update_dm_status_parameter(const char*);
+
 static void ntp_daemon_termination_event_handler(const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv);
@@ -109,14 +108,14 @@ int _time_main(int reason,
         app.parser = parser;
         ntp_init(ntp_daemon_termination_event_handler);
         time_config_init();
-        amxp_timer_new(&app.timer, check_ntp_sync_status_cb, NULL);
-        ntp_sync_state_register_timer(app.timer);
+        client_init(&app);
+        server_init(&app);
         printf("*************************************\n");
         break;
     case 1:                             // STOP
         printf("\n*************************************\n");
-        ntp_sync_state_register_timer(NULL);
-        amxp_timer_delete(&app.timer);
+        client_cleanup();
+        server_cleanup();
         time_config_cleanup();
         ntp_cleanup();
         if(ntp_daemon_service_running()) {
@@ -133,124 +132,6 @@ int _time_main(int reason,
     return 0;
 }
 
-void _ntp_toggle(UNUSED const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 UNUSED void* const priv) {
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
-    time_config_set_enable(enable);
-    toggle_ntp_daemon_state(enable);
-}
-
-void _ntp_server_changed(UNUSED const char* const event_name,
-                         UNUSED const amxc_var_t* const event_data,
-                         UNUSED void* const priv) {
-    amxc_var_t* parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
-    if(NULL != parameters) {
-        const amxc_htable_t* param_table = amxc_var_constcast(amxc_htable_t, parameters);
-        when_null(param_table, exit);
-        amxc_htable_for_each(it, param_table) {
-            const char* key = amxc_htable_it_get_key(it);
-            amxc_var_t* changed_to = NULL;
-            amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
-            when_null(server, exit);
-
-            changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
-            when_null(changed_to, exit);
-
-            (void) time_config_tr_181_ntp_server_x_update(key, amxc_var_constcast(cstring_t, changed_to));
-        }
-    }
-
-exit:
-    return;
-}
-
-amxd_status_t _update_status(UNUSED amxd_object_t* object,
-                             UNUSED amxd_function_t* func,
-                             UNUSED amxc_var_t* args,
-                             amxc_var_t* ret) {
-    amxd_status_t rc = amxd_status_ok;
-
-    const char* status = update_ntp_status();
-    if(NULL != status) {
-        amxc_var_set(cstring_t, ret, status);
-    } else {
-        rc = amxd_status_unknown_error;
-    }
-    return rc;
-}
-
-amxd_status_t _update_uci(UNUSED amxd_object_t* object,
-                          UNUSED amxd_function_t* func,
-                          amxc_var_t* args,
-                          UNUSED amxc_var_t* ret) {
-    amxc_var_t* param = GET_ARG(args, "param");
-    amxc_var_t* value = GET_ARG(args, "value");
-    char* param_txt = amxc_var_dyncast(cstring_t, param);
-    char* value_txt = amxc_var_dyncast(cstring_t, value);
-    amxd_status_t status = (time_config_uci_update(param_txt, value_txt)) ? amxd_status_ok : amxd_status_unknown_error;
-    free(param_txt);
-    free(value_txt);
-    return status;
-}
-
-amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
-                                                   UNUSED amxd_param_t* param,
-                                                   UNUSED amxd_action_t reason,
-                                                   UNUSED const amxc_var_t* const args,
-                                                   UNUSED amxc_var_t* const retval,
-                                                   UNUSED void* priv) {
-    return amxd_status_ok;
-}
-
-static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
-    (void) update_ntp_status();
-}
-
-static void toggle_ntp_daemon_state(bool value) {
-    uint32_t interval = ntp_sync_state_polling_interval();
-
-    if(true == ntp_set_enable(value)) {
-        if(true == value) {
-            amxp_timer_set_interval(app.timer, interval);
-            if(amxp_timer_get_state(app.timer) != amxp_timer_running) {
-                amxp_timer_start(app.timer, interval);
-            }
-        } else {
-            if(0 == amxp_timer_stop(app.timer)) {
-                (void) update_ntp_status();
-            }
-        }
-    }
-}
-
-static amxd_status_t update_dm_status_parameter(const char* value) {
-    amxd_trans_t transaction;
-    amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
-
-    when_null(time, exit);
-
-    amxd_trans_init(&transaction);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, time);
-    amxd_trans_set_value(cstring_t, &transaction, "Status", value);
-
-    rc = amxd_trans_apply(&transaction, time_get_dm());
-    amxd_trans_clean(&transaction);
-
-exit:
-    return rc;
-}
-
-static const char* update_ntp_status(void) {
-    const char* status = ntp_sync_state();
-
-    if(amxd_status_ok != update_dm_status_parameter(status)) {
-        status = NULL;
-    }
-    return status;
-}
 
 static void ntp_daemon_termination_event_handler(const char* const sig_name,
                                                  const amxc_var_t* const data,

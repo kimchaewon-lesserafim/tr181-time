@@ -126,10 +126,10 @@ interface_state_t interface_monitor_get_state(const char* intf) {
     amxc_string_init(&path, 0);
     if(NULL != intf) {
         amxc_string_setf(&path, "/sys/class/net/%s/carrier", intf);
-        const char *interface_path = amxc_string_get(&path, 0);
+        const char* interface_path = amxc_string_get(&path, 0);
 
         when_null(interface_path, exit);
-        if (0 == access(interface_path, F_OK)) {
+        if(0 == access(interface_path, F_OK)) {
             state = interface_monitor_check_carrier_up(interface_path);
         }
     }

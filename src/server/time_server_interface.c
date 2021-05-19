@@ -160,13 +160,15 @@ bool time_server_intf_is_error(time_server_intf_t* intf) {
 amxd_status_t update_dm_time_server_intf_status_parameter(time_server_intf_t* intf, const char* index) {
     amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
+    const char* prefix = time_get_prefix();
 
     amxd_object_t* interface = NULL;
 
     when_null(intf, exit);
     when_null(index, exit);
+    when_null(prefix, exit);
 
-    interface = amxd_dm_findf(time_get_dm(), "Time.PRPL_TimeServer.Intf.%s", index);
+    interface = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer.Intf.%s", prefix, index);
     when_null(interface, exit);
 
     amxd_trans_init(&transaction);

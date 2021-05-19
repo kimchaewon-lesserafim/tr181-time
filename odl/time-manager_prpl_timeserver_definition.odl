@@ -4,7 +4,7 @@
          * 	Object controlling the Time server.
          *  @version 1.0
          */
-        %persistent object PRPL_TimeServer {
+        %persistent object '${prefix_}TimeServer' {
             /**
              *  Enables/disables the NTP server.
              *
@@ -64,20 +64,20 @@
 
 %populate {
     on event "dm:object-changed" call server_toggle
-        filter 'path == "Time.PRPL_TimeServer." && contains("parameters.Enable")';
+        filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer.$" and contains("parameters.Enable")';
 
     on event "dm:instance-added" call interface_added
-        filter 'path == "Time.PRPL_TimeServer.Intf."';
+        filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\."';
 
     on event "dm:instance-removed" call interface_removed
-        filter 'path == "Time.PRPL_TimeServer.Intf."';
+        filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\."';
 
     on event "dm:object-changed" call interface_toggle
-            filter 'path matches "Time\.PRPL_TimeServer\.Intf\.[0-9]+\." and
+            filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\.[0-9]+\." and
                     contains("parameters.Enable")';
 
     on event "dm:object-changed" call interface_update
-            filter 'path matches "Time\.PRPL_TimeServer\.Intf\.[0-9]+\." and
+            filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\.[0-9]+\." and
                     contains("parameters.Interface")';
 
     on event "*" call print_event;

@@ -145,7 +145,6 @@ static interface_state_t interface_monitor_check_carrier_up(const char* carrier)
 
     when_null(file, exit);
     fscanf(file, "%d", &carrier_state);
-    printf("Status %d\n", carrier_state);
     switch(carrier_state) {
     case 1:
     {

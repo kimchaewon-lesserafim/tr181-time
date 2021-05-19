@@ -96,6 +96,12 @@ amxo_parser_t* PRIVATE time_get_parser(void) {
     return app.parser;
 }
 
+const char* PRIVATE time_get_prefix(void) {
+    amxc_var_t* setting = amxo_parser_get_config(time_get_parser(), "prefix_");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
+
 int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {

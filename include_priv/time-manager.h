@@ -94,6 +94,8 @@ amxd_dm_t* PRIVATE time_get_dm(void);
 
 amxo_parser_t* PRIVATE time_get_parser(void);
 
+const char* PRIVATE time_get_prefix(void);
+
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   void* const priv);

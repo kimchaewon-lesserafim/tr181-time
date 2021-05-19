@@ -261,12 +261,13 @@ static amxd_status_t update_dm_time_server_status_parameter(void) {
     amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
     const char* value = time_server_status_to_string(time_server.status);
-    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
     amxd_object_t* time_ts = NULL;
+    const char* prefix = time_get_prefix();
 
     when_null(time, exit);
+    when_null(prefix, exit);
 
-    time_ts = amxd_object_get_child(time, "PRPL_TimeServer");
+    time_ts = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);
     when_null(time_ts, exit);
 
     amxd_trans_init(&transaction);

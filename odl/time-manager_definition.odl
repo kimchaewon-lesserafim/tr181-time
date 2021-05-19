@@ -113,7 +113,7 @@
           *
           * @version 1.0
           */
-         %persistent string PRPL_ListenOn {
+         %persistent string '${prefix_}ListenOn' {
          }
     }
 }

@@ -62,7 +62,7 @@
     name = "time-manager";
     import-dbg = true;
 
-    prefix_ = "PRPL_";
+    prefix_ = "X_PRPL_";
 
     // SAHTRACE
     sahtrace = {

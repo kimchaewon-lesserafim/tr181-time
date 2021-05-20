@@ -264,7 +264,6 @@ static amxd_status_t update_dm_time_server_status_parameter(void) {
     amxd_object_t* time_ts = NULL;
     const char* prefix = time_get_prefix();
 
-    when_null(time, exit);
     when_null(prefix, exit);
 
     time_ts = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);

@@ -113,7 +113,7 @@
           *
           * @version 1.0
           */
-         %persistent string ListenOn {
+         %persistent string '${prefix_}ListenOn' {
          }
     }
 }

@@ -62,10 +62,16 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+
 #include "utils.h"
 #include "ntp_daemon/configuration.h"
 #include "configuration/tr_181.h"
 #include "configuration/uci_config_handler.h"
+#include "server/time_server.h"
+
+#define CONFIG_RELOAD_TIMEOUT (200)
 
 #ifndef UNIT_TEST
 static const char* chrony_config_file = "/etc/config/chrony";
@@ -75,6 +81,7 @@ static const char* chrony_config_file = "chrony.conf";
 
 static bool add_static_sections(uci_config_t* config);
 static bool add_pools(uci_config_t* config);
+static bool add_allowed(uci_config_t* config);
 
 static bool chronyd_uci_configuration_reload(void);
 
@@ -89,16 +96,23 @@ bool ntp_daemon_write_config_file(void) {
         when_failed_l(rc, exit, "Unable to add static sections");
         rc = add_pools(&chronyd_conf);
         when_failed_l(rc, exit, "Cannot add pools");
+        rc = add_allowed(&chronyd_conf);
+        when_failed_l(rc, exit, "Cannot add allowed server interfaces");
     } else {
         uci_config_drop_sections(&chronyd_conf, "pool");
+        uci_config_drop_sections(&chronyd_conf, "allow");
 
         rc = add_pools(&chronyd_conf);
         when_failed(rc, exit)
+
+        rc = add_allowed(&chronyd_conf);
+        when_failed(rc, exit);
     }
     rc = uci_config_write(&chronyd_conf);
     when_failed(rc, exit);
 
     rc = chronyd_uci_configuration_reload();
+
 exit:
     uci_config_cleanup(&chronyd_conf);
     return rc;
@@ -112,12 +126,6 @@ static bool add_static_sections(uci_config_t* config) {
     amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &options, "iburst", "yes");
     rc = uci_config_construct_section(config, "dhcp_ntp_server", NULL, &options);
-    when_failed(rc, exit);
-
-    amxc_var_clean(&options);
-    amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &options, "interface", "lan");
-    rc = uci_config_construct_section(config, "allow", NULL, &options);
     when_failed(rc, exit);
 
     amxc_var_clean(&options);
@@ -154,6 +162,62 @@ exit:
     return rc;
 }
 
+static bool add_allowed(uci_config_t* config) {
+    bool rc = true;
+    amxc_llist_t* interfaces = time_server_get_allowed_interfaces();
+    amxc_var_t options;
+
+    amxc_var_init(&options);
+    when_null(interfaces, exit);
+
+    amxc_llist_for_each(iter, interfaces) {
+        amxc_string_t* intf = amxc_llist_it_get_data(iter, amxc_string_t, it);
+        if(NULL != intf) {
+            const char* data = amxc_string_get(intf, 0);
+            if(NULL != data) {
+                amxc_var_clean(&options);
+                amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
+                amxc_var_add_key(cstring_t, &options, "interface", data);
+                rc = uci_config_construct_section(config, "allow", NULL, &options);
+                when_failed(rc, exit);
+            }
+        }
+    }
+
+exit:
+    amxc_llist_delete(&interfaces, amxc_string_list_it_free);
+    amxc_var_clean(&options);
+    return rc;
+}
+
 static bool chronyd_uci_configuration_reload(void) {
-    return  (0 == system("/usr/bin/time-plugin_uci chronyd_uci_reload"));
+    amxp_subproc_t* reload_config = NULL;
+    bool rc = false;
+    const char* args[] = {
+        "/usr/bin/time-plugin_uci",
+        "chronyd_uci_reload",
+        NULL
+    };
+    amxp_subproc_new(&reload_config);
+
+    switch(amxp_subproc_vstart_wait(reload_config, CONFIG_RELOAD_TIMEOUT, (char**) args)) {
+    case -1:
+    {
+        SAH_TRACEZ_ERROR(ME, "Reload config script execution error");
+    }
+    break;
+    case 0: {
+        rc = true;
+    }
+    break;
+    case 1: {
+        SAH_TRACEZ_ERROR(ME, "Reload config script stuck. Kill it");
+        amxp_subproc_kill(reload_config, SIGKILL);
+    }
+    break;
+    }
+
+    amxp_subproc_delete(&reload_config);
+    return rc;
+
 }

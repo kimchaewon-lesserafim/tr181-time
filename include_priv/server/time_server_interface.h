@@ -58,39 +58,55 @@
 **
 ****************************************************************************/
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
-#include <string.h>
+#if !defined(__TIME_SERVER_INTERFACE_H__)
+#define __TIME_SERVER_INTERFACE_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <stdbool.h>
+#include <stdint.h>
 
 #include <amxc/amxc.h>
-#include <amxp/amxp.h>
 
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
+typedef enum {
+    Interface_Disabled,
+    Interface_Enabled,
+    Interface_Error
+} time_server_intf_status_t;
 
-#include <amxo/amxo.h>
+typedef struct {
+    bool enabled;
+    amxc_string_t interface;
+    time_server_intf_status_t status;
+    amxc_htable_it_t it;
+} time_server_intf_t;
 
-#include "time-plugin.h"
-#include "test_utils.h"
-#include "test_parameters_change.h"
+
+const char* time_server_intf_status_to_string(time_server_intf_status_t);
+
+time_server_intf_status_t time_server_intf_status_from_string(const char*);
+
+bool time_server_intf_init(time_server_intf_t* intf, const char* name);
+
+void time_server_intf_cleanup(time_server_intf_t* intf);
+
+bool time_server_intf_set_enable(time_server_intf_t* intf, const bool value);
+
+bool time_server_intf_update(time_server_intf_t* intf, const char* value);
+
+bool time_server_intf_is_error(time_server_intf_t* intf);
+
+bool time_server_intf_refresh(time_server_intf_t* intf);
+
+amxd_status_t update_dm_time_server_intf_status_parameter(time_server_intf_t* intf, const char* index);
 
 
-void test_time_plugin_can_be_toggled(UNUSED void** state) {
-    amxd_dm_t* dm = test_get_dm();
-    amxd_object_t* time_plugin = NULL;
-
-    assert_non_null(dm);
-    time_plugin = amxd_dm_findf(dm, "Time");
-    assert_non_null(time_plugin);
-    assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
-
-    test_time_set_enable(true);
-    assert_true(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
-
-    test_time_set_enable(false);
-    assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __TIME_SERVER_INTERFACE_H__
+

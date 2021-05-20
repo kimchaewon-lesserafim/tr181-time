@@ -57,60 +57,51 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <sys/time.h>
 
-#include <sys/socket.h>
-#include <arpa/inet.h>
+#if !defined(__TIME_MANAGER_H__)
+#define __TIME_MANAGER_H__
 
-#include "socket.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+
+#include <amxb/amxb.h>
+
+#include <amxo/amxo.h>
+#include <amxo/amxo_save.h>
 #include "utils.h"
 
-#define NTP_DEF_PORT (123u)
+typedef struct _time_app {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+    amxp_timer_t* timer;
+} time_app_t;
 
+int _time_main(int reason,
+               amxd_dm_t* dm,
+               amxo_parser_t* parser);
 
-int ntp_default_socket(void) {
-    return ntp_socket(NTP_DEF_PORT);
+amxd_dm_t* PRIVATE time_get_dm(void);
+
+amxo_parser_t* PRIVATE time_get_parser(void);
+
+const char* PRIVATE time_get_prefix(void);
+
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  void* const priv);
+
+#ifdef __cplusplus
 }
+#endif
 
-int ntp_socket(unsigned int port) {
-    int sock = -1;
-    struct sockaddr_in in_sock;
-    struct in_addr address = {
-        .s_addr = inet_addr("127.0.0.1")
-    };
-
-    memset(&in_sock, 0, sizeof(struct sockaddr_in));
-    in_sock.sin_family = AF_INET;
-    in_sock.sin_addr = address;
-    in_sock.sin_port = htons(port);
-
-    sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_failed_l(-1 != sock, exit, "Socket creation error: %d", errno);
-
-    if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d", port);
-        close(sock);
-        sock = -1;
-    }
-
-exit:
-    return sock;
-}
-
-
-int wait_for_response(int sock) {
-    struct timeval tv = {
-        .tv_sec = 5,
-        .tv_usec = 0
-    };
-
-    fd_set fds;
-    memset(&fds, 0, sizeof(fd_set));
-
-    FD_SET(sock, &fds);
-    return select(sock + 1, &fds, (fd_set*) 0, (fd_set*) 0, &tv);
-}
+#endif // __TIME_MANAGER_H__

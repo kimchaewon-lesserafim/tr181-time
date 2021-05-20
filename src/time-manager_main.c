@@ -58,33 +58,91 @@
 **
 ****************************************************************************/
 
-%config {
-    name = "time-plugin";
-    import-dbg = true;
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
-    // SAHTRACE
-    sahtrace = {
-        type = "syslog",
-        level = 200
-    };
-    trace-zones =  [ "time-main" ];
+#include "time-manager.h"
+#include "client/time-manager_client.h"
+#include "server/time-manager_server.h"
+#include "client/ntp_object.h"
+#include "configuration/time_configuration.h"
+#include "configuration/tr_181.h"
+#include "ntp_daemon/service.h"
 
-    // main files
-    definition_file = "${name}_definition.odl";
-    defaults_file = "${name}_defaults.odl";
-    save_file = "${prefix}${cfg-dir}/${name}/${name}_save.odl";
+static time_app_t app;
 
-    system-signals = [ 17 ]; // enable SIGCHILD
 
+static void ntp_daemon_termination_event_handler(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 void* const priv);
+
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  UNUSED void* const priv) {
+    printf("event received - %s\n", sig_name);
+    if(data != NULL) {
+        printf("Event data = \n");
+        fflush(stdout);
+        amxc_var_dump(data, STDOUT_FILENO);
+    }
 }
 
-import "${name}.so" as "${name}";
-import "mod-dmext.so";
-include "mod_sahtrace.odl";
+amxd_dm_t* PRIVATE time_get_dm(void) {
+    return app.dm;
+}
 
-include "${definition_file}";
-include "${defaults_file}";
+amxo_parser_t* PRIVATE time_get_parser(void) {
+    return app.parser;
+}
 
-%define {
-    entry-point time-plugin.time_main;
+const char* PRIVATE time_get_prefix(void) {
+    amxc_var_t* setting = amxo_parser_get_config(time_get_parser(), "prefix_");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
+
+int _time_main(int reason,
+               amxd_dm_t* dm,
+               amxo_parser_t* parser) {
+    switch(reason) {
+    case 0:                             // START
+        printf("*************************************\n");
+        printf("*          Time plugin started      *\n");
+        printf("*************************************\n");
+        app.dm = dm;
+        app.parser = parser;
+        ntp_init(ntp_daemon_termination_event_handler);
+        time_config_init();
+        client_init(&app);
+        server_init(&app);
+        printf("*************************************\n");
+        break;
+    case 1:                             // STOP
+        printf("\n*************************************\n");
+        client_cleanup();
+        server_cleanup();
+        time_config_cleanup();
+        ntp_cleanup();
+        if(ntp_daemon_service_running()) {
+            ntp_daemon_service_terminate();
+        }
+        app.dm = NULL;
+        app.parser = NULL;
+        printf("*************************************\n");
+        printf("*          Time plugin stopped      *\n");
+        printf("*************************************\n");
+        break;
+    }
+
+    return 0;
+}
+
+
+static void ntp_daemon_termination_event_handler(const char* const sig_name,
+                                                 const amxc_var_t* const data,
+                                                 UNUSED void* const priv) {
+    int pid = amxc_var_dyncast(int64_t, amxc_var_get_key(data, "PID", AMXC_VAR_FLAG_DEFAULT));
+    SAH_TRACEZ_ERROR(ME, "NTP Daemon terminated:[PID=%d, Signal=%s]", pid, sig_name);
+    (void) update_ntp_status();
 }

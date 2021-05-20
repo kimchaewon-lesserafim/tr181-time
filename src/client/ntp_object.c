@@ -60,27 +60,88 @@
 
 #include <string.h>
 
-#include "ntp_state.h"
+#include "client/ntp_object.h"
+#include "client/ntp_state.h"
+#include "ntp_daemon/service.h"
 
-static const char* ntp_sync_state_string[] = {
-    "Disabled",
-    "Unsynchronized",
-    "Synchronized",
-    "Error_FailedToSynchronize",
-    "Error"
+
+typedef struct {
+    bool enable;
+    ntp_sync_state_t sync_state;
+    uint32_t polling_interval;
+    amxp_timer_t* polling_timer;
+    amxp_slot_fn_t daemon_termination_event;
+} ntp_object_state_t;
+
+static ntp_object_state_t instance = {
+    .enable = false,
+    .sync_state = Disabled,
+    .polling_interval = SYNC_NOT_REACHED_POLL_INTERVAL,
+    .polling_timer = NULL,
+    .daemon_termination_event = NULL
 };
 
-const char* sync_state_to_string(ntp_sync_state_t state) {
-    return Disabled <= state && Error >= state ? ntp_sync_state_string[state] : "Unsupported";
+static void update_timer_interval(void);
+
+
+void ntp_init(amxp_slot_fn_t callback) {
+    instance.daemon_termination_event = callback;
+}
+void ntp_cleanup(void) {
+    instance.daemon_termination_event = NULL;
+    ntp_daemon_service_terminate();
 }
 
-ntp_sync_state_t sync_state_from_string(const char* state_str) {
-    ntp_sync_state_t state = Error;
-    for(int i = Disabled; i < Error; ++i) {
-        if(strcmp(state_str, ntp_sync_state_string[i]) == 0) {
-            state = (ntp_sync_state_t) i;
-            break;
+bool ntp_set_enable(const bool new_state) {
+    bool rc = false;
+
+    if(new_state != instance.enable) {
+        instance.enable = new_state;
+        rc = true;
+        if(true == new_state) {
+            (void) ntp_daemon_service_start(instance.daemon_termination_event);
+        } else {
+            ntp_daemon_service_terminate();
         }
     }
-    return state;
+
+    return rc;
+}
+
+const char* ntp_sync_state(void) {
+    ntp_sync_state_t state = Disabled;
+    uint32_t polling_interval = 0u;
+
+    if(true == instance.enable) {
+        if(ntp_daemon_service_running()) {
+            state = get_sync_state();
+        } else {
+            state = Error;
+        }
+    }
+
+    if(state != instance.sync_state) {
+        instance.sync_state = state;
+        polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
+        if(polling_interval != instance.polling_interval) {
+            instance.polling_interval = polling_interval;
+            update_timer_interval();
+        }
+    }
+
+    return sync_state_to_string(state);
+}
+
+uint32_t ntp_sync_state_polling_interval(void) {
+    return instance.polling_interval;
+}
+
+void ntp_sync_state_register_timer(amxp_timer_t* timer) {
+    instance.polling_timer = timer;
+}
+
+static void update_timer_interval(void) {
+    if(NULL != instance.polling_timer) {
+        amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);
+    }
 }

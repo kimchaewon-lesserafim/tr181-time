@@ -7,7 +7,12 @@ HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c)
 
 CONFIG_SOURCES = $(wildcard $(SRCDIR)/configuration/*.c)
+CLIENT_SOURCES = $(wildcard $(SRCDIR)/client/*.c)
+SERVER_SOURCES = $(wildcard $(SRCDIR)/server/*.c)
+
 CONFIG_OBJECTS = $(addprefix $(OBJDIR)/configuration/,$(notdir $(CONFIG_SOURCES:.c=.o)))
+CLIENT_OBJECTS = $(addprefix $(OBJDIR)/client/,$(notdir $(CLIENT_SOURCES:.c=.o)))
+SERVER_OBJECTS = $(addprefix $(OBJDIR)/server/,$(notdir $(SERVER_SOURCES:.c=.o)))
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
           --std=gnu99 -g3 -Wmissing-declarations \

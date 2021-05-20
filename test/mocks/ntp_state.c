@@ -58,7 +58,7 @@
 **
 ****************************************************************************/
 
-#include "ntp_state.h"
+#include "client/ntp_state.h"
 #include "ntp_state_mock.h"
 
 static ntp_sync_state_t state = Error;

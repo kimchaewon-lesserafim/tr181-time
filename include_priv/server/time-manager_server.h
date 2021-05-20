@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__TIME_PLUGIN_H__)
-#define __TIME_PLUGIN_H__
+#if !defined(__TIME_MANAGER_SERVER_H__)
+#define __TIME_MANAGER_SERVER_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -67,64 +67,37 @@ extern "C"
 #endif
 
 #include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_action.h>
+#include <amxd/amxd_dm.h>
 
-#include <amxb/amxb.h>
-
-#include <amxo/amxo.h>
-#include <amxo/amxo_save.h>
 #include "utils.h"
 
-typedef struct _time_app {
-    amxd_dm_t* dm;
-    amxo_parser_t* parser;
-    amxp_timer_t* timer;
-} time_app_t;
+void server_init(time_app_t* time_app);
 
-int _time_main(int reason,
-               amxd_dm_t* dm,
-               amxo_parser_t* parser);
+void server_cleanup(void);
 
-amxd_dm_t* PRIVATE time_get_dm(void);
+void _server_toggle(const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    void* const priv);
 
-amxo_parser_t* PRIVATE time_get_parser(void);
+void _interface_added(const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
-                  void* const priv);
+void _interface_removed(const char* const event_name,
+                        const amxc_var_t* const event_data,
+                        void* const priv);
 
-void _ntp_toggle(const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 void* const priv);
+void _interface_toggle(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
 
-void _ntp_server_changed(const char* const event_name,
-                         const amxc_var_t* const event_data,
-                         void* const priv);
-
-amxd_status_t _update_status(amxd_object_t* object,
-                             amxd_function_t* func,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-amxd_status_t _update_uci(amxd_object_t* object,
-                          amxd_function_t* func,
-                          amxc_var_t* args,
-                          amxc_var_t* ret);
-
-amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
-                                                   amxd_param_t* param,
-                                                   amxd_action_t reason,
-                                                   const amxc_var_t* const args,
-                                                   amxc_var_t* const retval,
-                                                   void* priv);
+void _interface_update(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __TIME_PLUGIN_H__
+#endif // __TIME_MANAGER_SERVER_H__

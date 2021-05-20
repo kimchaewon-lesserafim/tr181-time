@@ -62,7 +62,7 @@
 #ifndef TR181_TIME_NTP_STATE_MOCK_H
 #define TR181_TIME_NTP_STATE_MOCK_H
 
-#include "ntp_state.h"
+#include "client/ntp_state.h"
 
 void mock_set_ntp_status(ntp_sync_state_t);
 

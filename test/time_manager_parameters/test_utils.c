@@ -64,12 +64,13 @@
 #include <cmocka.h>
 #include <string.h>
 
-#include "time-plugin.h"
+#include "time-manager.h"
+#include "client/time-manager_client.h"
 #include "test_utils.h"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-static const char* odl_defs = "time-plugin_test.odl";
+static const char* odl_defs = "time-manager_test.odl";
 
 amxd_dm_t* test_get_dm(void) {
     return &dm;

@@ -62,7 +62,7 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
-#include <time-plugin.h>
+#include <time-manager.h>
 
 #include "utils.h"
 #include "configuration/time_configuration.h"
@@ -113,6 +113,12 @@ bool time_config_uci_update(const char* param, const char* value) {
 
 exit:
     return status;
+}
+
+void time_config_server_config_update(void) {
+    if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
+        ntp_daemon_service_restart();
+    }
 }
 
 void time_config_tr_181_ntp_server_x_update(const char* param, const char* value) {

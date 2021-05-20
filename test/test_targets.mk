@@ -3,11 +3,13 @@ all: $(TARGET)
 run: $(TARGET)
 	set -o pipefail; valgrind --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
 
-$(TARGET): $(OBJECTS) $(CONFIG_OBJECTS)
-	$(CC) -o $@ $(OBJECTS) $(CONFIG_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
+$(TARGET): $(OBJECTS) $(CONFIG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS)
+	$(CC) -o $@ $(OBJECTS) $(CONFIG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
 
 -include $(OBJECTS:.o=.d)
 -include $(CONFIG_OBJECTS:.o=.d)
+-include $(CLIENT_OBJECTS:.o=.d)
+-include $(SERVER_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: ./%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
@@ -21,6 +23,14 @@ $(OBJDIR)/configuration/%.o: $(SRCDIR)/configuration/%.c | $(OBJDIR)/configurati
 	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
+$(OBJDIR)/client/%.o: $(SRCDIR)/client/%.c | $(OBJDIR)/client
+	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
+$(OBJDIR)/server/%.o: $(SRCDIR)/server/%.c | $(OBJDIR)/server
+	$(CC) $(CFLAGS) -fprofile-arcs -ftest-coverage -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
 $(OBJDIR)/%.o: $(MOCK_SRC_DIR)/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS)  -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
@@ -30,6 +40,12 @@ $(OBJDIR)/:
 	mkdir -p $@
 
 $(OBJDIR)/configuration:
+	mkdir -p $@
+
+$(OBJDIR)/client:
+	mkdir -p $@
+
+$(OBJDIR)/server:
 	mkdir -p $@
 
 clean:

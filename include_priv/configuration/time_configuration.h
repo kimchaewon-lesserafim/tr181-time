@@ -69,4 +69,6 @@ void time_config_set_enable(bool);
 bool time_config_uci_update(const char*, const char*);
 void time_config_tr_181_ntp_server_x_update(const char*, const char*);
 
+void time_config_server_config_update(void);
+
 #endif //__CONFIGURATION_TIME_CONFIGURATION_H__

@@ -1,4 +1,4 @@
-name: time-plugin
+name: time-manager
 short_description: "TR181 Time plugin"
 long_description: ""
 
@@ -41,6 +41,9 @@ artifacts:
     permissions: "0644"
   - source: "odl/$(COMPONENT)_definition.odl"
     destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_prpl_timeserver_definition.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_prpl_timeserver_definition.odl"
     permissions: "0644"
   - source: "odl/$(COMPONENT)_defaults.odl"
     destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl"

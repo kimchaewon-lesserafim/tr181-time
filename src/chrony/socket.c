@@ -67,7 +67,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 
-#include "socket.h"
+#include "client/socket.h"
 #include "chrony/socket.h"
 #include "utils.h"
 

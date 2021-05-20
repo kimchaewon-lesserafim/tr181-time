@@ -57,81 +57,38 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
-#include "time-plugin.h"
-#include "ntp_object.h"
+#include "time-manager.h"
+#include "client/time-manager_client.h"
+#include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"
-#include "ntp_daemon/service.h"
 
-static time_app_t app;
+static time_app_t* app = NULL;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
-static const char* update_ntp_status(void);
 static void toggle_ntp_daemon_state(bool);
 static amxd_status_t update_dm_status_parameter(const char*);
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
-                  UNUSED void* const priv) {
-    printf("event received - %s\n", sig_name);
-    if(data != NULL) {
-        printf("Event data = \n");
-        fflush(stdout);
-        amxc_var_dump(data, STDOUT_FILENO);
+void client_init(time_app_t* time_app) {
+    if(NULL != time_app) {
+        app = time_app;
+        amxp_timer_new(&app->timer, check_ntp_sync_status_cb, NULL);
+        ntp_sync_state_register_timer(app->timer);
     }
 }
 
-amxd_dm_t* PRIVATE time_get_dm(void) {
-    return app.dm;
-}
-
-amxo_parser_t* PRIVATE time_get_parser(void) {
-    return app.parser;
-}
-
-int _time_main(int reason,
-               amxd_dm_t* dm,
-               amxo_parser_t* parser) {
-    switch(reason) {
-    case 0:                             // START
-        printf("*************************************\n");
-        printf("*          Time plugin started      *\n");
-        printf("*************************************\n");
-        app.dm = dm;
-        app.parser = parser;
-        ntp_init(ntp_daemon_termination_event_handler);
-        time_config_init();
-        amxp_timer_new(&app.timer, check_ntp_sync_status_cb, NULL);
-        ntp_sync_state_register_timer(app.timer);
-        printf("*************************************\n");
-        break;
-    case 1:                             // STOP
-        printf("\n*************************************\n");
+void client_cleanup(void) {
+    if(NULL != app) {
         ntp_sync_state_register_timer(NULL);
-        amxp_timer_delete(&app.timer);
-        time_config_cleanup();
-        ntp_cleanup();
-        if(ntp_daemon_service_running()) {
-            ntp_daemon_service_terminate();
-        }
-        app.dm = NULL;
-        app.parser = NULL;
-        printf("*************************************\n");
-        printf("*          Time plugin stopped      *\n");
-        printf("*************************************\n");
-        break;
+        amxp_timer_delete(&app->timer);
+        app = NULL;
     }
-
-    return 0;
 }
+
 
 void _ntp_toggle(UNUSED const char* const event_name,
                  const amxc_var_t* const event_data,
@@ -203,6 +160,15 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
     return amxd_status_ok;
 }
 
+const char* update_ntp_status(void) {
+    const char* status = ntp_sync_state();
+
+    if(amxd_status_ok != update_dm_status_parameter(status)) {
+        status = NULL;
+    }
+    return status;
+}
+
 static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
     (void) update_ntp_status();
 }
@@ -212,12 +178,12 @@ static void toggle_ntp_daemon_state(bool value) {
 
     if(true == ntp_set_enable(value)) {
         if(true == value) {
-            amxp_timer_set_interval(app.timer, interval);
-            if(amxp_timer_get_state(app.timer) != amxp_timer_running) {
-                amxp_timer_start(app.timer, interval);
+            amxp_timer_set_interval(app->timer, interval);
+            if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
+                amxp_timer_start(app->timer, interval);
             }
         } else {
-            if(0 == amxp_timer_stop(app.timer)) {
+            if(0 == amxp_timer_stop(app->timer)) {
                 (void) update_ntp_status();
             }
         }
@@ -243,19 +209,3 @@ exit:
     return rc;
 }
 
-static const char* update_ntp_status(void) {
-    const char* status = ntp_sync_state();
-
-    if(amxd_status_ok != update_dm_status_parameter(status)) {
-        status = NULL;
-    }
-    return status;
-}
-
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 UNUSED void* const priv) {
-    int pid = amxc_var_dyncast(int64_t, amxc_var_get_key(data, "PID", AMXC_VAR_FLAG_DEFAULT));
-    SAH_TRACEZ_ERROR(ME, "NTP Daemon terminated:[PID=%d, Signal=%s]", pid, sig_name);
-    (void) update_ntp_status();
-}

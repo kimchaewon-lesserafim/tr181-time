@@ -74,7 +74,8 @@
 
 #include <amxo/amxo.h>
 
-#include "time-plugin.h"
+#include "time-manager.h"
+#include "client/time-manager_client.h"
 #include "utils.h"
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"
@@ -86,7 +87,7 @@ static const char* default_host_list = "0.openwrt.pool.ntp.org 1.openwrt.pool.nt
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-static const char* odl_defs = "time-plugin_test.odl";
+static const char* odl_defs = "time-manager_test.odl";
 
 static void handle_events(void) {
     printf("Handling events ");

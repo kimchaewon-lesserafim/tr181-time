@@ -1,6 +1,6 @@
 variables:
   BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo sah-lib-sahtrace-dev libyajl-dev
-  BUILD_TARGET: time-plugin
+  BUILD_TARGET: time-manager
   PC_DOC_GEN: "off"
 
 include:

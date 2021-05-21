@@ -58,7 +58,7 @@ else
 endif
 
 LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) \
-           -lamxc -lamxp -lamxd -lamxo -lsahtrace
+           -lamxc -lamxp -lamxd -lamxo -lsahtrace -pthread
 
 CFLAGS += -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 # targets

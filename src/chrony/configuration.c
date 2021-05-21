@@ -194,7 +194,7 @@ static bool chronyd_uci_configuration_reload(void) {
     amxp_subproc_t* reload_config = NULL;
     bool rc = false;
     const char* args[] = {
-        "/usr/bin/time-plugin_uci",
+        "/usr/bin/time-manager_uci",
         "chronyd_uci_reload",
         NULL
     };

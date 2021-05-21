@@ -2,11 +2,11 @@
 
 case $1 in
     start|boot)
-	amxrt -D /etc/amx/time-plugin/time-plugin.odl
+	amxrt -D /etc/amx/time-manager/time-manager.odl
         ;;
     stop)
-        if [ -f /var/run/time-plugin.pid ]; then
-            kill `cat /var/run/time-plugin.pid`
+        if [ -f /var/run/time-manager.pid ]; then
+            kill `cat /var/run/time-manager.pid`
         fi
         ;;
     debuginfo)

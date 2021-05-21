@@ -1,9 +1,9 @@
-Source: time-plugin
+Source: time-manager
 Section: devel
 Priority: optional
 Maintainer: jonathan.eeckhout@softathome.com
 
-Package: time-plugin
+Package: time-manager
 Architecture: amd64
 Depends: ${shlibs:Depends}
 Description: TR-181 compatible time plugin

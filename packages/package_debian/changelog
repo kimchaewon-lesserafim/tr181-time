@@ -1,5 +1,14 @@
-time-plugin (0.0.1) unstable; urgency=medium
+time-manager (3.0.0) unstable; urgency=medium
 
-  * Initial version
+  * Initial version (1.0.0)
 
  -- Eeckhout Jonathan <jonathan.eeckhout@softathome.com>  Wed, 14 Apr 2021 14:03:00 +0100
+
+  * NTP Client functionality added (2.0.0)
+
+ -- Konrad Polak <konrad.polak_ext@softathome.com>  Tue May 11 13:07:04 2021 +0000
+
+  * NTP Server functionality added (3.0.0)
+
+ -- Konrad Polak <konrad.polak_ext@softathome.com>  Thu May 20 14:40:13 2021 +0000
+

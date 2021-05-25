@@ -194,8 +194,15 @@ static void interface_monitor_handle_netlink_messages(void) {
     char buf[BUFFER_SIZE];
     struct iovec iov = { buf, sizeof buf };
     struct sockaddr_nl snl;
-    struct msghdr msg = { (void*) &snl, sizeof snl, &iov, 1, NULL, 0, 0};
+    struct msghdr msg;
     struct nlmsghdr* handler;
+
+    memset(&msg, 0, sizeof(struct msghdr));
+
+    msg.msg_name = (void*) &snl;
+    msg.msg_namelen = sizeof(snl);
+    msg.msg_iov = &iov;
+    msg.msg_iovlen = 1;
 
     status = recvmsg(monitor.netlink_socket, &msg, 0);
     if(status > 0) {

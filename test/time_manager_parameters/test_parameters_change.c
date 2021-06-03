@@ -86,11 +86,11 @@ void test_time_plugin_can_be_toggled(UNUSED void** state) {
     assert_non_null(dm);
     time_plugin = amxd_dm_findf(dm, "Time");
     assert_non_null(time_plugin);
-    assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
-
-    test_time_set_enable(true);
     assert_true(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
 
     test_time_set_enable(false);
     assert_false(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
+
+    test_time_set_enable(true);
+    assert_true(amxd_object_get_value(bool, time_plugin, "Enable", NULL));
 }

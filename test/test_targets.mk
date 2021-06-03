@@ -49,6 +49,6 @@ $(OBJDIR)/server:
 	mkdir -p $@
 
 clean:
-	rm -f $(TARGET) $(OBJDIR)/*
+	rm -f $(TARGET) $(OBJDIR)
 
 .PHONY: clean $(OBJDIR)/

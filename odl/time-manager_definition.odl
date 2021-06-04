@@ -20,7 +20,7 @@
          * @version 1.0
          */
         %persistent bool Enable {
-            default false;
+            default true;
         }
 
         /**
@@ -30,7 +30,7 @@
          */
         %read-only string Status {
             constraint enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
-            default "Disabled";
+            default "Unsynchronized";
         }
 
         /**
@@ -48,6 +48,7 @@
          * @version 1.0
          */
         %persistent string NTPServer1 {
+            default "0.europe.pool.ntp.org";
         }
 
         /**
@@ -58,6 +59,7 @@
          * @version 1.0
          */
         %persistent string NTPServer2 {
+            default "1.europe.pool.ntp.org";
         }
 
         /**

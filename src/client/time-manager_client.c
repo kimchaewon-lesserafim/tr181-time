@@ -162,7 +162,6 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
 
 const char* update_ntp_status(void) {
     const char* status = ntp_sync_state();
-
     if(amxd_status_ok != update_dm_status_parameter(status)) {
         status = NULL;
     }
@@ -183,10 +182,9 @@ static void toggle_ntp_daemon_state(bool value) {
                 amxp_timer_start(app->timer, interval);
             }
         } else {
-            if(0 == amxp_timer_stop(app->timer)) {
-                (void) update_ntp_status();
-            }
+            (void) amxp_timer_stop(app->timer);
         }
+        (void) update_ntp_status();
     }
 }
 

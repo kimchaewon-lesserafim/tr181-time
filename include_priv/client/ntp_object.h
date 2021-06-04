@@ -76,7 +76,7 @@ extern  "C" {
 
 void ntp_init(amxp_slot_fn_t callback);
 void ntp_cleanup(void);
-bool ntp_set_enable(const bool new_state);
+bool ntp_set_enable(const bool state);
 
 const char* ntp_sync_state(void);
 

@@ -60,22 +60,24 @@
 
 #include <string.h>
 
+#include "time-manager.h"
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "ntp_daemon/service.h"
 
+#include <amxc/amxc.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
 
 typedef struct {
-    bool enable;
-    ntp_sync_state_t sync_state;
+    amxd_object_t* object;
     uint32_t polling_interval;
     amxp_timer_t* polling_timer;
     amxp_slot_fn_t daemon_termination_event;
 } ntp_object_state_t;
 
 static ntp_object_state_t instance = {
-    .enable = false,
-    .sync_state = Disabled,
+    .object = NULL,
     .polling_interval = SYNC_NOT_REACHED_POLL_INTERVAL,
     .polling_timer = NULL,
     .daemon_termination_event = NULL
@@ -85,6 +87,7 @@ static void update_timer_interval(void);
 
 
 void ntp_init(amxp_slot_fn_t callback) {
+    instance.object = amxd_dm_findf(time_get_dm(), "Time.");
     instance.daemon_termination_event = callback;
 }
 void ntp_cleanup(void) {
@@ -92,43 +95,41 @@ void ntp_cleanup(void) {
     ntp_daemon_service_terminate();
 }
 
-bool ntp_set_enable(const bool new_state) {
+bool ntp_set_enable(const bool state) {
     bool rc = false;
 
-    if(new_state != instance.enable) {
-        instance.enable = new_state;
+    if((true == state) && (false == ntp_daemon_service_running())) {
         rc = true;
-        if(true == new_state) {
-            (void) ntp_daemon_service_start(instance.daemon_termination_event);
-        } else {
-            ntp_daemon_service_terminate();
-        }
+        (void) ntp_daemon_service_start(instance.daemon_termination_event);
+    } else if((false == state) && (true == ntp_daemon_service_running())) {
+        rc = true;
+        ntp_daemon_service_terminate();
     }
-
     return rc;
 }
 
 const char* ntp_sync_state(void) {
     ntp_sync_state_t state = Disabled;
     uint32_t polling_interval = 0u;
+    bool is_enabled = amxd_object_get_value(bool, instance.object, "Enable", NULL);
+    const ntp_sync_state_t current_state = sync_state_from_string(amxd_object_get_value(cstring_t, instance.object, "Status", NULL));
+    if(current_state != Error) {
+        if(true == is_enabled) {
+            if(ntp_daemon_service_running()) {
+                state = get_sync_state();
+            } else {
+                state = Error;
+            }
+        }
 
-    if(true == instance.enable) {
-        if(ntp_daemon_service_running()) {
-            state = get_sync_state();
-        } else {
-            state = Error;
+        if(current_state != state) {
+            polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
+            if(polling_interval != instance.polling_interval) {
+                instance.polling_interval = polling_interval;
+                update_timer_interval();
+            }
         }
     }
-
-    if(state != instance.sync_state) {
-        instance.sync_state = state;
-        polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
-        if(polling_interval != instance.polling_interval) {
-            instance.polling_interval = polling_interval;
-            update_timer_interval();
-        }
-    }
-
     return sync_state_to_string(state);
 }
 

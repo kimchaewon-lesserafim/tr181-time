@@ -162,7 +162,6 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
 
 const char* update_ntp_status(void) {
     const char* status = ntp_sync_state();
-    printf("Set Status %s\n", status);
     if(amxd_status_ok != update_dm_status_parameter(status)) {
         status = NULL;
     }

@@ -144,7 +144,8 @@ static interface_state_t interface_monitor_check_carrier_up(const char* carrier)
     FILE* file = fopen(carrier, "r");
 
     when_null(file, exit);
-    fscanf(file, "%d", &carrier_state);
+    when_failed(1 == fscanf(file, "%d", &carrier_state), exit);
+
     switch(carrier_state) {
     case 1:
     {

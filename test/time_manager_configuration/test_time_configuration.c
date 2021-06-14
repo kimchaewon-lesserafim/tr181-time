@@ -168,16 +168,16 @@ void test_time_config_tr_181_ntp_server_1_update(UNUSED void** state) {
 
 void test_time_set_enable(UNUSED void** state) {
     assert_true(uci_get_enable());
-    assert_false(tr_181_get_enable());
-
-    time_config_set_enable(true);
-
-    assert_true(uci_get_enable());
     assert_true(tr_181_get_enable());
 
     time_config_set_enable(false);
+
     assert_false(uci_get_enable());
     assert_false(tr_181_get_enable());
+
+    time_config_set_enable(true);
+    assert_true(uci_get_enable());
+    assert_true(tr_181_get_enable());
 }
 
 void test_time_uci_incorrect_param(UNUSED void** state) {

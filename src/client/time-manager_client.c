@@ -57,7 +57,6 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -65,19 +64,25 @@
 #include "client/time-manager_client.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
-#include "configuration/tr_181.h"
 
 static time_app_t* app = NULL;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
 static void toggle_ntp_daemon_state(bool);
+static void update_time_config_enable(bool enable);
 static amxd_status_t update_dm_status_parameter(const char*);
 
 void client_init(time_app_t* time_app) {
+
     if(NULL != time_app) {
+        amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
         app = time_app;
         amxp_timer_new(&app->timer, check_ntp_sync_status_cb, NULL);
         ntp_sync_state_register_timer(app->timer);
+        if(NULL != instance) {
+            bool enable = amxd_object_get_value(bool, instance, "Enable", NULL);
+            update_time_config_enable(enable);
+        }
     }
 }
 
@@ -94,8 +99,7 @@ void _ntp_toggle(UNUSED const char* const event_name,
                  const amxc_var_t* const event_data,
                  UNUSED void* const priv) {
     bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
-    time_config_set_enable(enable);
-    toggle_ntp_daemon_state(enable);
+    update_time_config_enable(enable);
 }
 
 void _ntp_server_changed(UNUSED const char* const event_name,
@@ -160,10 +164,33 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
     return amxd_status_ok;
 }
 
+amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
+                                       amxd_param_t* param,
+                                       UNUSED amxd_action_t reason,
+                                       UNUSED const amxc_var_t* const args,
+                                       UNUSED amxc_var_t* const retval,
+                                       UNUSED void* priv) {
+    amxc_ts_t now;
+    amxc_ts_now(&now);
+    amxc_var_set(amxc_ts_t, &param->value, &now);
+    return amxd_action_param_read(object,
+                                  param,
+                                  reason,
+                                  args,
+                                  retval,
+                                  priv);
+
+}
+
 const char* update_ntp_status(void) {
-    const char* status = ntp_sync_state();
-    if(amxd_status_ok != update_dm_status_parameter(status)) {
-        status = NULL;
+    ntp_sync_state_t state = Disabled;
+    bool changed = ntp_sync_state(&state);
+    const char* status = sync_state_to_string(state);
+    if(changed) {
+
+        if(amxd_status_ok != update_dm_status_parameter(status)) {
+            return NULL;
+        }
     }
     return status;
 }
@@ -207,3 +234,7 @@ exit:
     return rc;
 }
 
+static void update_time_config_enable(bool enable) {
+    time_config_set_enable(enable);
+    toggle_ntp_daemon_state(enable);
+}

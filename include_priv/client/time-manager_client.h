@@ -102,6 +102,13 @@ amxd_status_t _LocalTimeZone_check_local_time_zone(amxd_object_t* object,
                                                    const amxc_var_t* const args,
                                                    amxc_var_t* const retval,
                                                    void* priv);
+
+amxd_status_t _read_current_local_time(amxd_object_t* object,
+                                       amxd_param_t* param,
+                                       amxd_action_t reason,
+                                       const amxc_var_t* const args,
+                                       amxc_var_t* const retval,
+                                       void* priv);
 const char* update_ntp_status(void);
 
 

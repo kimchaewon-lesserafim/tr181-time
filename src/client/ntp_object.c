@@ -108,29 +108,30 @@ bool ntp_set_enable(const bool state) {
     return rc;
 }
 
-const char* ntp_sync_state(void) {
-    ntp_sync_state_t state = Disabled;
+bool ntp_sync_state(ntp_sync_state_t* state) {
     uint32_t polling_interval = 0u;
+    bool changed = false;
     bool is_enabled = amxd_object_get_value(bool, instance.object, "Enable", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(amxd_object_get_value(cstring_t, instance.object, "Status", NULL));
-    if(current_state != Error) {
-        if(true == is_enabled) {
-            if(ntp_daemon_service_running()) {
-                state = get_sync_state();
-            } else {
-                state = Error;
-            }
-        }
 
-        if(current_state != state) {
-            polling_interval = (Synchronized == state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
-            if(polling_interval != instance.polling_interval) {
-                instance.polling_interval = polling_interval;
-                update_timer_interval();
-            }
+    if(true == is_enabled) {
+        if(ntp_daemon_service_running()) {
+            *state = get_sync_state();
+        } else {
+            *state = Error;
         }
     }
-    return sync_state_to_string(state);
+
+    if(current_state != *state) {
+        polling_interval = (Synchronized == *state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
+        if(polling_interval != instance.polling_interval) {
+            instance.polling_interval = polling_interval;
+            update_timer_interval();
+        }
+        changed = true;
+    }
+
+    return changed;
 }
 
 uint32_t ntp_sync_state_polling_interval(void) {

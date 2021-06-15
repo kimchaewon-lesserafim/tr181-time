@@ -65,23 +65,29 @@
 #define TERMINATE_TIMEOUT_MS (10)
 #define CRASH_THRESHOLD (5u)
 #define CLEANUP_INTERVAL (60000)
+#define RESET_INTERVAL (1000)
 #define PROCESS_STILL_RUNNING (1)
 
 typedef struct {
     amxp_subproc_t* proc;
     amxp_slot_fn_t termination_callback;
     uint32_t crash_count;
-    amxp_timer_t* timer;
+    amxp_timer_t* health_monitor_timer;
+    amxp_timer_t* reset_timer;
+    bool triggered;
 } chrony_proc_t;
 
 static chrony_proc_t chronyd = {
     .proc = NULL,
     .termination_callback = NULL,
     .crash_count = 0u,
-    .timer = NULL
+    .health_monitor_timer = NULL,
+    .reset_timer = NULL,
+    .triggered = false
 };
 
 static void service_health_monitor(amxp_timer_t* const timer, void* data);
+static void service_reset(amxp_timer_t* const timer, void* data);
 
 static void crash_handler(const char* const sig_name,
                           const amxc_var_t* const data,
@@ -103,13 +109,20 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
             NULL};
         amxp_subproc_new(&chronyd.proc);
         chronyd.termination_callback = callback;
-
         amxp_slot_connect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", NULL, crash_handler, NULL);
-        if(NULL == chronyd.timer) {
-            amxp_timer_new(&chronyd.timer, service_health_monitor, NULL);
-            amxp_timer_set_interval(chronyd.timer, CLEANUP_INTERVAL);
-            if(amxp_timer_running != amxp_timer_get_state(chronyd.timer)) {
-                amxp_timer_start(chronyd.timer, CLEANUP_INTERVAL);
+        if(NULL == chronyd.health_monitor_timer) {
+            amxp_timer_new(&chronyd.health_monitor_timer, service_health_monitor, NULL);
+            amxp_timer_set_interval(chronyd.health_monitor_timer, CLEANUP_INTERVAL);
+            if(amxp_timer_running != amxp_timer_get_state(chronyd.health_monitor_timer)) {
+                amxp_timer_start(chronyd.health_monitor_timer, CLEANUP_INTERVAL);
+            }
+        }
+
+        if(NULL == chronyd.reset_timer) {
+            amxp_timer_new(&chronyd.reset_timer, service_reset, NULL);
+            amxp_timer_set_interval(chronyd.reset_timer, RESET_INTERVAL);
+            if(amxp_timer_running != amxp_timer_get_state(chronyd.reset_timer)) {
+                amxp_timer_start(chronyd.reset_timer, RESET_INTERVAL);
             }
         }
 
@@ -121,15 +134,20 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
 }
 
 void ntp_daemon_service_terminate(void) {
-    if((NULL != chronyd.proc) && (ntp_daemon_service_running())) {
+    if(NULL != chronyd.proc) {
         amxp_slot_disconnect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", crash_handler);
         chronyd.termination_callback = NULL;
-        amxp_timer_stop(chronyd.timer);
-        amxp_timer_delete(&chronyd.timer);
-        chronyd.timer = NULL;
-        amxp_subproc_kill(chronyd.proc, SIGTERM);
-        if(PROCESS_STILL_RUNNING == amxp_subproc_wait(chronyd.proc, TERMINATE_TIMEOUT_MS)) {
-            amxp_subproc_kill(chronyd.proc, SIGKILL);
+        amxp_timer_stop(chronyd.health_monitor_timer);
+        amxp_timer_delete(&chronyd.health_monitor_timer);
+        amxp_timer_stop(chronyd.reset_timer);
+        amxp_timer_delete(&chronyd.reset_timer);
+        chronyd.reset_timer = NULL;
+        chronyd.health_monitor_timer = NULL;
+        if(ntp_daemon_service_running()) {
+            amxp_subproc_kill(chronyd.proc, SIGTERM);
+            if(PROCESS_STILL_RUNNING == amxp_subproc_wait(chronyd.proc, TERMINATE_TIMEOUT_MS)) {
+                amxp_subproc_kill(chronyd.proc, SIGKILL);
+            }
         }
         amxp_subproc_delete(&chronyd.proc);
     }
@@ -146,27 +164,27 @@ static void crash_handler(const char* const sig_name,
                           void* const priv) {
     int exit_code = amxp_subproc_get_exitstatus(chronyd.proc);
     SAH_TRACEZ_ERROR(ME, "Chronyd unexpectedly terminated. Exit code %d", exit_code);
-
     if(0 == exit_code) {
-        ntp_daemon_restart();
+        chronyd.triggered = true;
     } else {
         chronyd.crash_count++;
         if(CRASH_THRESHOLD > chronyd.crash_count) {
-            amxp_timer_start(chronyd.timer, CLEANUP_INTERVAL);
-            ntp_daemon_restart();
+            amxp_timer_start(chronyd.health_monitor_timer, CLEANUP_INTERVAL);
+            chronyd.triggered = true;
         } else {
             SAH_TRACEZ_ERROR(ME, "Allowed crash threshold exceeded. Enter error mode");
             if(NULL != chronyd.termination_callback) {
                 chronyd.termination_callback(sig_name, data, priv);
             }
-            chronyd.termination_callback = NULL;
-            amxp_subproc_delete(&chronyd.proc);
+            amxp_timer_stop(chronyd.reset_timer);
+            amxp_timer_stop(chronyd.health_monitor_timer);
         }
     }
 }
 
 static void ntp_daemon_restart(void) {
     SAH_TRACEZ_INFO(ME, "Restart chronyd daemon. Crash counter %d", chronyd.crash_count);
+    amxp_slot_disconnect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", crash_handler);
     amxp_subproc_delete(&chronyd.proc);
     ntp_daemon_service_start(chronyd.termination_callback);
 }
@@ -175,5 +193,12 @@ static void service_health_monitor(UNUSED amxp_timer_t* const timer, UNUSED void
     if(0u != chronyd.crash_count) {
         SAH_TRACEZ_INFO(ME, "Chrony crash counter cleared");
         chronyd.crash_count = 0u;
+    }
+}
+
+static void service_reset(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
+    if(true == chronyd.triggered) {
+        chronyd.triggered = false;
+        ntp_daemon_restart();
     }
 }

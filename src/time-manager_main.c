@@ -124,9 +124,6 @@ int _time_main(int reason,
         server_cleanup();
         time_config_cleanup();
         ntp_cleanup();
-        if(ntp_daemon_service_running()) {
-            ntp_daemon_service_terminate();
-        }
         app.dm = NULL;
         app.parser = NULL;
         printf("*************************************\n");

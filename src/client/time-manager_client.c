@@ -187,7 +187,6 @@ const char* update_ntp_status(void) {
     bool changed = ntp_sync_state(&state);
     const char* status = sync_state_to_string(state);
     if(changed) {
-
         if(amxd_status_ok != update_dm_status_parameter(status)) {
             return NULL;
         }

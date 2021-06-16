@@ -87,34 +87,32 @@ static void crash_handler(const char* const sig_name,
                           const amxc_var_t* const data,
                           void* const priv);
 
-static void ntp_daemon_restart(void);
-
 bool ntp_daemon_service_running(void) {
     return NULL == chronyd.proc ? false : amxp_subproc_is_running(chronyd.proc);
 }
 
 bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
     bool rc = false;
+    const char* args[] = {"/usr/sbin/chronyd",
+        "-n",
+        "-f",
+        "/var/etc/chrony.conf",
+        NULL};
     if(NULL == chronyd.proc) {
-        const char* args[] = {"/usr/sbin/chronyd",
-            "-n",
-            "-f",
-            "/var/etc/chrony.conf",
-            NULL};
         amxp_subproc_new(&chronyd.proc);
         chronyd.termination_callback = callback;
 
         amxp_slot_connect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", NULL, crash_handler, NULL);
-        if(NULL == chronyd.timer) {
-            amxp_timer_new(&chronyd.timer, service_health_monitor, NULL);
-            amxp_timer_set_interval(chronyd.timer, CLEANUP_INTERVAL);
-            if(amxp_timer_running != amxp_timer_get_state(chronyd.timer)) {
-                amxp_timer_start(chronyd.timer, CLEANUP_INTERVAL);
-            }
-        }
-
-        rc = (0 == amxp_subproc_vstart(chronyd.proc, (char**) args));
     }
+    if(NULL == chronyd.timer) {
+        amxp_timer_new(&chronyd.timer, service_health_monitor, NULL);
+        amxp_timer_set_interval(chronyd.timer, CLEANUP_INTERVAL);
+        if(amxp_timer_running != amxp_timer_get_state(chronyd.timer)) {
+            amxp_timer_start(chronyd.timer, CLEANUP_INTERVAL);
+        }
+    }
+
+    rc = (0 == amxp_subproc_vstart(chronyd.proc, (char**) args));
 
     return rc;
 
@@ -148,12 +146,12 @@ static void crash_handler(const char* const sig_name,
     SAH_TRACEZ_ERROR(ME, "Chronyd unexpectedly terminated. Exit code %d", exit_code);
 
     if(0 == exit_code) {
-        ntp_daemon_restart();
+        ntp_daemon_service_start(chronyd.termination_callback);
     } else {
         chronyd.crash_count++;
         if(CRASH_THRESHOLD > chronyd.crash_count) {
             amxp_timer_start(chronyd.timer, CLEANUP_INTERVAL);
-            ntp_daemon_restart();
+            ntp_daemon_service_start(chronyd.termination_callback);
         } else {
             SAH_TRACEZ_ERROR(ME, "Allowed crash threshold exceeded. Enter error mode");
             if(NULL != chronyd.termination_callback) {
@@ -163,12 +161,6 @@ static void crash_handler(const char* const sig_name,
             amxp_subproc_delete(&chronyd.proc);
         }
     }
-}
-
-static void ntp_daemon_restart(void) {
-    SAH_TRACEZ_INFO(ME, "Restart chronyd daemon. Crash counter %d", chronyd.crash_count);
-    amxp_subproc_delete(&chronyd.proc);
-    ntp_daemon_service_start(chronyd.termination_callback);
 }
 
 static void service_health_monitor(UNUSED amxp_timer_t* const timer, UNUSED void* data) {

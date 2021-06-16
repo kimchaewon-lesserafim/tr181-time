@@ -59,6 +59,7 @@
 ****************************************************************************/
 
 #include <string.h>
+#include <stdlib.h>
 
 #include "time-manager.h"
 #include "client/ntp_object.h"
@@ -112,7 +113,10 @@ const char* ntp_sync_state(void) {
     ntp_sync_state_t state = Disabled;
     uint32_t polling_interval = 0u;
     bool is_enabled = amxd_object_get_value(bool, instance.object, "Enable", NULL);
-    const ntp_sync_state_t current_state = sync_state_from_string(amxd_object_get_value(cstring_t, instance.object, "Status", NULL));
+    char* status = amxd_object_get_value(cstring_t, instance.object, "Status", NULL);
+    const ntp_sync_state_t current_state = sync_state_from_string(status);
+    free(status);
+
     if(current_state != Error) {
         if(true == is_enabled) {
             if(ntp_daemon_service_running()) {

@@ -119,7 +119,7 @@ bool set_timezone(const char* tz) {
         goto exit;
     }
 
-    rc = uci_config_set_option(&systemconf, "system", "tz", tz);
+    rc = uci_config_set_option(&systemconf, "system", "timezone", tz);
     when_failed(rc, exit);
 
     rc = uci_config_write(&systemconf);

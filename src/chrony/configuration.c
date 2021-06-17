@@ -63,15 +63,12 @@
 #include <stdlib.h>
 
 #include <amxc/amxc.h>
-#include <amxp/amxp.h>
 
 #include "utils.h"
 #include "ntp_daemon/configuration.h"
 #include "configuration/tr_181.h"
 #include "configuration/uci_config_handler.h"
 #include "server/time_server.h"
-
-#define CONFIG_RELOAD_TIMEOUT (200)
 
 #ifndef UNIT_TEST
 static const char* chrony_config_file = "/etc/config/chrony";
@@ -191,33 +188,6 @@ exit:
 }
 
 static bool chronyd_uci_configuration_reload(void) {
-    amxp_subproc_t* reload_config = NULL;
-    bool rc = false;
-    const char* args[] = {
-        "/usr/bin/time-manager_uci",
-        "chronyd_uci_reload",
-        NULL
-    };
-    amxp_subproc_new(&reload_config);
-
-    switch(amxp_subproc_vstart_wait(reload_config, CONFIG_RELOAD_TIMEOUT, (char**) args)) {
-    case -1:
-    {
-        SAH_TRACEZ_ERROR(ME, "Reload config script execution error");
-    }
-    break;
-    case 0: {
-        rc = true;
-    }
-    break;
-    case 1: {
-        SAH_TRACEZ_ERROR(ME, "Reload config script stuck. Kill it");
-        amxp_subproc_kill(reload_config, SIGKILL);
-    }
-    break;
-    }
-
-    amxp_subproc_delete(&reload_config);
-    return rc;
-
+    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload");
 }
+

@@ -60,7 +60,11 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <amxc/amxc.h>
+#include <stdio.h>
+
 #include "time-manager.h"
+#include "timezone.h"
 #include "client/time-manager_client.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
@@ -101,6 +105,14 @@ void _ntp_toggle(UNUSED const char* const event_name,
     bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
     update_time_config_enable(enable);
 }
+
+void _update_local_timezone(UNUSED const char* const event_name,
+                            const amxc_var_t* const event_data,
+                            UNUSED void* const priv) {
+    const char* tz = GETP_CHAR(event_data, "parameters.LocalTimeZone.to");
+    (void) set_timezone(tz);
+}
+
 
 void _ntp_server_changed(UNUSED const char* const event_name,
                          UNUSED const amxc_var_t* const event_data,
@@ -155,13 +167,27 @@ amxd_status_t _update_uci(UNUSED amxd_object_t* object,
     return status;
 }
 
-amxd_status_t _LocalTimeZone_check_local_time_zone(UNUSED amxd_object_t* object,
-                                                   UNUSED amxd_param_t* param,
-                                                   UNUSED amxd_action_t reason,
-                                                   UNUSED const amxc_var_t* const args,
-                                                   UNUSED amxc_var_t* const retval,
-                                                   UNUSED void* priv) {
-    return amxd_status_ok;
+amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,
+                                                  amxd_param_t* param,
+                                                  UNUSED amxd_action_t reason,
+                                                  const amxc_var_t* const args,
+                                                  UNUSED amxc_var_t* const retval,
+                                                  UNUSED void* priv) {
+    amxd_status_t status = amxd_status_invalid_value;
+
+    const char* current_value = amxc_var_constcast(cstring_t, &param->value);
+    char* new_value = amxc_var_dyncast(cstring_t, args);
+
+    when_null(current_value, exit);
+    when_null(new_value, exit);
+
+    if((0 == strcmp(current_value, new_value)) || is_posix_timezone(new_value)) {
+        status = amxd_status_ok;
+    }
+
+exit:
+    free(new_value);
+    return status;
 }
 
 amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,

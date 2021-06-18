@@ -109,7 +109,6 @@
           */
          %persistent string LocalTimeZone {
               on action validate call check_local_timezone;
-              on action write call update_local_timezone;
               default "GMT0";
          }
 
@@ -134,6 +133,9 @@
                  contains("parameters.NTPServer3") or
                  contains("parameters.NTPServer4") or
                  contains("parameters.NTPServer5"))';
+
+    on event "dm:object-changed" call update_local_timezone
+        filter 'path == "Time." && contains("parameters.LocalTimeZone")';
 
     on event "*" call print_event;
 }

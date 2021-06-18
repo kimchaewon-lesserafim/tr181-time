@@ -70,15 +70,15 @@
 #include "test_timezone.h"
 
 
-int test_timezone_setup(UNUSED void** state){
+int test_timezone_setup(UNUSED void** state) {
     return 0;
 }
 
-int test_timezone_teardown(UNUSED void** state){
+int test_timezone_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_is_posix_timezone(UNUSED void** state){
+void test_is_posix_timezone(UNUSED void** state) {
     assert_true(is_posix_timezone("GMT0"));
     assert_false(is_posix_timezone("GMT1"));
     assert_false(is_posix_timezone(NULL));

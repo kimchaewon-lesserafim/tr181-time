@@ -109,7 +109,7 @@
           */
          %persistent string LocalTimeZone {
               on action validate call check_local_timezone;
-              write with update_local_timezone;
+              on action write call update_local_timezone;
               default "GMT0";
          }
 

@@ -66,9 +66,12 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <amxp/amxp.h>
 
 #include "utils.h"
 #include "configuration/uci_config_handler.h"
+
+#define CONFIG_RELOAD_TIMEOUT (200)
 
 static uci_config_section_t* tmp_section = NULL;
 
@@ -409,6 +412,25 @@ exit:
     return section;
 }
 
+uci_config_option_t* uci_config_get_option(uci_config_section_t* section, const char* name) {
+    uci_config_option_t* option = NULL;
+
+    when_null(section, exit);
+    when_null(name, exit);
+
+    amxc_llist_for_each(iter, &section->options) {
+        uci_config_option_t* item = amxc_llist_it_get_data(iter, uci_config_option_t, li_it);
+        if((NULL != item) && (0 == strcmp(name, amxc_string_get(&item->option, 0)))) {
+            option = item;
+            break;
+        }
+    }
+
+
+exit:
+    return option;
+}
+
 void uci_config_dump_stdout(const uci_config_t* config) {
     if(NULL != config) {
         fprintf(stdout, "### UCI Config Dump Start [config = %s] ###\n", amxc_string_get(&config->config_file, 0));
@@ -430,6 +452,69 @@ uci_config_list_t* uci_config_get_list(uci_config_section_t* section, const char
     }
 exit:
     return list;
+}
+
+bool uci_config_set_option(uci_config_t* config,
+                           const char* section,
+                           const char* option,
+                           const char* value) {
+    bool rc = false;
+    uci_config_section_t* uci_section = NULL;
+    uci_config_option_t* uci_option = NULL;
+    when_null(config, exit);
+    when_null(section, exit);
+    when_null(option, exit);
+    when_null(value, exit);
+
+    uci_section = uci_config_get_section(config, section);
+    when_null(uci_section, exit);
+
+    uci_option = uci_config_get_option(uci_section, option);
+    if(NULL == uci_option) {
+        rc = uci_config_section_add_option(uci_section, option, value);
+    } else {
+        rc = (0 != amxc_string_set(&uci_option->value, value));
+    }
+
+exit:
+    return rc;
+}
+
+bool uci_service_reload(const char* service, const char* command) {
+    bool rc = false;
+    amxp_subproc_t* reload_config = NULL;
+    const char* args[] = {
+        service,
+        command,
+        NULL
+    };
+
+    when_null(service, exit);
+    when_null(command, exit);
+
+    amxp_subproc_new(&reload_config);
+
+    switch(amxp_subproc_vstart_wait(reload_config, CONFIG_RELOAD_TIMEOUT, (char**) args)) {
+    case -1:
+    {
+        SAH_TRACEZ_ERROR(ME, "Reload config script execution error");
+    }
+    break;
+    case 0: {
+        rc = true;
+    }
+    break;
+    case 1: {
+        SAH_TRACEZ_ERROR(ME, "Reload config script stuck. Kill it");
+        amxp_subproc_kill(reload_config, SIGKILL);
+    }
+    break;
+    }
+
+    amxp_subproc_delete(&reload_config);
+
+exit:
+    return rc;
 }
 
 static void uci_config_section_deleter(amxc_llist_it_t* it) {

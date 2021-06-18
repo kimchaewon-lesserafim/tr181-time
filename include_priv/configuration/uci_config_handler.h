@@ -108,14 +108,21 @@ bool uci_config_construct_section(uci_config_t* config,
                                   const char* name,
                                   amxc_var_t* options);
 
+bool uci_config_set_option(uci_config_t* config,
+                           const char* section,
+                           const char* option,
+                           const char* value);
+
 
 uci_config_section_t* uci_config_get_section(uci_config_t* config, const char* section_name);
 uci_config_list_t* uci_config_get_list(uci_config_section_t* section, const char* list_name);
+uci_config_option_t* uci_config_get_option(uci_config_section_t* section, const char* name);
 
 bool uci_config_write(const uci_config_t* config);
 bool uci_config_load(uci_config_t* config);
 void uci_config_dump_stdout(const uci_config_t*);
 
 void uci_config_drop_sections(uci_config_t* config, const char* section);
+bool uci_service_reload(const char* service, const char* command);
 
 #endif //__CONFIGURATION_UCI_CONFIG_HANDLER_H__

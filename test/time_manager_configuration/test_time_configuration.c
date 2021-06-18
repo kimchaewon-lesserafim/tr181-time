@@ -115,9 +115,12 @@ int test_time_configuration_setup(UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_server_changed", AMXO_FUNC(_ntp_server_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "update_uci", AMXO_FUNC(_update_uci)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_local_timezone", AMXO_FUNC(_update_local_timezone)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "read_current_local_time", AMXO_FUNC(_read_current_local_time)), 0);
     assert_int_equal(
-        amxo_resolver_ftab_add(&parser, "check_local_time_zone", AMXO_FUNC(_LocalTimeZone_check_local_time_zone)),
+        amxo_resolver_ftab_add(&parser, "check_local_timezone", AMXO_FUNC(_LocalTimeZone_check_local_timezone)),
         0);
+
 
     assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
     amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
@@ -168,16 +171,16 @@ void test_time_config_tr_181_ntp_server_1_update(UNUSED void** state) {
 
 void test_time_set_enable(UNUSED void** state) {
     assert_true(uci_get_enable());
-    assert_false(tr_181_get_enable());
-
-    time_config_set_enable(true);
-
-    assert_true(uci_get_enable());
     assert_true(tr_181_get_enable());
 
     time_config_set_enable(false);
+
     assert_false(uci_get_enable());
     assert_false(tr_181_get_enable());
+
+    time_config_set_enable(true);
+    assert_true(uci_get_enable());
+    assert_true(tr_181_get_enable());
 }
 
 void test_time_uci_incorrect_param(UNUSED void** state) {

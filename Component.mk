@@ -36,6 +36,7 @@ install:
 	$(call install_odl,odl/$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_prpl_timeserver_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl,odl/$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
+	$(call install_odl,data/timezone.dat,/etc/amx/$(COMPONENT))
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(STAGINGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d $(STAGINGDIR)$(BINDIR)
 	ln -sfr $(STAGINGDIR)$(BINDIR)/amxrt $(STAGINGDIR)$(BINDIR)/$(COMPONENT)
@@ -48,6 +49,7 @@ release:
 	$(call install_odl_release,$(COMPONENT)_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_prpl_timeserver_definition.odl,/etc/amx/$(COMPONENT))
 	$(call install_odl_release,$(COMPONENT)_defaults.odl,/etc/amx/$(COMPONENT))
+	$(call install_odl_release,timezone.dat,/etc/amx/$(COMPONENT))
 	$(call install_so_release,$(COMPONENT).so,/usr/lib/amx/$(COMPONENT))
 	$(INSTALL) -d $(ROOT_FS_DIR)$(BINDIR)
 	ln -sfr $(ROOT_FS_DIR)$(BINDIR)/amxrt $(ROOT_FS_DIR)$(BINDIR)/$(COMPONENT)

@@ -131,6 +131,7 @@ void time_config_tr_181_ntp_server_x_update(const char* param, const char* value
     }
 }
 
+
 static bool align_uci_with_tr_181(tr_181_config_item_t item, const char* value) {
     int server_item_index = tr_181_ntp_server_to_uci_mapping(item);
     bool mismatched = uci_set_server_item(server_item_index, value);
@@ -143,8 +144,9 @@ static void align_tr_181_with_uci(uci_config_item_t item) {
     amxc_var_init(&dm_value);
 
     if(System_ntp_enabled == item) {
-        if(tr_181_set_enable(uci_get_enable())) {
-            amxc_var_set(bool, &dm_value, tr_181_get_enable());
+        bool uci_enable =  uci_get_enable();
+        if(tr_181_get_enable() != uci_enable) {
+            amxc_var_set(bool, &dm_value, uci_enable);
             dm_update_item(Tr_181_Enable, &dm_value);
         }
     } else if(System_ntp_server == item) {

@@ -130,3 +130,7 @@ bool tr_181_ntp_param_mismatch(tr_181_config_item_t item, const char* value) {
     free(ntp_pool_item);
     return updated;
 }
+
+bool tr_181_get_enable(void){
+    return amxd_object_get_value(bool, configuration.object, "Enable", NULL);
+}

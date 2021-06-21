@@ -78,7 +78,6 @@ void tr_181_cleanup(void);
 const char* tr_181_to_string(tr_181_config_item_t);
 tr_181_config_item_t tr_181_from_string(const char*);
 
-bool tr_181_set_enable(const bool);
 bool tr_181_get_enable(void);
 
 bool tr_181_ntp_param_mismatch(tr_181_config_item_t, const char*);

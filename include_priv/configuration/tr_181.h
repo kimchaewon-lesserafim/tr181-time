@@ -69,7 +69,6 @@ typedef enum {
     Tr_181_NTPServer3,
     Tr_181_NTPServer4,
     Tr_181_NTPServer5,
-    Tr_181_LocalTimeZone,
     Tr_181_Undefined
 } tr_181_config_item_t;
 
@@ -82,7 +81,7 @@ tr_181_config_item_t tr_181_from_string(const char*);
 bool tr_181_set_enable(const bool);
 bool tr_181_get_enable(void);
 
-bool tr_181_set_str_parameter(tr_181_config_item_t, const char*);
-const char* tr_181_get_str_parameter(tr_181_config_item_t);
+bool tr_181_ntp_param_mismatch(tr_181_config_item_t, const char*);
+char* tr_181_get_ntp_pool_item(tr_181_config_item_t);
 
 #endif //__CONFIGURATION_TR_181_H__

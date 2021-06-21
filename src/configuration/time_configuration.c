@@ -72,7 +72,7 @@
 #include "ntp_daemon/service.h"
 
 static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t);
-static void align_uci_with_tr_181(tr_181_config_item_t);
+static bool align_uci_with_tr_181(tr_181_config_item_t, const char*);
 static void align_tr_181_with_uci(uci_config_item_t);
 static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value);
 
@@ -87,7 +87,7 @@ void time_config_cleanup(void) {
 }
 
 void time_config_set_enable(bool value) {
-    if(tr_181_set_enable(value)) {
+    if(uci_get_enable() != value) {
         (void) uci_set_enable(value);
     }
 }
@@ -124,21 +124,18 @@ void time_config_server_config_update(void) {
 void time_config_tr_181_ntp_server_x_update(const char* param, const char* value) {
     tr_181_config_item_t item = tr_181_from_string(param);
     if((Tr_181_NTPServer1 <= item) && (Tr_181_NTPServer5 >= item)) {
-        if(tr_181_set_str_parameter(item, value)) {
-            align_uci_with_tr_181(item);
-            if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
-                ntp_daemon_service_restart();
-            }
+        (void) align_uci_with_tr_181(item, value);
+        if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
+            ntp_daemon_service_restart();
         }
     }
 }
 
-static void align_uci_with_tr_181(tr_181_config_item_t item) {
-    const char* value = tr_181_get_str_parameter(item);
+static bool align_uci_with_tr_181(tr_181_config_item_t item, const char* value) {
     int server_item_index = tr_181_ntp_server_to_uci_mapping(item);
-    if(NULL != value) {
-        (void) uci_set_server_item(server_item_index, value);
-    }
+    bool mismatched = uci_set_server_item(server_item_index, value);
+
+    return mismatched;
 }
 
 static void align_tr_181_with_uci(uci_config_item_t item) {
@@ -151,12 +148,12 @@ static void align_tr_181_with_uci(uci_config_item_t item) {
             dm_update_item(Tr_181_Enable, &dm_value);
         }
     } else if(System_ntp_server == item) {
-        for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
+        for(int i = Tr_181_NTPServer1; i < Tr_181_Undefined; ++i) {
             const char* value = uci_get_server_item(tr_181_ntp_server_to_uci_mapping((tr_181_config_item_t) i));
             if(NULL == value) {
                 continue;
             }
-            if(tr_181_set_str_parameter((tr_181_config_item_t) i, value)) {
+            if(tr_181_ntp_param_mismatch((tr_181_config_item_t) i, value)) {
                 amxc_var_set(cstring_t, &dm_value, value);
                 dm_update_item((tr_181_config_item_t) i, &dm_value);
             }

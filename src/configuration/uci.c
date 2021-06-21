@@ -163,17 +163,29 @@ void uci_set_server_enable(const bool value) {
     }
 }
 
-void uci_set_server_item(int index, const char* value) {
+bool uci_set_server_item(int index, const char* value) {
     amxc_llist_it_t* iter = amxc_llist_get_at(&configuration.server, index);
     amxc_string_t* item = NULL;
+    bool changed = false;
+
+    when_null(value, exit);
+
     if(NULL == iter) {
         (void) amxc_llist_add_string(&configuration.server, value);
+        changed = true;
     } else {
         item = amxc_llist_it_get_data(iter, amxc_string_t, it);
-        (void) amxc_string_set(item, value);
+        if((NULL != item) && (0 != strcmp(value, amxc_string_get(item, 0)))) {
+            changed = (0 != amxc_string_set(item, value));
+        }
     }
-    uci_rebuild_host_list();
-    (void) uci_update_system_config();
+    if(changed) {
+        uci_rebuild_host_list();
+        (void) uci_update_system_config();
+    }
+
+exit:
+    return changed;
 
 }
 

@@ -74,6 +74,8 @@
 
 #include <amxo/amxo.h>
 
+#include "test_utils.h"
+
 #include "time-manager.h"
 #include "client/time-manager_client.h"
 #include "utils.h"
@@ -85,69 +87,17 @@
 #define DEFAULT_HOST_LIST_SIZE (4)
 static const char* default_host_list = "0.openwrt.pool.ntp.org 1.openwrt.pool.ntp.org 2.openwrt.pool.ntp.org 3.openwrt.pool.ntp.org";
 
-static amxd_dm_t dm;
-static amxo_parser_t parser;
-static const char* odl_defs = "time-manager_test.odl";
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
-}
-
-
-int test_time_configuration_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-    amxp_signal_t* signal = NULL;
-
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    assert_int_equal(amxp_signal_new(NULL, &signal, strsignal(SIGCHLD)), 0);
-
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
-
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "print_event", AMXO_FUNC(_print_event)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_toggle", AMXO_FUNC(_ntp_toggle)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_server_changed", AMXO_FUNC(_ntp_server_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_uci", AMXO_FUNC(_update_uci)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_local_timezone", AMXO_FUNC(_update_local_timezone)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "read_current_local_time", AMXO_FUNC(_read_current_local_time)), 0);
-    assert_int_equal(
-        amxo_resolver_ftab_add(&parser, "check_local_timezone", AMXO_FUNC(_LocalTimeZone_check_local_timezone)),
-        0);
-
-
-    assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
-    amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
-
-    _time_main(0, &dm, &parser);
-
-    handle_events();
-    return 0;
-}
-
-int test_time_configuration_teardown(UNUSED void** state) {
-    _time_main(1, &dm, &parser);
-
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-
-    return 0;
-}
-
 void test_time_config_uci_hosts_update(UNUSED void** state) {
     const char* uci_parameter = "system.ntp.server";
     assert_true(time_config_uci_update(uci_parameter, default_host_list));
-    handle_events();
+    test_time_handle_events();
     for(int i = 0; i < DEFAULT_HOST_LIST_SIZE; ++i) {
+        char* pool = tr_181_get_ntp_pool_item(i + 1);
         assert_non_null(uci_get_server_item(i));
-        assert_non_null(tr_181_get_str_parameter(i + 1));
-        assert_int_equal(strcmp(uci_get_server_item(i), tr_181_get_str_parameter(i + 1)), 0);
+        assert_non_null(pool);
+
+        assert_int_equal(strcmp(uci_get_server_item(i), pool), 0);
+        free(pool);
     }
 }
 
@@ -156,29 +106,36 @@ void test_time_config_tr_181_ntp_server_1_update(UNUSED void** state) {
     const char* tr_181_parameter = "NTPServer2";
     const char* uci_parameter = "system.ntp.server";
     const char* ntp_server = "44.openwrt.pool.ntp.org";
+    char* pool = NULL;
     tr_181_config_item_t item = tr_181_from_string(tr_181_parameter);
 
     assert_int_equal(Tr_181_NTPServer2, item);
     assert_true(time_config_uci_update(uci_parameter, default_host_list));
-    handle_events();
-    assert_non_null(tr_181_get_str_parameter(item));
+    test_time_handle_events();
+    pool = tr_181_get_ntp_pool_item(item);
+    assert_non_null(pool);
+    free(pool);
     assert_non_null(uci_get_server_item(item - 1));
 
-    time_config_tr_181_ntp_server_x_update(tr_181_parameter, ntp_server);
-    assert_int_equal(strcmp(uci_get_server_item(item - 1), tr_181_get_str_parameter(item)), 0);
+    test_time_set_ntp_server(tr_181_parameter, ntp_server);
+    test_time_handle_events();
+
+    pool = tr_181_get_ntp_pool_item(item);
+    assert_int_equal(strcmp(uci_get_server_item(item - 1), pool), 0);
     assert_int_equal(strcmp(uci_get_server_item(item - 1), ntp_server), 0);
+    free(pool);
 }
 
-void test_time_set_enable(UNUSED void** state) {
+void test_time_enable_parameter(UNUSED void** state) {
     assert_true(uci_get_enable());
     assert_true(tr_181_get_enable());
 
-    time_config_set_enable(false);
+    test_time_set_enable(false);
 
     assert_false(uci_get_enable());
     assert_false(tr_181_get_enable());
 
-    time_config_set_enable(true);
+    test_time_set_enable(true);
     assert_true(uci_get_enable());
     assert_true(tr_181_get_enable());
 }

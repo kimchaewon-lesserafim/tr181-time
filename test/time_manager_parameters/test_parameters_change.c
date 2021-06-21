@@ -75,7 +75,7 @@
 #include <amxo/amxo.h>
 
 #include "time-manager.h"
-#include "test_utils.h"
+#include "../test_utils/test_utils.h"
 #include "test_parameters_change.h"
 
 

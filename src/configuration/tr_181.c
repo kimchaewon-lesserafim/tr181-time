@@ -124,13 +124,13 @@ bool tr_181_ntp_param_mismatch(tr_181_config_item_t item, const char* value) {
     bool updated = false;
     char* ntp_pool_item = tr_181_get_ntp_pool_item(item);
 
-    if((NULL != ntp_pool_item) && (0 != strcmp(value, ntp_pool_item))) {
+    if((NULL == ntp_pool_item) || (0 != strcmp(value, ntp_pool_item))) {
         updated = true;
     }
     free(ntp_pool_item);
     return updated;
 }
 
-bool tr_181_get_enable(void){
+bool tr_181_get_enable(void) {
     return amxd_object_get_value(bool, configuration.object, "Enable", NULL);
 }

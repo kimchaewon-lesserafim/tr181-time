@@ -70,7 +70,9 @@
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-static const char* odl_defs = "time-manager_test.odl";
+static amxp_signal_t* signal_handler = NULL;
+
+static const char* odl_defs = "../test_utils/time-manager_test.odl";
 
 amxd_dm_t* test_get_dm(void) {
     return &dm;
@@ -84,6 +86,7 @@ amxo_parser_t* test_get_parser(void) {
 int test_time_plugin_teardown(UNUSED void** state) {
     _time_main(1, &dm, &parser);
 
+    amxp_signal_delete(&signal_handler);
     amxo_parser_clean(&parser);
     amxd_dm_clean(&dm);
 
@@ -92,12 +95,11 @@ int test_time_plugin_teardown(UNUSED void** state) {
 
 int test_time_plugin_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
-    amxp_signal_t* signal = NULL;
 
     assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_init(&parser), 0);
 
-    assert_int_equal(amxp_signal_new(NULL, &signal, strsignal(SIGCHLD)), 0);
+    assert_int_equal(amxp_signal_new(NULL, &signal_handler, strsignal(SIGCHLD)), 0);
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
@@ -180,4 +182,25 @@ void test_time_read_sigalrm(void) {
     } else {
         printf("Read unexpected signal\n");
     }
+}
+
+void test_time_set_ntp_server(const char* server, const char* value) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* time_plugin = NULL;
+    amxd_trans_t transaction;
+
+    assert_non_null(dm);
+    assert_non_null(server);
+    assert_non_null(value);
+
+    time_plugin = amxd_dm_findf(dm, "Time");
+    assert_non_null(time_plugin);
+    amxd_trans_init(&transaction);
+    amxd_trans_select_object(&transaction, time_plugin);
+    amxd_trans_set_value(cstring_t, &transaction, server, value);
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
 }

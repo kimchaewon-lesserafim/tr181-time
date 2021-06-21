@@ -68,11 +68,7 @@
 #include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
-
-#include <amxb/amxb.h>
-
 #include <amxo/amxo.h>
-#include <amxo/amxo_save.h>
 
 
 int test_time_plugin_setup(void** state);
@@ -85,6 +81,8 @@ amxo_parser_t* test_get_parser(void);
 
 bool test_time_enable_is(const bool state);
 void test_time_set_enable(bool state);
+void test_time_set_ntp_server(const char* server, const char* value);
+
 
 
 #endif //__TR181_TIME_TEST_UTILS_H__

@@ -77,10 +77,11 @@
 #include "time-manager.h"
 #include "client/ntp_state.h"
 #include "client/ntp_object.h"
-#include "test_utils.h"
+#include "../test_utils/test_utils.h"
 #include "test_status_parameter.h"
 
 #include "ntp_state_mock.h"
+#include "service_mock.h"
 
 static ntp_sync_state_t ntp_sync_status(void);
 static void wait_for_timer_event(void);
@@ -112,6 +113,27 @@ void test_status_poll_interval_change_when_sync(UNUSED void** state) {
     test_time_set_enable(false);
     assert_int_equal(ntp_sync_status(), Disabled);
     assert_int_equal(ntp_sync_state_polling_interval(), SYNC_NOT_REACHED_POLL_INTERVAL);
+}
+
+void test_status_error_when_ntp_daemon_crash(UNUSED void** state) {
+    test_time_set_enable(false);
+    test_time_handle_events();
+
+    mock_set_ntp_status(Unsynchronized);
+    assert_int_equal(ntp_sync_status(), Disabled);
+
+    test_time_set_enable(true);
+    wait_for_timer_event();
+    assert_int_equal(ntp_sync_status(), Unsynchronized);
+
+    mock_set_ntp_status(Synchronized);
+    wait_for_timer_event();
+    assert_int_equal(ntp_sync_status(), Synchronized);
+
+    mock_set_service_running(false);
+    wait_for_timer_event();
+    assert_int_equal(ntp_sync_status(), Error);
+
 }
 
 static ntp_sync_state_t ntp_sync_status(void) {

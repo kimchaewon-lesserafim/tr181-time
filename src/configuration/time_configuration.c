@@ -144,7 +144,7 @@ static void align_tr_181_with_uci(uci_config_item_t item) {
     amxc_var_init(&dm_value);
 
     if(System_ntp_enabled == item) {
-        bool uci_enable =  uci_get_enable();
+        bool uci_enable = uci_get_enable();
         if(tr_181_get_enable() != uci_enable) {
             amxc_var_set(bool, &dm_value, uci_enable);
             dm_update_item(Tr_181_Enable, &dm_value);

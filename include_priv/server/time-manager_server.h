@@ -96,6 +96,11 @@ void _interface_update(const char* const event_name,
                        const amxc_var_t* const event_data,
                        void* const priv);
 
+
+void _interface_status_change(const char* const event_name,
+                              const amxc_var_t* const event_data,
+                              void* const priv);
+
 #ifdef __cplusplus
 }
 #endif

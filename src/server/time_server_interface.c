@@ -70,6 +70,7 @@
 #include <amxd/amxd_action.h>
 
 #include "time-manager.h"
+#include "client/ntp_object.h"
 #include "server/time_server_interface.h"
 #include "interface/interface_monitor.h"
 #include "utils.h"
@@ -80,16 +81,16 @@ const char* time_server_intf_status_string[] = {
     "Error"
 };
 
-static void time_server_intf_update_status(time_server_intf_t* intf);
-
 const char* time_server_intf_status_to_string(time_server_intf_status_t status) {
     return Interface_Disabled <= status && Interface_Error >= status ? time_server_intf_status_string[status] : "Unsupported";
 }
 
+static time_server_intf_status_t time_server_intf_current_status(amxd_object_t* intf);
+
 time_server_intf_status_t time_server_intf_status_from_string(const char* status_str) {
     time_server_intf_status_t status = Interface_Disabled;
     if(NULL != status_str) {
-        for(int i = Interface_Disabled; i < Interface_Error; ++i) {
+        for(int i = Interface_Disabled; i <= Interface_Error; ++i) {
             if(strcmp(status_str, time_server_intf_status_string[i]) == 0) {
                 status = (time_server_intf_status_t) i;
                 break;
@@ -99,82 +100,55 @@ time_server_intf_status_t time_server_intf_status_from_string(const char* status
     return status;
 }
 
-bool time_server_intf_init(time_server_intf_t* intf, const char* name) {
-    bool rc = false;
+
+bool time_server_intf_is_error(amxd_object_t* intf) {
+    bool rc = true;
+
     when_null(intf, exit);
-
-    intf->enabled = false;
-    intf->status = Interface_Disabled;
-
-    rc = (0 == amxc_string_init(&intf->interface, 0));
-    when_failed(rc, exit);
-    if(NULL != name) {
-        rc = (0 < amxc_string_set(&intf->interface, name));
-    }
+    rc = Interface_Error == time_server_intf_current_status(intf);
 
 exit:
     return rc;
 }
 
-void time_server_intf_cleanup(time_server_intf_t* intf) {
-    if(NULL != intf) {
-        amxc_string_clean(&intf->interface);
-    }
-}
-
-bool time_server_intf_set_enable(time_server_intf_t* intf, const bool value) {
-    bool changed = false;
+bool time_server_intf_refresh(amxd_object_t* intf) {
+    bool rc = false;
+    const time_server_intf_status_t current_status = time_server_intf_current_status(intf);
+    time_server_intf_status_t status = Interface_Error;
+    bool is_enabled = false;
 
     when_null(intf, exit);
-    if(value != intf->enabled) {
-        intf->enabled = value;
-        time_server_intf_update_status(intf);
-        changed = true;
-    }
-exit:
-    return changed;
-}
+    is_enabled = amxd_object_get_value(bool, intf, "Enable", NULL);
 
-bool time_server_intf_update(time_server_intf_t* intf, const char* value) {
-    bool changed = false;
-    if(NULL != intf) {
-        when_null(value, exit);
-
-        const char* current = amxc_string_get(&intf->interface, 0);
-
-        if((NULL == current) || (0 != strcmp(value, current))) {
-            amxc_string_set(&intf->interface, value);
-            time_server_intf_update_status(intf);
-            changed = true;
+    if((false == ntp_get_enable()) || (false == is_enabled)) {
+        status = Interface_Disabled;
+    } else {
+        char* interface = amxd_object_get_value(cstring_t, intf, "Interface", NULL);
+        if(NULL == interface) {
+            status = Interface_Error;
+        } else {
+            status = Interface_Up == interface_monitor_get_state(interface) ? Interface_Enabled : Interface_Error;
         }
+        free(interface);
+    }
+    if(current_status != status) {
+        rc = true;
+        (void) update_dm_time_server_intf_status_parameter(intf, status);
     }
 exit:
-    return changed;
+    return rc;
 }
 
-
-bool time_server_intf_is_error(time_server_intf_t* intf) {
-    return NULL != intf ? Interface_Error == intf->status : true;
-}
-
-amxd_status_t update_dm_time_server_intf_status_parameter(time_server_intf_t* intf, const char* index) {
+amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, time_server_intf_status_t status) {
     amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
-    const char* prefix = time_get_prefix();
-
-    amxd_object_t* interface = NULL;
 
     when_null(intf, exit);
-    when_null(index, exit);
-    when_null(prefix, exit);
-
-    interface = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer.Intf.%s", prefix, index);
-    when_null(interface, exit);
 
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, interface);
-    amxd_trans_set_value(cstring_t, &transaction, "Status", time_server_intf_status_to_string(intf->status));
+    amxd_trans_select_object(&transaction, intf);
+    amxd_trans_set_value(cstring_t, &transaction, "Status", time_server_intf_status_to_string(status));
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
     amxd_trans_clean(&transaction);
@@ -184,36 +158,36 @@ exit:
     return rc;
 }
 
-bool time_server_intf_refresh(time_server_intf_t* intf) {
+bool time_server_intf_enabled(amxd_object_t* intf) {
     bool rc = false;
 
     when_null(intf, exit);
+    rc = Interface_Enabled == time_server_intf_current_status(intf);
 
-    if(intf->enabled) {
-        const time_server_intf_status_t current = intf->status;
-        time_server_intf_update_status(intf);
-        if(current != intf->status) {
-            rc = true;
-        }
-    }
 exit:
     return rc;
 }
 
+char* time_server_intf_value(amxd_object_t* intf) {
+    char* interface = NULL;
 
-static void time_server_intf_update_status(time_server_intf_t* intf) {
-    if(NULL != intf) {
-        if(false == intf->enabled) {
-            intf->status = Interface_Disabled;
-        } else {
-            if(amxc_string_is_empty(&intf->interface) ||
-               (Interface_Up != interface_monitor_get_state(amxc_string_get(&intf->interface, 0)))) {
-                intf->status = Interface_Error;
-            } else {
-                intf->status = Interface_Enabled;
-            }
+    when_null(intf, exit);
+    interface = amxd_object_get_value(cstring_t, intf, "Interface", NULL);
 
-        }
-    }
+exit:
+    return interface;
+}
+
+
+static time_server_intf_status_t time_server_intf_current_status(amxd_object_t* intf) {
+    time_server_intf_status_t status = Interface_Error;
+    char* status_str = NULL;
+    status_str = amxd_object_get_value(cstring_t, intf, "Status", NULL);
+    when_null(status_str, exit);
+    status = time_server_intf_status_from_string(status_str);
+
+exit:
+    free(status_str);
+    return status;
 }
 

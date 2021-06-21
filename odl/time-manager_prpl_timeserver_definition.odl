@@ -80,5 +80,9 @@
             filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\.[0-9]+\." and
                     contains("parameters.Interface")';
 
+    on event "dm:object-changed" call interface_status_change
+            filter 'path matches "Time\.[0-9a-zA-Z\-_]*TimeServer\.Intf\.[0-9]+\." and
+                    contains("parameters.Status")';
+
     on event "*" call print_event;
 }

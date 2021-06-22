@@ -78,6 +78,7 @@ extern  "C" {
 void ntp_init(amxp_slot_fn_t callback);
 void ntp_cleanup(void);
 bool ntp_set_enable(const bool state);
+bool ntp_get_enable(void);
 
 bool ntp_sync_state(ntp_sync_state_t* state);
 uint32_t ntp_sync_state_polling_interval(void);

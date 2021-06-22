@@ -61,6 +61,7 @@
 
 #include "ntp_daemon/service.h"
 #include "utils.h"
+#include "service_mock.h"
 
 static bool running = false;
 bool ntp_daemon_service_running(void) {
@@ -75,4 +76,8 @@ void ntp_daemon_service_terminate(void) {
 }
 void ntp_daemon_service_restart(void) {
 
+}
+
+void mock_set_service_running(bool value) {
+    running = value;
 }

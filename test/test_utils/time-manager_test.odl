@@ -1,0 +1,6 @@
+%config{
+    prefix_ = "X_PRPL_";
+}
+
+include "../../odl/time-manager_definition.odl";
+include "../../odl/time-manager_prpl_timeserver_definition.odl";

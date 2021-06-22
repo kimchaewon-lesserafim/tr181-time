@@ -70,6 +70,9 @@ extern "C"
 #include <stdint.h>
 
 #include <amxc/amxc.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
 
 typedef enum {
     Interface_Disabled,
@@ -77,31 +80,20 @@ typedef enum {
     Interface_Error
 } time_server_intf_status_t;
 
-typedef struct {
-    bool enabled;
-    amxc_string_t interface;
-    time_server_intf_status_t status;
-    amxc_htable_it_t it;
-} time_server_intf_t;
-
 
 const char* time_server_intf_status_to_string(time_server_intf_status_t);
 
 time_server_intf_status_t time_server_intf_status_from_string(const char*);
 
-bool time_server_intf_init(time_server_intf_t* intf, const char* name);
+bool time_server_intf_is_error(amxd_object_t* intf);
 
-void time_server_intf_cleanup(time_server_intf_t* intf);
+bool time_server_intf_enabled(amxd_object_t* intf);
 
-bool time_server_intf_set_enable(time_server_intf_t* intf, const bool value);
+char* time_server_intf_value(amxd_object_t* intf);
 
-bool time_server_intf_update(time_server_intf_t* intf, const char* value);
+bool time_server_intf_refresh(amxd_object_t* intf);
 
-bool time_server_intf_is_error(time_server_intf_t* intf);
-
-bool time_server_intf_refresh(time_server_intf_t* intf);
-
-amxd_status_t update_dm_time_server_intf_status_parameter(time_server_intf_t* intf, const char* index);
+amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, time_server_intf_status_t status);
 
 
 #ifdef __cplusplus

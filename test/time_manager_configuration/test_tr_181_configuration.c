@@ -71,8 +71,9 @@
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
-
 #include <amxo/amxo.h>
+
+#include "test_utils.h"
 
 #include "utils.h"
 #include "configuration/tr_181.h"
@@ -88,41 +89,32 @@ static const char* test_ntp_servers[NTP_SERVER_ITEMS_COUNT] = {
     "4.openwrt.pool.ntp.org"
 };
 
-static const char* test_time_zone = "EST+5 EDT,M4.1.0/2,M10.5.0/2";
-
-int test_tr_181_configuration_setup(UNUSED void** state) {
-    tr_181_init();
-    return 0;
-}
-
-int test_tr_181_configuration_teardown(UNUSED void** state) {
-    tr_181_cleanup();
-    return 0;
-}
-
 void test_tr_181_configuration_set_ntp_servers(UNUSED void** state) {
 
-    for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
-        assert_null(tr_181_get_str_parameter((tr_181_config_item_t) i));
-        assert_true(tr_181_set_str_parameter((tr_181_config_item_t) i, test_ntp_servers[i - 1]));
+    char* server = tr_181_get_ntp_pool_item(Tr_181_NTPServer1);
+    assert_non_null(server);
+    free(server);
+
+    server = tr_181_get_ntp_pool_item(Tr_181_NTPServer2);
+    assert_non_null(server);
+    free(server);
+
+
+    for(int i = Tr_181_NTPServer3; i < Tr_181_Undefined; ++i) {
+        server = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
+        assert_null(server);
     }
 
-    for(int i = Tr_181_NTPServer1; i < Tr_181_LocalTimeZone; ++i) {
-        const char* server = tr_181_get_str_parameter((tr_181_config_item_t) i);
+    for(int i = Tr_181_NTPServer1; i < Tr_181_Undefined; ++i) {
+        const char* parameter = tr_181_to_string((tr_181_config_item_t) i);
+        test_time_set_ntp_server(parameter, test_ntp_servers[i - 1]);
+        test_time_handle_events();
+    }
+
+    for(int i = Tr_181_NTPServer1; i < Tr_181_Undefined; ++i) {
+        server = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
         assert_non_null(server);
         assert_int_equal(strcmp(server, test_ntp_servers[i - 1]), 0);
+        free(server);
     }
-}
-
-void test_tr_181_configuration_set_time_zone(UNUSED void** state) {
-    const char* tr_181_config_item_key = "LocalTimeZone";
-    tr_181_config_item_t item = tr_181_from_string(tr_181_config_item_key);
-
-    assert_int_equal(item, Tr_181_LocalTimeZone);
-    assert_null(tr_181_get_str_parameter(item));
-
-    assert_true(tr_181_set_str_parameter(item, test_time_zone));
-    assert_false(tr_181_set_str_parameter(item, test_time_zone));
-
-    assert_int_equal(strcmp(test_time_zone, tr_181_get_str_parameter(item)), 0);
 }

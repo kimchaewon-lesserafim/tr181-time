@@ -69,6 +69,8 @@
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 
+#include "server/time_server.h"
+
 static time_app_t* app = NULL;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
@@ -104,6 +106,7 @@ void _ntp_toggle(UNUSED const char* const event_name,
                  UNUSED void* const priv) {
     bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
     update_time_config_enable(enable);
+    time_server_refresh();
 }
 
 void _update_local_timezone(UNUSED const char* const event_name,

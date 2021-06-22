@@ -64,6 +64,7 @@
 
 #include <amxc/amxc.h>
 
+
 #include "utils.h"
 #include "ntp_daemon/configuration.h"
 #include "configuration/tr_181.h"
@@ -141,7 +142,7 @@ static bool add_pools(uci_config_t* config) {
     amxc_var_t options;
     amxc_var_init(&options);
     for(int i = Tr_181_NTPServer1; i <= Tr_181_NTPServer5; ++i) {
-        const char* host = tr_181_get_str_parameter((tr_181_config_item_t) i);
+        char* host = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
 
         if(NULL == host) {
             continue;
@@ -149,6 +150,7 @@ static bool add_pools(uci_config_t* config) {
         amxc_var_clean(&options);
         amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
         amxc_var_add_key(cstring_t, &options, "hostname", host);
+        free(host);
         amxc_var_add_key(cstring_t, &options, "maxpoll", "12");
         amxc_var_add_key(cstring_t, &options, "iburst", "yes");
         rc = uci_config_construct_section(config, "pool", NULL, &options);

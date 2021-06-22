@@ -63,6 +63,8 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
+#include "test_utils.h"
+
 #include "test_uci_configuration.h"
 #include "test_tr_181_configuration.h"
 #include "test_time_configuration.h"
@@ -77,19 +79,18 @@ int main(void) {
         cmocka_unit_test(test_uci_configuration_overwrite_default_server_list)
     };
     const struct CMUnitTest tr_181[] = {
-        cmocka_unit_test(test_tr_181_configuration_set_ntp_servers),
-        cmocka_unit_test(test_tr_181_configuration_set_time_zone)
+        cmocka_unit_test(test_tr_181_configuration_set_ntp_servers)
     };
 
     const struct CMUnitTest time_config[] = {
         cmocka_unit_test(test_time_config_uci_hosts_update),
         cmocka_unit_test(test_time_config_tr_181_ntp_server_1_update),
-        cmocka_unit_test(test_time_set_enable),
+        cmocka_unit_test(test_time_enable_parameter),
         cmocka_unit_test(test_time_uci_incorrect_param)
     };
 
     failed_test += cmocka_run_group_tests(uci, test_uci_configuration_setup, test_uci_configuration_teardown);
-    failed_test += cmocka_run_group_tests(tr_181, test_tr_181_configuration_setup, test_tr_181_configuration_teardown);
-    failed_test += cmocka_run_group_tests(time_config, test_time_configuration_setup, test_time_configuration_teardown);
+    failed_test += cmocka_run_group_tests(tr_181, test_time_plugin_setup, test_time_plugin_teardown);
+    failed_test += cmocka_run_group_tests(time_config, test_time_plugin_setup, test_time_plugin_teardown);
     return failed_test;
 }

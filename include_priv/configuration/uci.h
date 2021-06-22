@@ -79,7 +79,7 @@ bool uci_update_parameter(uci_config_item_t, const char*);
 
 void uci_set_enable(const bool);
 void uci_set_server_enable(const bool);
-void uci_set_server_item(int, const char*);
+bool uci_set_server_item(int, const char*);
 
 bool uci_get_enable(void);
 bool uci_get_server_enable(void);

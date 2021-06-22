@@ -247,6 +247,7 @@ void test_server_enable_with_eth0_interface_client_disabled(UNUSED void** state)
     free(status);
 
     test_time_set_enable(false);
+    test_time_read_sigalrm();
 
     status = amxd_object_get_value(cstring_t, server, "Status", NULL);
 

@@ -103,7 +103,7 @@ const char* time_server_status_to_string(time_server_status_t status) {
 time_server_status_t time_server_status_from_string(const char* status_str) {
     time_server_status_t status = TimeServer_Disabled;
     if(NULL != status_str) {
-        for(int i = TimeServer_Disabled; i < TimeServer_Error; ++i) {
+        for(int i = TimeServer_Disabled; i <= TimeServer_Error; ++i) {
             if(strcmp(status_str, time_server_status_string[i]) == 0) {
                 status = (time_server_status_t) i;
                 break;
@@ -199,7 +199,6 @@ void time_server_update_status(void) {
     const time_server_status_t current_status = time_server_status_from_string(current_status_str);
 
     when_null(current_status_str, exit);
-
     if((false == ntp_get_enable()) || (false == time_server_is_enable())) {
         status = TimeServer_Disabled;
     } else {

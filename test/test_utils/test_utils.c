@@ -66,6 +66,7 @@
 
 #include "time-manager.h"
 #include "client/time-manager_client.h"
+#include "server/time-manager_server.h"
 #include "test_utils.h"
 
 static amxd_dm_t dm;
@@ -80,6 +81,11 @@ amxd_dm_t* test_get_dm(void) {
 
 amxo_parser_t* test_get_parser(void) {
     return &parser;
+}
+
+const char* test_get_prefix(void) {
+    amxc_var_t* setting = amxo_parser_get_config(test_get_parser(), "prefix_");
+    return amxc_var_constcast(cstring_t, setting);
 }
 
 
@@ -114,6 +120,13 @@ int test_time_plugin_setup(UNUSED void** state) {
     assert_int_equal(
         amxo_resolver_ftab_add(&parser, "check_local_timezone", AMXO_FUNC(_LocalTimeZone_check_local_timezone)),
         0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "server_toggle", AMXO_FUNC(_server_toggle)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_added", AMXO_FUNC(_interface_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_removed", AMXO_FUNC(_interface_removed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_toggle", AMXO_FUNC(_interface_toggle)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_update", AMXO_FUNC(_interface_update)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_status_change", AMXO_FUNC(_interface_status_change)), 0);
+
 
     assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
     amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
@@ -198,6 +211,84 @@ void test_time_set_ntp_server(const char* server, const char* value) {
     amxd_trans_init(&transaction);
     amxd_trans_select_object(&transaction, time_plugin);
     amxd_trans_set_value(cstring_t, &transaction, server, value);
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+void test_time_set_enable_server(bool state) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* time_plugin = NULL;
+    amxd_trans_t transaction;
+    const char* prefix = test_get_prefix();
+
+    assert_non_null(dm);
+
+    time_plugin = amxd_dm_findf(dm, "Time.%sTimeServer", prefix);
+    assert_non_null(time_plugin);
+    amxd_trans_init(&transaction);
+    amxd_trans_select_object(&transaction, time_plugin);
+    amxd_trans_set_value(bool, &transaction, "Enable", state);
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+
+void test_time_add_interface(void) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_trans_t transaction;
+    const char* prefix = test_get_prefix();
+
+    assert_non_null(dm);
+
+    amxd_trans_init(&transaction);
+    amxd_trans_select_pathf(&transaction, "Time.%sTimeServer.Intf", prefix);
+    amxd_trans_add_inst(&transaction, 0, NULL);
+
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+void test_time_interface_set_value(amxd_object_t* object, const char* value) {
+    amxd_dm_t* dm = test_get_dm();
+
+    amxd_trans_t transaction;
+
+    assert_non_null(dm);
+
+    assert_non_null(object);
+
+    amxd_trans_init(&transaction);
+    amxd_trans_select_object(&transaction, object);
+    amxd_trans_set_value(cstring_t, &transaction, "Interface", value);
+    amxd_trans_apply(&transaction, dm);
+
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+
+void test_time_interface_set_enable(amxd_object_t* object, bool value) {
+    amxd_dm_t* dm = test_get_dm();
+
+    amxd_trans_t transaction;
+
+    assert_non_null(dm);
+
+    assert_non_null(object);
+
+    amxd_trans_init(&transaction);
+    amxd_trans_select_object(&transaction, object);
+    amxd_trans_set_value(bool, &transaction, "Enable", value);
     amxd_trans_apply(&transaction, dm);
 
     test_time_handle_events();

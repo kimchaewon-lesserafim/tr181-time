@@ -259,3 +259,33 @@ void test_server_enable_with_eth0_interface_client_disabled(UNUSED void** state)
     assert_string_equal("Disabled", status);
     free(status);
 }
+
+void test_server_enable_add_default_interface(UNUSED void** state) {
+    amxd_object_t* server = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer", test_get_prefix());
+    char* status = NULL;
+    test_time_remove_interface();
+    test_time_set_enable_server(false);
+    test_time_set_enable(true);
+
+    assert_non_null(server);
+    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+
+    assert_non_null(status);
+    assert_string_equal("Disabled", status);
+    free(status);
+
+    test_time_set_enable_server(true);
+
+    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+
+    assert_non_null(status);
+    assert_string_equal("Error", status);
+    free(status);
+
+    test_time_add_interface();
+    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+
+    assert_non_null(status);
+    assert_string_equal("Enabled", status);
+    free(status);
+}

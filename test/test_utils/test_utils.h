@@ -88,7 +88,7 @@ void test_time_interface_set_value(amxd_object_t* object, const char* value);
 void test_time_interface_set_enable(amxd_object_t* object, bool value);
 
 void test_time_add_interface(void);
-
+void test_time_remove_interface();
 
 
 #endif //__TR181_TIME_TEST_UTILS_H__

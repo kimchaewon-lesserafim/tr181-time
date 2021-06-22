@@ -262,6 +262,28 @@ void test_time_add_interface(void) {
     }
 }
 
+void test_time_remove_interface() {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_trans_t transaction;
+
+    amxd_object_t* interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.", test_get_prefix());
+    if(NULL != interface) {
+        assert_non_null(dm);
+
+        amxd_trans_init(&transaction);
+        amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+
+        amxd_trans_select_object(&transaction, interface);
+        amxd_trans_del_inst(&transaction, 1, NULL);
+        amxd_trans_apply(&transaction, dm);
+
+        test_time_handle_events();
+
+        amxd_trans_clean(&transaction);
+    }
+}
+
+
 void test_time_interface_set_value(amxd_object_t* object, const char* value) {
     amxd_dm_t* dm = test_get_dm();
 

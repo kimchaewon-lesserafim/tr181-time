@@ -243,18 +243,23 @@ void test_time_add_interface(void) {
     amxd_dm_t* dm = test_get_dm();
     amxd_trans_t transaction;
     const char* prefix = test_get_prefix();
+    amxd_object_t* interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.1", test_get_prefix());
+    /**
+     * For test purposes we need only single interface instance
+     */
+    if(NULL == interface) {
+        assert_non_null(dm);
 
-    assert_non_null(dm);
+        amxd_trans_init(&transaction);
+        amxd_trans_select_pathf(&transaction, "Time.%sTimeServer.Intf", prefix);
+        amxd_trans_add_inst(&transaction, 0, NULL);
 
-    amxd_trans_init(&transaction);
-    amxd_trans_select_pathf(&transaction, "Time.%sTimeServer.Intf", prefix);
-    amxd_trans_add_inst(&transaction, 0, NULL);
+        amxd_trans_apply(&transaction, dm);
 
-    amxd_trans_apply(&transaction, dm);
+        test_time_handle_events();
 
-    test_time_handle_events();
-
-    amxd_trans_clean(&transaction);
+        amxd_trans_clean(&transaction);
+    }
 }
 
 void test_time_interface_set_value(amxd_object_t* object, const char* value) {

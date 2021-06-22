@@ -68,7 +68,12 @@ extern "C"
 
 #include <stdbool.h>
 #include <stdint.h>
+
 #include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
 
 typedef enum {
     TimeServer_Disabled,
@@ -84,15 +89,17 @@ bool time_server_init(void);
 
 void time_server_cleanup(void);
 
-bool time_server_set_enable(const bool value);
+void time_server_enable_update(void);
 
-void time_server_set_intf_enable(const char* index, const bool value);
+void time_server_update_intf(amxd_object_t* intf);
 
-void time_server_update_intf(const char* index, const char* value);
+void time_server_add_interface(void);
 
-bool time_server_add_interface(const char* index);
+void time_server_remove_interface(void);
 
-void time_server_remove_interface(const char* index);
+void time_server_update_status(void);
+
+void time_server_refresh(void);
 
 amxc_llist_t* time_server_get_allowed_interfaces(void);
 

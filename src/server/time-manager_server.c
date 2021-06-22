@@ -68,11 +68,7 @@
 #include "server/time_server.h"
 #include "utils.h"
 
-#define OFFSET (2)
-
 static time_app_t* app = NULL;
-
-static char* interface_index_from_path(const char* value);
 
 void server_init(time_app_t* time_app) {
     if(NULL != time_app) {
@@ -89,89 +85,50 @@ void server_cleanup(void) {
 }
 
 void _server_toggle(UNUSED const char* const event_name,
-                    const amxc_var_t* const event_data,
+                    UNUSED const amxc_var_t* const event_data,
                     UNUSED void* const priv) {
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
-    time_server_set_enable(enable);
+    time_server_enable_update();
 }
 
 void _interface_added(UNUSED const char* const event_name,
-                      const amxc_var_t* const event_data,
+                      UNUSED const amxc_var_t* const event_data,
                       UNUSED void* const priv) {
-    const char* name = GET_CHAR(event_data, "name");
-    time_server_add_interface(name);
-
+    time_server_add_interface();
 }
 
 void _interface_removed(UNUSED const char* const event_name,
-                        const amxc_var_t* const event_data,
+                        UNUSED const amxc_var_t* const event_data,
                         UNUSED void* const priv) {
-    const char* name = GET_CHAR(event_data, "name");
-    time_server_remove_interface(name);
+
+    time_server_remove_interface();
 }
 
 void _interface_toggle(UNUSED const char* const event_name,
                        const amxc_var_t* const event_data,
                        UNUSED void* const priv) {
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    char* index = NULL;
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
+    amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
-    when_null(path, exit);
+    if(NULL != interface) {
+        time_server_update_intf(interface);
+    }
 
-    index = interface_index_from_path(amxc_var_constcast(cstring_t, path));
-    when_null(index, exit);
-
-    time_server_set_intf_enable(index, enable);
-
-exit:
-    free(index);
 }
 
 void _interface_update(UNUSED const char* const event_name,
                        const amxc_var_t* const event_data,
                        UNUSED void* const priv) {
+
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    char* index = NULL;
-    const char* interface = GETP_CHAR(event_data, "parameters.Interface.to");
+    amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
-    when_null(path, exit);
-    when_null(interface, exit);
-
-    index = interface_index_from_path(amxc_var_constcast(cstring_t, path));
-    when_null(index, exit);
-
-    time_server_update_intf(index, interface);
-
-exit:
-    free(index);
+    if(NULL != interface) {
+        time_server_update_intf(interface);
+    }
 }
 
-
-static char* interface_index_from_path(const char* value) {
-    amxc_string_t path;
-    amxc_llist_t items;
-    char* index = NULL;
-
-    when_null(value, exit);
-
-    amxc_string_init(&path, 0);
-    amxc_llist_init(&items);
-
-    amxc_string_set(&path, value);
-
-    if(AMXC_STRING_SPLIT_OK == amxc_string_split_to_llist(&path, &items, '.')) {
-        const char* item = amxc_string_get_text_from_llist(&items, amxc_llist_size(&items) - OFFSET);
-        if(NULL != item) {
-            int len = strlen(item);
-            index = (char*) calloc(len + 1, sizeof(char));
-            strcpy(index, item);
-        }
-    }
-
-    amxc_string_clean(&path);
-    amxc_llist_clean(&items, amxc_string_list_it_free);
-
-exit:
-    return index;
+void _interface_status_change(UNUSED const char* const event_name,
+                              UNUSED const amxc_var_t* const event_data,
+                              UNUSED void* const priv) {
+    time_server_update_status();
 }

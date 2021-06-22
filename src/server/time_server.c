@@ -70,6 +70,7 @@
 #include <amxd/amxd_action.h>
 
 #include "time-manager.h"
+#include "client/ntp_object.h"
 #include "server/time_server.h"
 #include "server/time_server_interface.h"
 #include "interface/interface_monitor.h"
@@ -77,12 +78,10 @@
 #include "utils.h"
 
 typedef struct {
-    bool enabled;
-    time_server_status_t status;
-    amxc_htable_t interfaces;
+    amxd_object_t* server;
 } time_server_t;
 
-static time_server_t time_server;
+static time_server_t instance;
 
 const char* time_server_status_string[] = {
     "Disabled",
@@ -90,9 +89,8 @@ const char* time_server_status_string[] = {
     "Error"
 };
 
-static void time_server_interface_deleter(const char* key, amxc_htable_it_t*);
-static void time_server_update_status(void);
-static amxd_status_t update_dm_time_server_status_parameter(void);
+static bool time_server_is_enable(void);
+static amxd_status_t update_dm_time_server_status_parameter(time_server_status_t status);
 static void time_server_netlink_event(const char* const sig_name,
                                       const amxc_var_t* const data,
                                       void* const priv);
@@ -105,7 +103,7 @@ const char* time_server_status_to_string(time_server_status_t status) {
 time_server_status_t time_server_status_from_string(const char* status_str) {
     time_server_status_t status = TimeServer_Disabled;
     if(NULL != status_str) {
-        for(int i = TimeServer_Disabled; i < TimeServer_Error; ++i) {
+        for(int i = TimeServer_Disabled; i <= TimeServer_Error; ++i) {
             if(strcmp(status_str, time_server_status_string[i]) == 0) {
                 status = (time_server_status_t) i;
                 break;
@@ -117,11 +115,11 @@ time_server_status_t time_server_status_from_string(const char* status_str) {
 
 bool time_server_init(void) {
     bool rc = false;
-    time_server.enabled = false;
-    time_server.status = TimeServer_Disabled;
+    const char* prefix = time_get_prefix();
+    when_null(prefix, exit);
 
-    rc = (0 == amxc_htable_init(&time_server.interfaces, 0));
-    when_failed(rc, exit);
+    instance.server = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);
+    when_null(instance.server, exit);
 
     rc = interface_monitor_init();
     when_failed(rc, exit);
@@ -133,145 +131,110 @@ exit:
 }
 
 void time_server_cleanup(void) {
-    amxc_htable_clean(&time_server.interfaces, time_server_interface_deleter);
+    instance.server = NULL;
     amxp_slot_disconnect(NULL, INTERFACE_UPDATE_SIGNAL, time_server_netlink_event);
     interface_monitor_cleanup();
 }
 
 
-bool time_server_set_enable(const bool value) {
-    bool changed = (value != time_server.enabled);
+void time_server_enable_update(void) {
+    time_server_update_status();
+}
 
-    if(changed) {
-        time_server.enabled = value;
+void time_server_add_interface(void) {
+    if(time_server_is_enable()) {
         time_server_update_status();
     }
-    return changed;
 }
 
-bool time_server_add_interface(const char* index) {
-    time_server_intf_t* interface = (time_server_intf_t*) calloc(1, sizeof(time_server_intf_t));
-
-    when_null(interface, error);
-    when_failed(time_server_intf_init(interface, NULL), error);
-    when_failed(0 == amxc_htable_insert(&time_server.interfaces, index, &interface->it), error);
-
-    if(time_server.enabled) {
+void time_server_remove_interface(void) {
+    if(time_server_is_enable()) {
         time_server_update_status();
     }
-
-    return true;
-error:
-    free(interface);
-    return false;
 }
 
-void time_server_remove_interface(const char* index) {
-    if(NULL != index) {
-        amxc_htable_it_t* iter = amxc_htable_take(&time_server.interfaces, index);
-        if(NULL != iter) {
-            amxc_htable_it_clean(iter, time_server_interface_deleter);
-            if(time_server.enabled) {
-                time_server_update_status();
-            }
-        }
-    }
-}
-
-void time_server_update_intf(const char* index, const char* value) {
-    if((NULL != index) && (NULL != value)) {
-        amxc_htable_it_t* iter = amxc_htable_get(&time_server.interfaces, index);
-        if(NULL != iter) {
-            time_server_intf_t* interface = amxc_htable_it_get_data(iter, time_server_intf_t, it);
-            if(time_server_intf_update(interface, value)) {
-                update_dm_time_server_intf_status_parameter(interface, index);
-                time_server_update_status();
-            }
-
-        }
-    }
-}
-
-
-void time_server_set_intf_enable(const char* index, const bool value) {
-    if(NULL != index) {
-        amxc_htable_it_t* iter = amxc_htable_get(&time_server.interfaces, index);
-        if(NULL != iter) {
-            time_server_intf_t* interface = amxc_htable_it_get_data(iter, time_server_intf_t, it);
-
-            if(time_server_intf_set_enable(interface, value)) {
-                update_dm_time_server_intf_status_parameter(interface, index);
-                time_server_update_status();
-            }
-        }
-    }
+void time_server_update_intf(amxd_object_t* intf) {
+    (void) time_server_intf_refresh(intf);
 }
 
 amxc_llist_t* time_server_get_allowed_interfaces(void) {
-    amxc_llist_t* interfaces = NULL;
-    if(TimeServer_Enabled == time_server.status) {
-        amxc_llist_new(&interfaces);
+    amxc_llist_t* intf_list = NULL;
+    if(time_server_is_enable()) {
+        amxc_llist_new(&intf_list);
 
-        amxc_htable_for_each(iter, &time_server.interfaces) {
-            time_server_intf_t* intf = amxc_htable_it_get_data(iter, time_server_intf_t, it);
-            if((NULL != intf) && (Interface_Enabled == intf->status)) {
-                amxc_llist_add_string(interfaces, amxc_string_get(&intf->interface, 0));
+        amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+        if(NULL != interfaces) {
+            amxc_llist_for_each(iter, &interfaces->instances) {
+                amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
+                if(time_server_intf_enabled(interface)) {
+                    char* intf = time_server_intf_value(interface);
+                    if(NULL != intf) {
+                        amxc_llist_add_string(intf_list, intf);
+                        free(intf);
+                    }
+                }
             }
         }
+
     }
-    return interfaces;
+    return intf_list;
 }
 
-
-static void time_server_interface_deleter(UNUSED const char* key, amxc_htable_it_t* iter) {
-    if(NULL != iter) {
-        time_server_intf_t* interface = amxc_container_of(iter, time_server_intf_t, it);
-
-        if(NULL != interface) {
-            time_server_intf_cleanup(interface);
-            free(interface);
+void time_server_refresh(void) {
+    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+    if(NULL != interfaces) {
+        amxc_llist_for_each(iter, &interfaces->instances) {
+            amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            (void) time_server_intf_refresh(interface);
         }
     }
+    time_server_update_status();
 }
 
-static void time_server_update_status(void) {
-    if(false == time_server.enabled) {
-        time_server.status = TimeServer_Disabled;
-    } else {
-        if(amxc_htable_is_empty(&time_server.interfaces)) {
-            time_server.status = TimeServer_Error;
-        } else {
-            time_server.status = TimeServer_Enabled;
-            amxc_htable_for_each(it, &time_server.interfaces) {
-                time_server_intf_t* intf = amxc_htable_it_get_data(it, time_server_intf_t, it);
 
-                if((NULL == intf) || (time_server_intf_is_error(intf))) {
-                    time_server.status = TimeServer_Error;
-                    break;
+void time_server_update_status(void) {
+    time_server_status_t status = TimeServer_Error;
+
+    char* current_status_str = amxd_object_get_value(cstring_t, instance.server, "Status", NULL);
+    const time_server_status_t current_status = time_server_status_from_string(current_status_str);
+
+    when_null(current_status_str, exit);
+    if((false == ntp_get_enable()) || (false == time_server_is_enable())) {
+        status = TimeServer_Disabled;
+    } else {
+        amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+        if((NULL == interfaces) || (0u == amxd_object_get_instance_count(interfaces))) {
+            status = TimeServer_Error;
+        } else {
+            status = TimeServer_Enabled;
+            amxc_llist_for_each(iter, &interfaces->instances) {
+                amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
+                if(time_server_intf_is_error(interface)) {
+                    status = TimeServer_Error;
                 }
             }
         }
     }
+    if(current_status != status) {
+        time_config_server_config_update();
+        (void) update_dm_time_server_status_parameter(status);
+    }
 
-    time_config_server_config_update();
-    (void) update_dm_time_server_status_parameter();
+exit:
+    free(current_status_str);
 }
 
-static amxd_status_t update_dm_time_server_status_parameter(void) {
+static amxd_status_t update_dm_time_server_status_parameter(time_server_status_t status) {
     amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
-    const char* value = time_server_status_to_string(time_server.status);
-    amxd_object_t* time_ts = NULL;
+    const char* value = time_server_status_to_string(status);
     const char* prefix = time_get_prefix();
 
     when_null(prefix, exit);
 
-    time_ts = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);
-    when_null(time_ts, exit);
-
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, time_ts);
+    amxd_trans_select_object(&transaction, instance.server);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
@@ -285,18 +248,17 @@ exit:
 static void time_server_netlink_event(UNUSED const char* const sig_name,
                                       UNUSED const amxc_var_t* const data,
                                       UNUSED void* const priv) {
-    bool changed = false;
-    amxc_htable_for_each(it, &time_server.interfaces) {
-        time_server_intf_t* intf = amxc_htable_it_get_data(it, time_server_intf_t, it);
-        if(time_server_intf_refresh(intf)) {
-            changed = true;
-            update_dm_time_server_intf_status_parameter(intf, amxc_htable_it_get_key(it));
+    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+    if(NULL != interfaces) {
+        amxc_llist_for_each(iter, &interfaces->instances) {
+            amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            if(time_server_intf_refresh(interface)) {
+                SAH_TRACEZ_INFO(ME, "NETLINK event received. Regenerate status information");
+            }
         }
     }
+}
 
-    if(changed) {
-        SAH_TRACEZ_INFO(ME, "NETLINK event received. Regenerate status information");
-        time_server_update_status();
-    }
-
+static bool time_server_is_enable(void) {
+    return amxd_object_get_value(bool, instance.server, "Enable", NULL);
 }

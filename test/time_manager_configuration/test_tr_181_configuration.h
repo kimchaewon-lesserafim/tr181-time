@@ -61,12 +61,7 @@
 #ifndef __TR181_TIME_TEST_TR_181_CONFIGURATION_H__
 #define __TR181_TIME_TEST_TR_181_CONFIGURATION_H__
 
-int test_tr_181_configuration_setup(void** state);
-int test_tr_181_configuration_teardown(void** state);
-
 void test_tr_181_configuration_set_ntp_servers(void** state);
-void test_tr_181_configuration_set_time_zone(void** state);
-
 
 
 #endif //__TR181_TIME_TEST_TR_181_CONFIGURATION_H__

@@ -62,20 +62,20 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
 
+#include "time-manager.h"
 #include "utils.h"
 #include "configuration/tr_181.h"
 
-#define NTP_SERVER_ITEMS_COUNT (5)
 
 typedef struct {
-    bool enable;
-    amxc_string_t local_time_zone;
-    amxc_string_t ntp_servers[NTP_SERVER_ITEMS_COUNT];
+    amxd_object_t* object;
 } tr_181_config_t;
 
 static tr_181_config_t configuration;
-static const int ntp_server_item_offset = Tr_181_NTPServer1;
 
 static const char* tr_181_config_item_string[] = {
     "Enable",
@@ -84,26 +84,15 @@ static const char* tr_181_config_item_string[] = {
     "NTPServer3",
     "NTPServer4",
     "NTPServer5",
-    "LocalTimeZone",
     "Undefined"
 };
 
-static amxc_string_t* tr_181_ntp_server_item(tr_181_config_item_t);
-static amxc_string_t* tr_181_get_str_config_item(tr_181_config_item_t);
-
 void tr_181_init(void) {
-    configuration.enable = false;
-    (void) amxc_string_init(&configuration.local_time_zone, 0);
-    for(int i = 0; i < NTP_SERVER_ITEMS_COUNT; ++i) {
-        (void) amxc_string_init(&configuration.ntp_servers[i], 0);
-    }
+    configuration.object = amxd_dm_findf(time_get_dm(), "Time.");
 }
 
 void tr_181_cleanup(void) {
-    amxc_string_clean(&configuration.local_time_zone);
-    for(int i = 0; i < NTP_SERVER_ITEMS_COUNT; ++i) {
-        amxc_string_clean(&configuration.ntp_servers[i]);
-    }
+    configuration.object = NULL;
 }
 
 
@@ -125,60 +114,23 @@ exit:
     return item;
 }
 
-bool tr_181_set_enable(const bool value) {
+char* tr_181_get_ntp_pool_item(tr_181_config_item_t item) {
+    const char* ntp_pool_item = tr_181_to_string(item);
+    return (NULL == ntp_pool_item) ?
+           NULL : amxd_object_get_value(cstring_t, configuration.object, ntp_pool_item, NULL);
+}
+
+bool tr_181_ntp_param_mismatch(tr_181_config_item_t item, const char* value) {
     bool updated = false;
-    if(value != configuration.enable) {
-        configuration.enable = value;
+    char* ntp_pool_item = tr_181_get_ntp_pool_item(item);
+
+    if((NULL == ntp_pool_item) || (0 != strcmp(value, ntp_pool_item))) {
         updated = true;
     }
+    free(ntp_pool_item);
     return updated;
 }
 
 bool tr_181_get_enable(void) {
-    return configuration.enable;
-}
-
-
-const char* tr_181_get_str_parameter(tr_181_config_item_t item) {
-    amxc_string_t* config_item = tr_181_get_str_config_item(item);
-    return (NULL == config_item) ? NULL : amxc_string_get(config_item, 0);
-}
-
-bool tr_181_set_str_parameter(tr_181_config_item_t item, const char* value) {
-    bool updated = false;
-    amxc_string_t* config_item = tr_181_get_str_config_item(item);
-
-    if(NULL != config_item) {
-        if(amxc_string_is_empty(config_item) || (strcmp(value, amxc_string_get(config_item, 0)) != 0)) {
-            (void) amxc_string_set(config_item, value);
-            updated = true;
-        }
-    }
-    return updated;
-}
-
-static amxc_string_t* tr_181_ntp_server_item(tr_181_config_item_t item) {
-    const int ntp_server_item = (int) item - ntp_server_item_offset;
-    return (ntp_server_item >= NTP_SERVER_ITEMS_COUNT) ? NULL : &configuration.ntp_servers[ntp_server_item];
-}
-
-static amxc_string_t* tr_181_get_str_config_item(tr_181_config_item_t item) {
-    amxc_string_t* config_item = NULL;
-    switch(item) {
-    case Tr_181_LocalTimeZone: {
-        config_item = &configuration.local_time_zone;
-    }
-    break;
-    case Tr_181_NTPServer1:
-    case Tr_181_NTPServer2:
-    case Tr_181_NTPServer3:
-    case Tr_181_NTPServer4:
-    case Tr_181_NTPServer5: {
-        config_item = tr_181_ntp_server_item(item);
-    }
-    break;
-    default:
-        break;
-    }
-    return config_item;
+    return amxd_object_get_value(bool, configuration.object, "Enable", NULL);
 }

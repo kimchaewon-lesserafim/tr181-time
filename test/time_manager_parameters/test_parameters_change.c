@@ -71,11 +71,10 @@
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
-
 #include <amxo/amxo.h>
 
 #include "time-manager.h"
-#include "test_utils.h"
+#include "../test_utils/test_utils.h"
 #include "test_parameters_change.h"
 
 

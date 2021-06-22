@@ -61,12 +61,10 @@
 #ifndef __TR181_TIME_TEST_TIME_CONFIGURATION_H__
 #define __TR181_TIME_TEST_TIME_CONFIGURATION_H__
 
-int test_time_configuration_setup(void** state);
-int test_time_configuration_teardown(void** state);
 
 void test_time_config_uci_hosts_update(void** state);
 void test_time_config_tr_181_ntp_server_1_update(void** state);
-void test_time_set_enable(void** state);
+void test_time_enable_parameter(void** state);
 
 void test_time_uci_incorrect_param(void** state);
 

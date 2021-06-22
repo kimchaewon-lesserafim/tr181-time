@@ -145,6 +145,10 @@ void ntp_sync_state_register_timer(amxp_timer_t* timer) {
     instance.polling_timer = timer;
 }
 
+bool ntp_get_enable(void) {
+    return amxd_object_get_value(bool, instance.object, "Enable", NULL);
+}
+
 static void update_timer_interval(void) {
     if(NULL != instance.polling_timer) {
         amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);

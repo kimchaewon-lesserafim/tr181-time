@@ -7,19 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## Release 0.0.1 - 2021-04-14(15:20:00 +0100)
+## Release 1.0.1 - 2021-04-14(15:20:00 +0100)
 
 ### New
 
 - Initial release
 
-## Release 0.0.2 - 2021-05-11(13:07:04 +0000)
+## Release 1.0.2 - 2021-05-11(13:07:04 +0000)
 
 ### New
 
 - NTP Client control functionality added
 
-## Release 0.0.3 - 2021-05-20(14:40:13 +0000)
+## Release 1.0.3 - 2021-05-20(14:40:13 +0000)
 
 ### New
 
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - \#4 "Compilation error when use arch64_cortex-a53_musl toolchain"
 
-## Release 0.0.4 - 2021-06-22(14:41:11 +0000)
+## Release 1.0.4 - 2021-06-22(14:41:11 +0000)
 
 ### Changes
 

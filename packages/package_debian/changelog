@@ -1,14 +1,45 @@
-time-manager (3.0.0) unstable; urgency=medium
+# Changelog
 
-  * Initial version (1.0.0)
+All notable changes to this project will be documented in this file.
 
- -- Eeckhout Jonathan <jonathan.eeckhout@softathome.com>  Wed, 14 Apr 2021 14:03:00 +0100
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-  * NTP Client functionality added (2.0.0)
+## [Unreleased]
 
- -- Konrad Polak <konrad.polak_ext@softathome.com>  Tue May 11 13:07:04 2021 +0000
+## Release 0.0.1 - 2021-04-14(15:20:00 +0100)
 
-  * NTP Server functionality added (3.0.0)
+### New
 
- -- Konrad Polak <konrad.polak_ext@softathome.com>  Thu May 20 14:40:13 2021 +0000
+- Initial release
+
+## Release 0.0.2 - 2021-05-11(13:07:04 +0000)
+
+### New
+
+- NTP Client control functionality added
+
+## Release 0.0.3 - 2021-05-20(14:40:13 +0000)
+
+### New
+
+- NTP Server control functionality added
+
+### Fixes
+
+- \#4 "Compilation error when use arch64_cortex-a53_musl toolchain"
+
+## Release 0.0.4 - 2021-06-22(14:41:11 +0000)
+
+### Changes
+
+- PCF-139 Remove state snapshot and operate on DM directly
+
+### Fixes
+
+- PCF-127 Change in Time.LocalTimzeZone TR181 parameter is not reflected in the Time.CurrentLocalTime update
+- \#9 Set correct default values in ODL and remove duplication to DM object
+- \#8 Check fscanf return value
+- \#10 Dangerous clean target for all tr181 components
+
 

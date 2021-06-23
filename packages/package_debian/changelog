@@ -1,4 +1,4 @@
-time-manager (0.0.4) unstable; urgency=medium
+time-manager (1.0.4) unstable; urgency=medium
 
     * PCF-139 Remove state snapshot and operate on DM directly
     * PCF-127 Change in Time.LocalTimzeZone TR181 parameter is not reflected in the Time.CurrentLocalTime update
@@ -8,21 +8,21 @@ time-manager (0.0.4) unstable; urgency=medium
 
  -- Konrad Polak <konrad.polak_ext@softathome.com>  Tue Jun 22 14:41:11 2021 +0000
 
-time-manager (0.0.3) unstable; urgency=medium
+time-manager (1.0.3) unstable; urgency=medium
 
     * NTP Server functionality added (3.0.0)
     \#4 "Compilation error when use arch64_cortex-a53_musl toolchain"
 
  -- Konrad Polak <konrad.polak_ext@softathome.com>  Thu May 20 14:40:13 2021 +0000
 
-time-manager (0.0.2) unstable; urgency=medium
+time-manager (1.0.2) unstable; urgency=medium
 
   * NTP Client functionality added
 
  -- Konrad Polak <konrad.polak_ext@softathome.com>  Tue May 11 13:07:04 2021 +0000
  
 
-time-manager (0.0.1) unstable; urgency=medium
+time-manager (1.0.1) unstable; urgency=medium
 
   * Initial version 
 

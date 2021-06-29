@@ -70,15 +70,18 @@
 #include "configuration/uci.h"
 #include "ntp_daemon/configuration.h"
 #include "ntp_daemon/service.h"
+#include "timezone.h"
 
 static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t);
 static bool align_uci_with_tr_181(tr_181_config_item_t, const char*);
 static void align_tr_181_with_uci(uci_config_item_t);
 static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value);
+static void align_uci_with_odl(void);
 
 void time_config_init(void) {
     tr_181_init();
     uci_time_config_init();
+    align_uci_with_odl();
 }
 
 void time_config_cleanup(void) {
@@ -192,4 +195,18 @@ static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value
 exit:
     amxd_trans_clean(&transaction);
     return rc;
+}
+
+static void align_uci_with_odl(void) {
+    bool status = tr_181_get_enable();
+    char* tz = tr_181_get_local_timezone();
+
+    time_config_set_enable(status);
+    for(int i = (int) Tr_181_NTPServer1; i < (int) Tr_181_Undefined; ++i) {
+        char* pool_item = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
+        (void) align_uci_with_tr_181((tr_181_config_item_t) i, pool_item);
+        free(pool_item);
+    }
+    set_timezone(tz);
+    free(tz);
 }

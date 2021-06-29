@@ -82,5 +82,5 @@ bool tr_181_get_enable(void);
 
 bool tr_181_ntp_param_mismatch(tr_181_config_item_t, const char*);
 char* tr_181_get_ntp_pool_item(tr_181_config_item_t);
-
+char* tr_181_get_local_timezone(void);
 #endif //__CONFIGURATION_TR_181_H__

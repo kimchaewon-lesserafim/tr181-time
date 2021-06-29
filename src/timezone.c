@@ -128,5 +128,6 @@ bool set_timezone(const char* tz) {
     rc = uci_service_reload("/etc/init.d/system", "reload");
 
 exit:
+    uci_config_cleanup(&systemconf);
     return rc;
 }

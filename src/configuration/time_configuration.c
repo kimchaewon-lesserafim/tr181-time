@@ -197,16 +197,16 @@ exit:
     return rc;
 }
 
-static void align_uci_with_odl(void){
+static void align_uci_with_odl(void) {
     bool status = tr_181_get_enable();
-    char *tz = tr_181_get_local_timezone();
+    char* tz = tr_181_get_local_timezone();
 
     time_config_set_enable(status);
-    for(int i = (int)Tr_181_NTPServer1; i < (int)Tr_181_Undefined;++i){
-        char * pool_item = tr_181_get_ntp_pool_item((tr_181_config_item_t)i);
-        (void)align_uci_with_tr_181((tr_181_config_item_t)i,pool_item);
+    for(int i = (int) Tr_181_NTPServer1; i < (int) Tr_181_Undefined; ++i) {
+        char* pool_item = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
+        (void) align_uci_with_tr_181((tr_181_config_item_t) i, pool_item);
         free(pool_item);
     }
-   set_timezone(tz);
-   free(tz);
+    set_timezone(tz);
+    free(tz);
 }

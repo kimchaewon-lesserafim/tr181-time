@@ -135,6 +135,6 @@ bool tr_181_get_enable(void) {
     return amxd_object_get_value(bool, configuration.object, "Enable", NULL);
 }
 
-char* tr_181_get_local_timezone(void){
+char* tr_181_get_local_timezone(void) {
     return amxd_object_get_value(cstring_t, configuration.object, "LocalTimeZone", NULL);
 }

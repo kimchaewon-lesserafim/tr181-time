@@ -82,6 +82,7 @@ void time_config_init(void) {
     tr_181_init();
     uci_time_config_init();
     align_uci_with_odl();
+    (void) ntp_daemon_write_config_file();
 }
 
 void time_config_cleanup(void) {

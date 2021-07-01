@@ -61,11 +61,14 @@
 
 #include "utils.h"
 #include "ntp_daemon/service.h"
+#include "ntp_daemon/configuration.h"
 
 #define TERMINATE_TIMEOUT_MS (10)
 #define CRASH_THRESHOLD (5u)
 #define CLEANUP_INTERVAL (60000)
 #define PROCESS_STILL_RUNNING (1)
+#define CHRONYD_CONF "/var/etc/chrony.conf"
+
 
 typedef struct {
     amxp_subproc_t* proc;
@@ -97,8 +100,13 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
     const char* args[] = {"/usr/sbin/chronyd",
         "-n",
         "-f",
-        "/var/etc/chrony.conf",
+        CHRONYD_CONF,
         NULL};
+
+    if((0 != access(CHRONYD_CONF, F_OK)) && (!ntp_daemon_write_config_file())) {
+        SAH_TRACEZ_ERROR(ME, "Unable to write chronyd configuration file: %s", CHRONYD_CONF);
+        goto exit;
+    }
 
     if(NULL == chronyd.proc) {
         amxp_subproc_new(&chronyd.proc);
@@ -116,6 +124,7 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
 
     rc = (0 == amxp_subproc_vstart(chronyd.proc, (char**) args));
 
+exit:
     return rc;
 
 }

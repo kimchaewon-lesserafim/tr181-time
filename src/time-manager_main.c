@@ -77,15 +77,17 @@ static void ntp_daemon_termination_event_handler(const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
+void _print_event(UNUSED const char* const sig_name,
+                  UNUSED const amxc_var_t* const data,
                   UNUSED void* const priv) {
+#ifdef DM_TRACING
     printf("event received - %s\n", sig_name);
     if(data != NULL) {
         printf("Event data = \n");
         fflush(stdout);
         amxc_var_dump(data, STDOUT_FILENO);
     }
+#endif
 }
 
 amxd_dm_t* PRIVATE time_get_dm(void) {

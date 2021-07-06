@@ -1,3 +1,11 @@
+time-manager (1.0.5) unstable; urgency=medium
+
+    * PCF-147 Overwrite UCI configuration with ODL values on plugin start
+    * \#14 Remove all printf from source
+    * PCF-152 generate chronyd configuration on boot
+
+-- Konrad Polak <konrad.polak_ext@softathome.com>  Tue Jul 6 11:54:56 2021 +0000
+
 time-manager (1.0.4) unstable; urgency=medium
 
     * PCF-139 Remove state snapshot and operate on DM directly

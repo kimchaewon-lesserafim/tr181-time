@@ -77,15 +77,17 @@ static void ntp_daemon_termination_event_handler(const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
+void _print_event(UNUSED const char* const sig_name,
+                  UNUSED const amxc_var_t* const data,
                   UNUSED void* const priv) {
+#ifdef DM_TRACING
     printf("event received - %s\n", sig_name);
     if(data != NULL) {
         printf("Event data = \n");
         fflush(stdout);
         amxc_var_dump(data, STDOUT_FILENO);
     }
+#endif
 }
 
 amxd_dm_t* PRIVATE time_get_dm(void) {
@@ -107,28 +109,21 @@ int _time_main(int reason,
                amxo_parser_t* parser) {
     switch(reason) {
     case 0:                             // START
-        printf("*************************************\n");
-        printf("*          Time plugin started      *\n");
-        printf("*************************************\n");
+
         app.dm = dm;
         app.parser = parser;
         ntp_init(ntp_daemon_termination_event_handler);
         time_config_init();
         client_init(&app);
         server_init(&app);
-        printf("*************************************\n");
         break;
     case 1:                             // STOP
-        printf("\n*************************************\n");
         client_cleanup();
         server_cleanup();
         time_config_cleanup();
         ntp_cleanup();
         app.dm = NULL;
         app.parser = NULL;
-        printf("*************************************\n");
-        printf("*          Time plugin stopped      *\n");
-        printf("*************************************\n");
         break;
     }
 

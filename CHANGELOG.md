@@ -42,4 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - \#8 Check fscanf return value
 - \#10 Dangerous clean target for all tr181 components
 
+## Release 1.0.5 - 2021-07-06(11:54:56 2021 +0000)
+
+### Changes
+
+- PCF-147 Overwrite UCI configuration with ODL values on plugin start
+- \#14 Remove all printf from source
+
+### Fixes
+
+- PCF-152 generate chronyd configuration on boot
 

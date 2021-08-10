@@ -69,8 +69,10 @@
 #include "configuration/time_configuration.h"
 #include "configuration/tr_181.h"
 #include "ntp_daemon/service.h"
+#include "netmodel/client.h"
 
 static time_app_t app;
+netmodel_query_t* wan_is_up_query = NULL;
 
 
 static void ntp_daemon_termination_event_handler(const char* const sig_name,
@@ -103,6 +105,40 @@ const char* PRIVATE time_get_prefix(void) {
     return amxc_var_constcast(cstring_t, setting);
 }
 
+static void time_init(void) {
+    ntp_init(ntp_daemon_termination_event_handler);
+    time_config_init();
+    client_init(&app);
+    server_init(&app);
+}
+
+static void time_cleanup(void) {
+    client_cleanup();
+    server_cleanup();
+    time_config_cleanup();
+    ntp_cleanup();
+}
+
+static void time_isup_cb(UNUSED const char* const sig_name,
+                       const amxc_var_t* const data,
+                       UNUSED void* const priv) {
+
+    char* result_str = NULL;
+
+    if (!data) {
+        SAH_TRACEZ_WARNING(ME, "Missing data from subscription");
+        return;
+    }
+
+    result_str = amxc_var_dyncast(cstring_t, data);
+
+    if (strcmp(result_str, "true") == 0) {
+        SAH_TRACEZ_INFO(ME, "Wan is up ready to start time plugin");
+        time_init();
+    } {
+        SAH_TRACEZ_INFO(ME, "Wan is not up yet, waiting to start time plugin");
+    }
+}
 
 int _time_main(int reason,
                amxd_dm_t* dm,
@@ -112,16 +148,17 @@ int _time_main(int reason,
 
         app.dm = dm;
         app.parser = parser;
-        ntp_init(ntp_daemon_termination_event_handler);
-        time_config_init();
-        client_init(&app);
-        server_init(&app);
+        netmodel_initialize();
+        wan_is_up_query = netmodel_openQuery_isUp("wan", "time-manager",  NULL, netmodel_traverse_this, time_isup_cb, NULL);
+        if (!wan_is_up_query) {
+            SAH_TRACEZ_ERROR(ME, "Failed to create is up query");
+            return -1;
+        }
         break;
     case 1:                             // STOP
-        client_cleanup();
-        server_cleanup();
-        time_config_cleanup();
-        ntp_cleanup();
+        time_cleanup();
+        netmodel_closeQuery(wan_is_up_query);
+        netmodel_cleanup();
         app.dm = NULL;
         app.parser = NULL;
         break;

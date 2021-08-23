@@ -1,3 +1,10 @@
+time-manager (1.0.6) unstable; urgency=medium
+
+  * Issue: #15 Align time-manager with latest amx libraries
+  * Correct changelog
+
+ -- SAH bot <support.opensource@softathome.com>  Mon, 23 Aug 2021 14:32:27 +0000
+
 time-manager (1.0.5) unstable; urgency=medium
 
     * PCF-147 Overwrite UCI configuration with ODL values on plugin start

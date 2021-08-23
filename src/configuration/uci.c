@@ -248,7 +248,7 @@ static bool uci_update_system_config(void) {
     bool rc = false;
 
     rc = uci_config_init(&systemconf, uci_config_file);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     if(false == uci_config_load(&systemconf)) {
         SAH_TRACEZ_ERROR(ME, "Cannot parse config %s", uci_config_file);
@@ -257,7 +257,7 @@ static bool uci_update_system_config(void) {
     }
 
     rc = uci_construct_config_section(&systemconf);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     rc = uci_config_write(&systemconf);
 
@@ -276,7 +276,7 @@ static bool uci_construct_config_section(uci_config_t* config) {
     amxc_var_add_key(cstring_t, &options, "enabled", uci_get_enable() ? "1" : "0");
     amxc_var_add_key(cstring_t, &options, "enable_server", uci_get_server_enable() ? "1" : "0");
     rc = uci_config_construct_section(config, "timeserver", "ntp", &options);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     section = uci_config_get_section(config, "timeserver");
     if(NULL == section) {
@@ -286,7 +286,7 @@ static bool uci_construct_config_section(uci_config_t* config) {
             amxc_string_t* host = amxc_llist_it_get_data(it, amxc_string_t, it);
             if(NULL != host) {
                 rc = uci_config_section_add_list(section, "server", amxc_string_get(host, 0));
-                when_failed(rc, exit);
+                when_false(rc, exit);
             }
         }
     }

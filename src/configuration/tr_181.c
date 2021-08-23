@@ -116,8 +116,16 @@ exit:
 
 char* tr_181_get_ntp_pool_item(tr_181_config_item_t item) {
     const char* ntp_pool_item = tr_181_to_string(item);
-    return (NULL == ntp_pool_item) ?
-           NULL : amxd_object_get_value(cstring_t, configuration.object, ntp_pool_item, NULL);
+    char* pool_item = NULL;
+    when_str_empty(ntp_pool_item, exit);
+
+    pool_item = amxd_object_get_value(cstring_t, configuration.object, ntp_pool_item, NULL);
+    when_str_empty(pool_item, exit);
+
+    return pool_item;
+exit:
+    free(pool_item);
+    return NULL;
 }
 
 bool tr_181_ntp_param_mismatch(tr_181_config_item_t item, const char* value) {

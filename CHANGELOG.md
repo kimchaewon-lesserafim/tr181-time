@@ -7,29 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## Release 1.0.1 - 2021-04-14(15:20:00 +0100)
 
-### New
+## Release v1.0.5 - 2021-07-06(11:54:56 2021 +0000)
 
-- Initial release
+### Changes
 
-## Release 1.0.2 - 2021-05-11(13:07:04 +0000)
-
-### New
-
-- NTP Client control functionality added
-
-## Release 1.0.3 - 2021-05-20(14:40:13 +0000)
-
-### New
-
-- NTP Server control functionality added
+- PCF-147 Overwrite UCI configuration with ODL values on plugin start
+- \#14 Remove all printf from source
 
 ### Fixes
 
-- \#4 "Compilation error when use arch64_cortex-a53_musl toolchain"
+- PCF-152 generate chronyd configuration on boot
 
-## Release 1.0.4 - 2021-06-22(14:41:11 +0000)
+## Release v1.0.4 - 2021-06-22(14:41:11 +0000)
 
 ### Changes
 
@@ -42,14 +32,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - \#8 Check fscanf return value
 - \#10 Dangerous clean target for all tr181 components
 
-## Release 1.0.5 - 2021-07-06(11:54:56 2021 +0000)
+## Release v1.0.3 - 2021-05-20(14:40:13 +0000)
 
-### Changes
+### New
 
-- PCF-147 Overwrite UCI configuration with ODL values on plugin start
-- \#14 Remove all printf from source
+- NTP Server control functionality added
 
 ### Fixes
 
-- PCF-152 generate chronyd configuration on boot
+- \#4 "Compilation error when use arch64_cortex-a53_musl toolchain"
 
+## Release v1.0.2 - 2021-05-11(13:07:04 +0000)
+
+### New
+
+- NTP Client control functionality added
+
+## Release v1.0.1 - 2021-04-14(15:20:00 +0100)
+
+### New
+
+- Initial release

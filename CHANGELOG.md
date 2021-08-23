@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.6 - 2021-08-23(14:32:26 +0000)
+
+### Fixes
+
+- Align time-manager with latest amx libraries
+
+### Other
+
+- Correct changelog
+
 ## Release v1.0.5 - 2021-07-06(11:54:56 2021 +0000)
 
 ### Changes

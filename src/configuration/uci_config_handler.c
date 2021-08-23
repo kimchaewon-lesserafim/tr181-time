@@ -113,7 +113,7 @@ bool uci_config_section_init(uci_config_section_t* section, const char* type, co
     (void) amxc_string_init(&section->name, 0);
 
     rc = (0 < amxc_string_set(&section->type, type));
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     if(NULL != name) {
         rc = (0 < amxc_string_set(&section->name, name));
@@ -134,7 +134,7 @@ bool uci_config_option_init(uci_config_option_t* item, const char* option, const
     (void) amxc_string_init(&item->value, 0);
 
     rc = (0 < amxc_string_set(&item->option, option));
-    when_failed(rc, exit)
+    when_false(rc, exit)
 
     rc = (0 < amxc_string_set(&item->value, value));
 
@@ -231,15 +231,15 @@ bool uci_config_section_add_list(uci_config_section_t* section, const char* list
         when_null(list, error);
 
         rc = uci_config_list_init(list, list_item);
-        when_failed(rc, error);
+        when_false(rc, error);
         rc = uci_config_list_add_item(list, value);
-        when_failed(rc, error);
+        when_false(rc, error);
 
         rc = uci_config_section_append_list(section, list);
-        when_failed(rc, error);
+        when_false(rc, error);
     } else {
         rc = uci_config_list_add_item(list, value);
-        when_failed(rc, exit);
+        when_false(rc, exit);
     }
 exit:
     return rc;
@@ -254,8 +254,8 @@ bool uci_config_section_add_option(uci_config_section_t* section, const char* op
     uci_config_option_t* item = (uci_config_option_t*) calloc(1, sizeof(uci_config_option_t));
 
     when_null(item, error);
-    when_failed(uci_config_option_init(item, option, value), cleanup);
-    when_failed(uci_config_section_append_option(section, item), cleanup);
+    when_false(uci_config_option_init(item, option, value), cleanup);
+    when_false(uci_config_section_append_option(section, item), cleanup);
 
     return true;
 
@@ -329,7 +329,7 @@ bool uci_config_load(uci_config_t* config) {
             SAH_TRACEZ_ERROR(ME, "Cannot parse  %s", amxc_string_get(&s_line, 0));
         }
         amxc_string_clean(&s_line);
-        when_failed(rc, cleanup);
+        when_false(rc, cleanup);
     }
 
 cleanup:
@@ -370,7 +370,7 @@ bool uci_config_construct_section(uci_config_t* config,
         const amxc_htable_t* options_ht = amxc_var_constcast(amxc_htable_t, options);
 
         when_null(options_ht, error);
-        when_failed(uci_config_section_init(section, type, name), error);
+        when_false(uci_config_section_init(section, type, name), error);
 
         amxc_htable_for_each(iter, options_ht) {
             const char* key = amxc_htable_it_get_key(iter);
@@ -381,10 +381,10 @@ bool uci_config_construct_section(uci_config_t* config,
             const char* option_value = amxc_var_constcast(cstring_t, value);
             when_null(option_value, exit);
             rc = uci_config_section_add_option(section, key, option_value);
-            when_failed_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
+            when_false_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
         }
 
-        when_failed(uci_config_add_section(config, section), error);
+        when_false(uci_config_add_section(config, section), error);
     }
 exit:
     return rc;
@@ -545,10 +545,10 @@ static bool uci_config_write_options(FILE* config, amxc_llist_t* options) {
     amxc_llist_for_each(iter, options) {
         uci_config_option_t* option = amxc_llist_it_get_data(iter, uci_config_option_t, li_it);
         when_null(option, error);
-        when_failed(0 < fprintf(config, "\toption %s '%s'\n",
+        when_false((0 < fprintf(config, "\toption %s '%s'\n",
                                 amxc_string_get(&option->option, 0),
-                                amxc_string_get(&option->value, 0)),
-                    error);
+                                amxc_string_get(&option->value, 0))),
+                   error);
 
     }
 
@@ -561,7 +561,7 @@ static bool uci_config_write_lists(FILE* config, amxc_htable_t* lists) {
     amxc_htable_for_each(iter, lists) {
         uci_config_list_t* list = amxc_htable_it_get_data(iter, uci_config_list_t, ht_it);
         const char* key = amxc_htable_it_get_key(iter);
-        when_failed(uci_config_write_list(config, list, key), error);
+        when_false(uci_config_write_list(config, list, key), error);
     }
 
 
@@ -577,10 +577,10 @@ static bool uci_config_write_list(FILE* config, uci_config_list_t* list, const c
     amxc_llist_for_each(it, &list->items) {
         amxc_string_t* item = amxc_llist_it_get_data(it, amxc_string_t, it);
         when_null(item, error);
-        when_failed(0 < fprintf(config, "\tlist %s '%s'\n",
+        when_false((0 < fprintf(config, "\tlist %s '%s'\n",
                                 key,
-                                amxc_string_get(item, 0)),
-                    error);
+                                amxc_string_get(item, 0))),
+                   error);
 
     }
     return true;
@@ -600,16 +600,16 @@ static bool uci_config_write_stream(FILE* output, const uci_config_t* config) {
                 rc = (0 < fprintf(output, "config %s\n", type));
             }
 
-            when_failed(rc, exit);
+            when_false(rc, exit);
 
             rc = uci_config_write_options(output, &section->options);
-            when_failed(rc, exit);
+            when_false(rc, exit);
 
             rc = uci_config_write_lists(output, &section->lists);
-            when_failed(rc, exit);
+            when_false(rc, exit);
 
             rc = (0 < fprintf(output, "\n"));
-            when_failed(rc, exit);
+            when_false(rc, exit);
         }
     }
 exit:

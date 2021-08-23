@@ -82,7 +82,7 @@ ntp_sync_state_t get_sync_state(void) {
     int n = 0;
     ntp_mode_6_cmd_t ntp_msg;
 
-    when_failed(-1 != sock, exit);
+    when_false(-1 != sock, exit);
 
     memset(&ntp_msg, 0, sizeof(ntp_mode_6_cmd_t));
 
@@ -93,13 +93,13 @@ ntp_sync_state_t get_sync_state(void) {
 
 
     n = send(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_failed_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
+    when_false_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_failed_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
+    when_false_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_failed_l(0 < n, clean_up, "Unable to talk with NTP daemon");
+    when_false(0 < n, clean_up, "Unable to talk with NTP daemon");
 
     state = is_leap_indicator_unsynchronized(ntp_msg.status) ? Unsynchronized : Synchronized;
 

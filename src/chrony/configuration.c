@@ -87,27 +87,27 @@ bool ntp_daemon_write_config_file(void) {
     uci_config_t chronyd_conf;
     bool rc = uci_config_init(&chronyd_conf, chrony_config_file);
 
-    when_failed(rc, exit);
+    when_false(rc, exit);
     if(false == uci_config_load(&chronyd_conf)) {
         SAH_TRACEZ_INFO(ME, "Chronyd configuration file not exist generate default one");
         rc = add_static_sections(&chronyd_conf);
-        when_failed_l(rc, exit, "Unable to add static sections");
+        when_false_l(rc, exit, "Unable to add static sections");
         rc = add_pools(&chronyd_conf);
-        when_failed_l(rc, exit, "Cannot add pools");
+        when_false_l(rc, exit, "Cannot add pools");
         rc = add_allowed(&chronyd_conf);
-        when_failed_l(rc, exit, "Cannot add allowed server interfaces");
+        when_false_l(rc, exit, "Cannot add allowed server interfaces");
     } else {
         uci_config_drop_sections(&chronyd_conf, "pool");
         uci_config_drop_sections(&chronyd_conf, "allow");
 
         rc = add_pools(&chronyd_conf);
-        when_failed(rc, exit)
+        when_false(rc, exit)
 
         rc = add_allowed(&chronyd_conf);
-        when_failed(rc, exit);
+        when_false(rc, exit);
     }
     rc = uci_config_write(&chronyd_conf);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     rc = chronyd_uci_configuration_reload();
 
@@ -124,7 +124,7 @@ static bool add_static_sections(uci_config_t* config) {
     amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &options, "iburst", "yes");
     rc = uci_config_construct_section(config, "dhcp_ntp_server", NULL, &options);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     amxc_var_clean(&options);
     amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
@@ -154,7 +154,7 @@ static bool add_pools(uci_config_t* config) {
         amxc_var_add_key(cstring_t, &options, "maxpoll", "12");
         amxc_var_add_key(cstring_t, &options, "iburst", "yes");
         rc = uci_config_construct_section(config, "pool", NULL, &options);
-        when_failed(rc, exit);
+        when_false(rc, exit);
     }
 exit:
     amxc_var_clean(&options);
@@ -178,7 +178,7 @@ static bool add_allowed(uci_config_t* config) {
                 amxc_var_set_type(&options, AMXC_VAR_ID_HTABLE);
                 amxc_var_add_key(cstring_t, &options, "interface", data);
                 rc = uci_config_construct_section(config, "allow", NULL, &options);
-                when_failed(rc, exit);
+                when_false(rc, exit);
             }
         }
     }

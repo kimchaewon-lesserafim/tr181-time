@@ -82,7 +82,7 @@ ntp_sync_state_t get_sync_state(void) {
     chrony_trac_rep_t resp;
     int n = 0;
 
-    when_failed(-1 != sock, exit);
+    when_false(-1 != sock, exit);
 
     memset(&request, 0, sizeof(chrony_trac_req_t));
     memset(&resp, 0, sizeof(chrony_trac_rep_t));
@@ -97,13 +97,13 @@ ntp_sync_state_t get_sync_state(void) {
     request.attempt = htons(1);
     request.version = PROTO_VERSION_NUMBER;
     n = send(sock, &request, sizeof(request), 0);
-    when_failed_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
+    when_false_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_failed_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
+    when_false_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, &resp, sizeof(resp), 0);
-    when_failed_l(0 < n, clean_up, "Unable to talk with NTP daemon");
+    when_false_l(0 < n, clean_up, "Unable to talk with NTP daemon");
 
     state = is_leap_indicator_unsynchronized(resp.data.leap_status) ? Unsynchronized : Synchronized;
 

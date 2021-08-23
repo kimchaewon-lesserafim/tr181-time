@@ -65,18 +65,22 @@ extern "C"
 {
 #endif
 
+#include <amxc/amxc_macros.h>
 #include <stdbool.h>
 #include <debug/sahtrace.h>
 
+#ifndef ME
 #define ME "time-main"
+#endif
 
-#define PRIVATE __attribute__ ((visibility("hidden")))
-#define UNUSED __attribute__((unused))
+#ifndef when_failed_l
+#define when_failed_l(cond, label, ...) if(0 != (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
+#endif
 
-#define when_failed_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#define when_failed(cond, label) if(false == (cond)) { goto label; }
+#ifndef when_false_l
+#define when_false_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
+#endif
 
-#define when_null(cond, label) if(NULL == (cond)) { goto label; }
 
 #ifdef __cplusplus
 }

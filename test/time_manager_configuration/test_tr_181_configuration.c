@@ -102,6 +102,7 @@ void test_tr_181_configuration_set_ntp_servers(UNUSED void** state) {
 
     for(int i = Tr_181_NTPServer3; i < Tr_181_Undefined; ++i) {
         server = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
+        printf("Server %s IS null %d \n", server, NULL == server);
         assert_null(server);
     }
 

@@ -112,7 +112,7 @@ bool set_timezone(const char* tz) {
     uci_config_t systemconf;
     bool rc = uci_config_init(&systemconf, system_uci_config);
 
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     if(false == uci_config_load(&systemconf)) {
         SAH_TRACEZ_ERROR(ME, "Cannot parse config %s", system_uci_config);
@@ -120,10 +120,10 @@ bool set_timezone(const char* tz) {
     }
 
     rc = uci_config_set_option(&systemconf, "system", "timezone", tz);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     rc = uci_config_write(&systemconf);
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     rc = uci_service_reload("/etc/init.d/system", "reload");
 

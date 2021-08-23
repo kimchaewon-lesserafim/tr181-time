@@ -100,11 +100,11 @@ static void* interface_monitor_serve(void* param);
 bool interface_monitor_init(void) {
     bool rc = false;
     memset(&monitor, 0, sizeof(interface_monitor_t));
-    when_failed(0 == amxp_signal_new(NULL, &monitor.signal, INTERFACE_UPDATE_SIGNAL), exit);
+    when_failed(amxp_signal_new(NULL, &monitor.signal, INTERFACE_UPDATE_SIGNAL), exit);
     monitor.active = true;
 
     rc = interface_monitor_create_netlink_socket();
-    when_failed(rc, exit);
+    when_false(rc, exit);
 
     rc = (0 == pthread_create(&monitor.monitor_thread, NULL, interface_monitor_serve, NULL));
 exit:
@@ -144,7 +144,7 @@ static interface_state_t interface_monitor_check_carrier_up(const char* carrier)
     FILE* file = fopen(carrier, "r");
 
     when_null(file, exit);
-    when_failed(1 == fscanf(file, "%d", &carrier_state), exit);
+    when_false((1 == fscanf(file, "%d", &carrier_state)), exit);
 
     switch(carrier_state) {
     case 1:
@@ -173,7 +173,7 @@ static bool interface_monitor_create_netlink_socket(void) {
     bool rc = false;
 
     monitor.netlink_socket = socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
-    when_failed(0 < monitor.netlink_socket, exit);
+    when_false(0 < monitor.netlink_socket, exit);
 
     memset((void*) &addr, 0, sizeof(addr));
 

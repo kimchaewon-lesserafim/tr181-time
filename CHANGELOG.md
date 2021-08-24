@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.1 - 2021-08-24(13:45:46 +0000)
+
+### Fixes
+
+- Issue: PCF-253 open/close firewall port for ntp
+
 ## Release v1.1.0 - 2021-08-24(11:54:56 +0000)
 
 ### New

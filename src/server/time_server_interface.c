@@ -100,17 +100,6 @@ time_server_intf_status_t time_server_intf_status_from_string(const char* status
     return status;
 }
 
-
-bool time_server_intf_is_error(amxd_object_t* intf) {
-    bool rc = true;
-
-    when_null(intf, exit);
-    rc = Interface_Error == time_server_intf_current_status(intf);
-
-exit:
-    return rc;
-}
-
 bool time_server_intf_refresh(amxd_object_t* intf) {
     bool rc = false;
     const time_server_intf_status_t current_status = time_server_intf_current_status(intf);
@@ -190,4 +179,3 @@ exit:
     free(status_str);
     return status;
 }
-

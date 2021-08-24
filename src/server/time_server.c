@@ -68,6 +68,7 @@
 #include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
+#include <amxd/amxd_object_expression.h>
 
 #include "time-manager.h"
 #include "client/ntp_object.h"
@@ -76,6 +77,7 @@
 #include "interface/interface_monitor.h"
 #include "configuration/time_configuration.h"
 #include "utils.h"
+#include "server/firewall.h"
 
 typedef struct {
     amxd_object_t* server;
@@ -131,6 +133,7 @@ exit:
 }
 
 void time_server_cleanup(void) {
+    firewall_close_ntp_port();
     instance.server = NULL;
     amxp_slot_disconnect(NULL, INTERFACE_UPDATE_SIGNAL, time_server_netlink_event);
     interface_monitor_cleanup();
@@ -191,10 +194,9 @@ void time_server_refresh(void) {
     time_server_update_status();
 }
 
-
 void time_server_update_status(void) {
     time_server_status_t status = TimeServer_Error;
-
+    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
     char* current_status_str = amxd_object_get_value(cstring_t, instance.server, "Status", NULL);
     const time_server_status_t current_status = time_server_status_from_string(current_status_str);
 
@@ -202,22 +204,23 @@ void time_server_update_status(void) {
     if((false == ntp_get_enable()) || (false == time_server_is_enable())) {
         status = TimeServer_Disabled;
     } else {
-        amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
-        if((NULL == interfaces) || (0u == amxd_object_get_instance_count(interfaces))) {
-            status = TimeServer_Error;
-        } else {
-            status = TimeServer_Enabled;
-            amxc_llist_for_each(iter, &interfaces->instances) {
-                amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
-                if(time_server_intf_is_error(interface)) {
-                    status = TimeServer_Error;
-                }
+        if((NULL != interfaces) && (0u != amxd_object_get_instance_count(interfaces))) {
+            amxp_expr_t expression;
+            amxp_expr_init(&expression, "Enable==true && Status==\"Error\"");
+            if(!amxd_object_has_matching_instances(interfaces, &expression)) {
+                status = TimeServer_Enabled;
             }
+            amxp_expr_clean(&expression);
         }
     }
     if(current_status != status) {
         time_config_server_config_update();
         (void) update_dm_time_server_status_parameter(status);
+        if(status == TimeServer_Enabled) {
+            amxd_object_for_all(interfaces, "[Status==\"Enabled\"].", firewall_open_ntp_port, NULL);
+        } else {
+            firewall_close_ntp_port();
+        }
     }
 
 exit:

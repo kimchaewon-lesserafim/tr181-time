@@ -85,8 +85,6 @@ const char* time_server_intf_status_to_string(time_server_intf_status_t);
 
 time_server_intf_status_t time_server_intf_status_from_string(const char*);
 
-bool time_server_intf_is_error(amxd_object_t* intf);
-
 bool time_server_intf_enabled(amxd_object_t* intf);
 
 char* time_server_intf_value(amxd_object_t* intf);
@@ -101,4 +99,3 @@ amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, t
 #endif
 
 #endif // __TIME_SERVER_INTERFACE_H__
-

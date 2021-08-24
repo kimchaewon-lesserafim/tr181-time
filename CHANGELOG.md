@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.0 - 2021-08-24(11:54:56 +0000)
+
+### New
+
+- open/close firewall port for ntp
+
 ## Release v1.0.6 - 2021-08-23(14:32:26 +0000)
 
 ### Fixes

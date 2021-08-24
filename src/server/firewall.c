@@ -96,7 +96,7 @@ int firewall_open_ntp_port(UNUSED amxd_object_t* templ, amxd_object_t* instance,
         }
         amxc_var_set_type(services, AMXC_VAR_ID_HTABLE);
     } else if(amxc_var_get_key(services, interface, AMXC_VAR_FLAG_DEFAULT) != NULL) {
-        SAH_TRACEZ_WARNING(ME, "found existing firewall service with interface[%s]");
+        SAH_TRACEZ_WARNING(ME, "found existing firewall service with interface[%s]", interface);
         goto cleanup;
     }
 

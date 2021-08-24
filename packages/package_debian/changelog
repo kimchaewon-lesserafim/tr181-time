@@ -1,3 +1,9 @@
+time-manager (1.1.0) unstable; urgency=medium
+
+  * Issue: PCF-253 open/close firewall port for ntp
+
+ -- SAH bot <support.opensource@softathome.com>  Tue, 24 Aug 2021 11:54:56 +0000
+
 time-manager (1.0.6) unstable; urgency=medium
 
   * Issue: #15 Align time-manager with latest amx libraries

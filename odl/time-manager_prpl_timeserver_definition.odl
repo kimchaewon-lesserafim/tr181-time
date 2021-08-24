@@ -31,6 +31,12 @@
               */
              %persistent object Intf[] {
                 /**
+                 * A non-volatile unique key used to reference this instance.
+                 * @version 1.0
+                 */
+                %unique %key string Alias;
+
+                /**
                  * Enables/disables listening on the specified interface
                  *
                  * @version 1.0

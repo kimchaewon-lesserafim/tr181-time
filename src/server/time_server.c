@@ -127,7 +127,7 @@ bool time_server_init(void) {
     when_false(rc, exit);
 
     rc = amxp_slot_connect(NULL, INTERFACE_UPDATE_SIGNAL, NULL, time_server_netlink_event, NULL);
-
+    time_server_refresh();
 exit:
     return rc;
 }

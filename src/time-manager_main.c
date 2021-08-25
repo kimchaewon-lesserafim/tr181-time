@@ -126,7 +126,6 @@ int _time_main(int reason,
         app.parser = NULL;
         break;
     }
-
     return 0;
 }
 

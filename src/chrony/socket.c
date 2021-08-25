@@ -75,6 +75,7 @@
 #define NTP_DEF_PORT (323u)
 
 static const char* CHRONY_SOCK = "/var/run/chrony/chronyd.sock";
+static bool error_reported = false;
 
 static int unix_socket(void);
 
@@ -119,8 +120,13 @@ static int unix_socket(void) {
         strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
 
         if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
-            SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d", errno);
+            if(false == error_reported) {
+                SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d", errno);
+                error_reported = true;
+            }
             CLEAN_FD(sock);
+        } else {
+            error_reported = false;
         }
     }
 

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2021-08-25(14:20:06 +0000)
+
+### Fixes
+
+- Issue: PCF-259 Update DM accordingly to initially populated objects
+
 ## Release v1.1.1 - 2021-08-24(13:45:46 +0000)
 
 ### Fixes

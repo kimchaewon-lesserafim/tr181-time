@@ -63,14 +63,6 @@
 #include "utils.h"
 #include "interface/interface_monitor.h"
 
-
-bool interface_monitor_init(void) {
-    return true;
-}
-
-void interface_monitor_cleanup(void) {
-}
-
 interface_state_t interface_monitor_get_state(UNUSED const char* intf) {
     return (0 == strcmp(intf, "eth0")) ? Interface_Up : Interface_Down;
 }

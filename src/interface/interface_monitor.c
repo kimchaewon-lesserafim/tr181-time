@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -61,64 +63,13 @@
 #define _POSIX_SOURCE
 #endif
 
-#include <asm/types.h>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <errno.h>
 #include <stdio.h>
-#include <string.h>
-#include <net/if.h>
-#include <pthread.h>
-
-#include <netinet/in.h>
-
-#include <linux/netlink.h>
-#include <linux/rtnetlink.h>
-
 #include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <fcntl.h>
-
 #include "utils.h"
+
 #include "interface/interface_monitor.h"
 
-#define BUFFER_SIZE (4096)
-
-typedef struct {
-    pthread_t monitor_thread;
-    amxp_signal_t* signal;
-    int netlink_socket;
-    volatile bool active;
-} interface_monitor_t;
-
-static interface_monitor_t monitor;
-
 static interface_state_t interface_monitor_check_carrier_up(const char* carrier);
-static bool interface_monitor_create_netlink_socket(void);
-static void interface_monitor_handle_netlink_messages(void);
-static void* interface_monitor_serve(void* param);
-
-bool interface_monitor_init(void) {
-    bool rc = false;
-    memset(&monitor, 0, sizeof(interface_monitor_t));
-    when_failed(amxp_signal_new(NULL, &monitor.signal, INTERFACE_UPDATE_SIGNAL), exit);
-    monitor.active = true;
-
-    rc = interface_monitor_create_netlink_socket();
-    when_false(rc, exit);
-    rc = (0 == pthread_create(&monitor.monitor_thread, NULL, interface_monitor_serve, NULL));
-exit:
-    return rc;
-}
-
-void interface_monitor_cleanup(void) {
-    monitor.active = false;
-    (void) pthread_join(monitor.monitor_thread, NULL);
-    if(-1 != monitor.netlink_socket) {
-        close(monitor.netlink_socket);
-    }
-    amxp_signal_delete(&monitor.signal);
-}
 
 interface_state_t interface_monitor_get_state(const char* intf) {
     interface_state_t state = Interface_Invalid;
@@ -166,88 +117,4 @@ exit:
         fclose(file);
     }
     return rc;
-}
-
-static bool interface_monitor_create_netlink_socket(void) {
-    struct sockaddr_nl addr;
-    bool rc = false;
-
-    monitor.netlink_socket = socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
-    when_false(0 < monitor.netlink_socket, exit);
-    fcntl(monitor.netlink_socket, F_SETFL, O_NONBLOCK);
-
-    memset((void*) &addr, 0, sizeof(addr));
-
-    addr.nl_family = AF_NETLINK;
-    addr.nl_pid = getpid();
-    addr.nl_groups = RTMGRP_LINK | RTMGRP_IPV4_IFADDR | RTMGRP_IPV6_IFADDR;
-
-    if(false == (rc = (bind(monitor.netlink_socket, (struct sockaddr*) &addr, sizeof(addr)) == 0))) {
-        SAH_TRACEZ_ERROR(ME, "Netlink socket bind error: %d", errno);
-        close(monitor.netlink_socket);
-        monitor.netlink_socket = -1;
-    }
-
-exit:
-    return rc;
-}
-
-static int wait_for_message(void) {
-    struct timeval tv;
-    fd_set readfds;
-    tv.tv_sec = 1;
-    tv.tv_usec = 0;
-
-    FD_ZERO(&readfds);
-    FD_SET(monitor.netlink_socket, &readfds);
-
-    return select(monitor.netlink_socket + 1, &readfds, NULL, NULL, &tv);
-}
-
-static void interface_monitor_handle_netlink_messages(void) {
-    int status;
-    char buf[BUFFER_SIZE];
-    struct iovec iov = { buf, sizeof buf };
-    struct sockaddr_nl snl;
-    struct msghdr msg;
-    struct nlmsghdr* handler;
-
-    if(wait_for_message() > 0) {
-        memset(&msg, 0, sizeof(struct msghdr));
-
-        msg.msg_name = (void*) &snl;
-        msg.msg_namelen = sizeof(snl);
-        msg.msg_iov = &iov;
-        msg.msg_iovlen = 1;
-
-        status = recvmsg(monitor.netlink_socket, &msg, 0);
-        if(status > 0) {
-            for(handler = (struct nlmsghdr*) buf;
-                NLMSG_OK(handler, (unsigned int) status);
-                handler = NLMSG_NEXT(handler, status)) {
-                if((NLMSG_DONE != handler->nlmsg_type) && (NLMSG_ERROR != handler->nlmsg_type)) {
-                    switch(handler->nlmsg_type) {
-                    case RTM_NEWADDR:
-                    case RTM_DELADDR:
-                    case RTM_NEWLINK:
-                    case RTM_DELLINK:
-                    {
-                        amxp_signal_emit(monitor.signal, NULL);
-                    } break;
-                    default:
-                    {
-
-                    }
-                    }
-                }
-            }
-        }
-    }
-}
-
-static void* interface_monitor_serve(UNUSED void* param) {
-    while(monitor.active) {
-        interface_monitor_handle_netlink_messages();
-    }
-    return NULL;
 }

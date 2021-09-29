@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.3 - 2021-09-29(11:42:42 +0000)
+
+### Fixes
+
+- Missing mod-sahtrace dependecy in some components
+- [Time]Time plugin sometimes does not start
+
 ## Release v1.1.2 - 2021-08-25(14:20:06 +0000)
 
 ### Fixes

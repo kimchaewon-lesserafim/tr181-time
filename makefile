@@ -11,7 +11,7 @@ define install_to
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_prpl_timeserver_definition.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_prpl_timeserver_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
-	$(INSTALL) -D -p -m 0644 data/timezone.dat $(1)/etc/amx/$(COMPONENT)/timezone.dat
+	$(INSTALL) -D -p -m 0644 config/timezone.dat $(1)/etc/amx/$(COMPONENT)/timezone.dat
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT)_uci.sh $(1)$(BINDIR)/$(COMPONENT)_uci

@@ -69,17 +69,11 @@ extern "C"
 #include <stdbool.h>
 #include <stdint.h>
 
-#define INTERFACE_UPDATE_SIGNAL "interface_update"
-
 typedef enum {
     Interface_Up,
     Interface_Down,
     Interface_Invalid,
 } interface_state_t;
-
-bool interface_monitor_init(void);
-
-void interface_monitor_cleanup(void);
 
 interface_state_t interface_monitor_get_state(const char* intf);
 

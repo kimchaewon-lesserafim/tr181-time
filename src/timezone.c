@@ -75,7 +75,7 @@
 static const char* timezones = "/etc/amx/time-manager/timezone.dat";
 static const char* system_uci_config = "/etc/config/system";
 #else
-static const char* timezones = "../../data/timezone.dat";
+static const char* timezones = "../../config/timezone.dat";
 static const char* system_uci_config = "system.conf";
 #endif
 

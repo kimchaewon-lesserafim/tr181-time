@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -93,10 +95,6 @@ const char* time_server_status_string[] = {
 
 static bool time_server_is_enable(void);
 static amxd_status_t update_dm_time_server_status_parameter(time_server_status_t status);
-static void time_server_netlink_event(const char* const sig_name,
-                                      const amxc_var_t* const data,
-                                      void* const priv);
-
 
 const char* time_server_status_to_string(time_server_status_t status) {
     return TimeServer_Disabled <= status && TimeServer_Error >= status ? time_server_status_string[status] : "Unsupported";
@@ -123,10 +121,6 @@ bool time_server_init(void) {
     instance.server = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);
     when_null(instance.server, exit);
 
-    rc = interface_monitor_init();
-    when_false(rc, exit);
-
-    rc = amxp_slot_connect(NULL, INTERFACE_UPDATE_SIGNAL, NULL, time_server_netlink_event, NULL);
     time_server_refresh();
 exit:
     return rc;
@@ -135,8 +129,6 @@ exit:
 void time_server_cleanup(void) {
     firewall_close_ntp_port();
     instance.server = NULL;
-    amxp_slot_disconnect(NULL, INTERFACE_UPDATE_SIGNAL, time_server_netlink_event);
-    interface_monitor_cleanup();
 }
 
 
@@ -245,21 +237,6 @@ static amxd_status_t update_dm_time_server_status_parameter(time_server_status_t
 
 exit:
     return rc;
-}
-
-
-static void time_server_netlink_event(UNUSED const char* const sig_name,
-                                      UNUSED const amxc_var_t* const data,
-                                      UNUSED void* const priv) {
-    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
-    if(NULL != interfaces) {
-        amxc_llist_for_each(iter, &interfaces->instances) {
-            amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            if(time_server_intf_refresh(interface)) {
-                SAH_TRACEZ_INFO(ME, "NETLINK event received. Regenerate status information");
-            }
-        }
-    }
 }
 
 static bool time_server_is_enable(void) {

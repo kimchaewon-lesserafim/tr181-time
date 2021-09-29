@@ -83,7 +83,7 @@
 
 import "${name}.so" as "${name}";
 import "mod-dmext.so";
-include "mod_sahtrace.odl";
+#include "mod_sahtrace.odl";
 
 include "${definition_file}";
 include "${time_server_definition}";

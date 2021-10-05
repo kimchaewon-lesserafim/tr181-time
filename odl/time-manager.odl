@@ -89,6 +89,8 @@ include "${definition_file}";
 include "${time_server_definition}";
 include "${defaults_file}";
 
+requires "Firewall.";
+
 %define {
     entry-point time-manager.time_main;
 }

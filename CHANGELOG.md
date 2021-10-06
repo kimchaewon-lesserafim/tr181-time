@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.4 - 2021-10-06(07:44:50 +0000)
+
+### Fixes
+
+- [Time]Time plugin sometimes does not start
+
 ## Release v1.1.3 - 2021-09-29(11:42:42 +0000)
 
 ### Fixes

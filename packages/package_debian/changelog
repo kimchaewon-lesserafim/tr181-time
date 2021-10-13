@@ -1,3 +1,9 @@
+time-manager (1.1.5) unstable; urgency=medium
+
+  * set start up order to 30
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Oct 2021 11:53:14 +0000
+
 time-manager (1.1.4) unstable; urgency=medium
 
   * [Time]Time plugin sometimes does not start

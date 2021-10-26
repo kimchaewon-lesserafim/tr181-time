@@ -6,6 +6,10 @@
                 parameter Interface = "br-lan";
                 parameter Enable = true;
             }
+            instance add(Alias="cpe-br-guest") {
+                parameter Interface = "br-guest";
+                parameter Enable = true;
+            }
         }
     }
 }

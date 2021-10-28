@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.6 - 2021-10-28(07:57:13 +0000)
+
+### Fixes
+
+- Time.CurrentLocalTime is always displayed in UTC time zone
+
 ## Release v1.1.5 - 2021-10-13(11:53:14 +0000)
 
 ### Fixes

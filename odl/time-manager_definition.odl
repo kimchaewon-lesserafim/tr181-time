@@ -97,7 +97,7 @@
          *
          * @version 1.0
          */
-         %read-only datetime CurrentLocalTime {
+         %volatile %read-only datetime CurrentLocalTime {
             read with read_current_local_time;
          }
 

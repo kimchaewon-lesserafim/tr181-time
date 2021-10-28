@@ -201,6 +201,8 @@ amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
                                        UNUSED void* priv) {
     amxc_ts_t now;
     amxc_ts_now(&now);
+    amxc_ts_to_local(&now);
+
     amxc_var_set(amxc_ts_t, &param->value, &now);
     return amxd_action_param_read(object,
                                   param,
@@ -208,8 +210,8 @@ amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
                                   args,
                                   retval,
                                   priv);
-
 }
+
 
 const char* update_ntp_status(void) {
     ntp_sync_state_t state = Disabled;
@@ -266,3 +268,4 @@ static void update_time_config_enable(bool enable) {
     time_config_set_enable(enable);
     toggle_ntp_daemon_state(enable);
 }
+

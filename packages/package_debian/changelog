@@ -1,3 +1,9 @@
+time-manager (1.2.0) unstable; urgency=medium
+
+  * [tr181-time] add guest config
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 Nov 2021 11:46:26 +0000
+
 time-manager (1.1.6) unstable; urgency=medium
 
   * Time.CurrentLocalTime is always displayed in UTC time zone

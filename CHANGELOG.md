@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.0 - 2021-11-04(11:46:26 +0000)
+
+### New
+
+- [tr181-time] add guest config
+
 ## Release v1.1.6 - 2021-10-28(07:57:13 +0000)
 
 ### Fixes

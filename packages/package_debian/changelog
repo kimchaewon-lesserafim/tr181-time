@@ -1,3 +1,9 @@
+time-manager (1.2.1) unstable; urgency=medium
+
+  * Use interface name instead of device name for chronyd
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 11 Dec 2021 08:25:14 +0000
+
 time-manager (1.2.0) unstable; urgency=medium
 
   * [tr181-time] add guest config

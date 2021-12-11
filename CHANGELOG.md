@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.1 - 2021-12-11(08:25:14 +0000)
+
+### Fixes
+
+- Use interface name instead of device name for chronyd
+
 ## Release v1.2.0 - 2021-11-04(11:46:26 +0000)
 
 ### New

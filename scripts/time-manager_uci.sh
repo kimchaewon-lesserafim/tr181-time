@@ -22,12 +22,20 @@ handle_source() {
 	)
 }
 
+device_to_interface_convert(){
+  local intf=$2 __tmp
+  __tmp=$(eval $(echo "ubus call network.interface dump | jsonfilter -e '@.interface[@.device=\"$intf\"].interface'"))
+  export "$1=$__tmp"
+  return 0
+}
+
 handle_allow() {
-	local cfg=$1 iface wan_iface wan6_iface subnet subnets subnets6
+	local cfg=$1 iface device wan_iface wan6_iface subnet subnets subnets6
 
 	network_find_wan wan_iface true
 	network_find_wan6 wan6_iface true
-	config_get iface "$cfg" interface
+	config_get device "$cfg" interface
+	device_to_interface_convert iface device
 
 	if [ "$wan_iface" = "$iface" ]; then
 		echo allow 0/0

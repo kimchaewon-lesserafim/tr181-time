@@ -1,3 +1,9 @@
+time-manager (1.2.2) unstable; urgency=medium
+
+  * Plugins should only start when wan is up
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 13 Dec 2021 17:17:57 +0000
+
 time-manager (1.2.1) unstable; urgency=medium
 
   * Use interface name instead of device name for chronyd

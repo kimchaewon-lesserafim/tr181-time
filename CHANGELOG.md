@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.2 - 2021-12-13(17:17:57 +0000)
+
+### Changes
+
+- Plugins should only start when wan is up
+
 ## Release v1.2.1 - 2021-12-11(08:25:14 +0000)
 
 ### Fixes

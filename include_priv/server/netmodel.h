@@ -59,62 +59,36 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef _POSIX_SOURCE
-#define _POSIX_SOURCE
+
+#if !defined(__TIME_SERVER_NETMODEL_H__)
+#define __TIME_SERVER_NETMODEL_H__
+
+#ifdef __cplusplus
+extern "C"
+{
 #endif
 
-#include <stdio.h>
+#include <stdbool.h>
+
 #include <amxc/amxc.h>
-#include "utils.h"
+#include <amxp/amxp.h>
+#include <amxc/amxc_macros.h>
+#include <amxd/amxd_object.h>
 
-#include "interface/interface_monitor.h"
+/**********************************************************
+* Function Prototypes
+**********************************************************/
 
-static interface_state_t interface_monitor_check_carrier_up(const char* carrier);
+void PRIVATE add_interface_to_netmodel(amxd_object_t* intf);
+void PRIVATE remove_interface_to_netmodel(const cstring_t intf_name);
+bool PRIVATE get_state_for_interface(const cstring_t intf_name);
 
-interface_state_t interface_monitor_get_state(const char* intf) {
-    interface_state_t state = Interface_Invalid;
-    amxc_string_t path;
-    amxc_string_init(&path, 0);
-    if(NULL != intf) {
-        amxc_string_setf(&path, "/sys/class/net/%s/carrier", intf);
-        const char* interface_path = amxc_string_get(&path, 0);
+void PRIVATE time_netmodel_init(void);
+void PRIVATE time_netmodel_cleanup(void);
 
-        when_null(interface_path, exit);
-        if(0 == access(interface_path, F_OK)) {
-            state = interface_monitor_check_carrier_up(interface_path);
-        }
-    }
-exit:
-    amxc_string_clean(&path);
-    return state;
+
+#ifdef __cplusplus
 }
+#endif
 
-static interface_state_t interface_monitor_check_carrier_up(const char* carrier) {
-    interface_state_t rc = Interface_Invalid;
-    int carrier_state = -1;
-    FILE* file = fopen(carrier, "r");
-
-    when_null(file, exit);
-    when_false((1 == fscanf(file, "%d", &carrier_state)), exit);
-
-    switch(carrier_state) {
-    case 1:
-    {
-        rc = Interface_Up;
-    }
-    break;
-    case 0:
-    {
-        rc = Interface_Down;
-    }
-    break;
-    default:
-        rc = Interface_Invalid;
-
-    }
-exit:
-    if(NULL != file) {
-        fclose(file);
-    }
-    return rc;
-}
+#endif // __TIME_SERVER_NETMODEL_H__

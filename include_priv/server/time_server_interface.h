@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -80,7 +82,6 @@ typedef enum {
     Interface_Error
 } time_server_intf_status_t;
 
-
 const char* time_server_intf_status_to_string(time_server_intf_status_t);
 
 time_server_intf_status_t time_server_intf_status_from_string(const char*);
@@ -89,10 +90,9 @@ bool time_server_intf_enabled(amxd_object_t* intf);
 
 char* time_server_intf_value(amxd_object_t* intf);
 
-bool time_server_intf_refresh(amxd_object_t* intf);
-
 amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, time_server_intf_status_t status);
 
+amxd_status_t PRIVATE time_server_intf_refresh(amxd_object_t* intf);
 
 #ifdef __cplusplus
 }

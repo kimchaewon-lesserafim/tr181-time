@@ -93,10 +93,10 @@ ntp_sync_state_t get_sync_state(void) {
 
 
     n = send(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_false_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
+    when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_false_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
+    when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, &ntp_msg, sizeof(ntp_msg), 0);
     when_false(0 < n, clean_up, "Unable to talk with NTP daemon");

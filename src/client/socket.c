@@ -89,7 +89,7 @@ int ntp_socket(unsigned int port) {
     in_sock.sin_port = htons(port);
 
     sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_false_l(-1 != sock, exit, "Socket creation error: %d", errno);
+    when_false_trace(-1 != sock, exit, ERROR, "Socket creation error: %d", errno);
 
     if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
         SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d", port);

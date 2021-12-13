@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -100,13 +102,16 @@ void client_cleanup(void) {
     }
 }
 
-
 void _ntp_toggle(UNUSED const char* const event_name,
                  const amxc_var_t* const event_data,
                  UNUSED void* const priv) {
     bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
     update_time_config_enable(enable);
-    time_server_refresh();
+    if(time_server_refresh() != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
+    } else {
+        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
+    }
 }
 
 void _update_local_timezone(UNUSED const char* const event_name,

@@ -103,7 +103,7 @@ bool time_config_uci_update(const char* param, const char* value) {
     when_null(param, exit);
     when_null(value, exit);
     item = uci_config_item_from_string(param);
-    when_false_l(System_ntp_undefined != item, exit, "Incorrect UCI parameter %s", param);
+    when_false_trace(System_ntp_undefined != item, exit, ERROR, "Incorrect UCI parameter %s", param);
 
     status = true;
     if(uci_update_parameter(item, value)) {

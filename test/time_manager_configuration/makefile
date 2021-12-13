@@ -16,6 +16,8 @@ MOCK_WRAP = amxp_proc_ctrl_new \
             amxp_proc_ctrl_stop \
             amxp_proc_ctrl_delete
 
-LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
+MOCK_WRAP_NETMODEL = --wrap=get_state_for_interface,--wrap=add_interface_to_netmodel
+
+LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP),$(MOCK_WRAP_NETMODEL))
 
 include ../test_targets.mk

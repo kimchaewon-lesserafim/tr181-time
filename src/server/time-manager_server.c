@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -66,6 +68,8 @@
 #include "time-manager.h"
 #include "server/time-manager_server.h"
 #include "server/time_server.h"
+#include "server/time_server_interface.h"
+#include "server/netmodel.h"
 #include "utils.h"
 
 static time_app_t* app = NULL;
@@ -74,6 +78,7 @@ void server_init(time_app_t* time_app) {
     if(NULL != time_app) {
         app = time_app;
         (void) time_server_init();
+        time_netmodel_init();
     }
 }
 
@@ -81,6 +86,7 @@ void server_cleanup(void) {
     if(NULL != app) {
         time_server_cleanup();
         app = NULL;
+        time_netmodel_cleanup();
     }
 }
 
@@ -91,16 +97,29 @@ void _server_toggle(UNUSED const char* const event_name,
 }
 
 void _interface_added(UNUSED const char* const event_name,
-                      UNUSED const amxc_var_t* const event_data,
+                      const amxc_var_t* const event_data,
                       UNUSED void* const priv) {
-    time_server_add_interface();
+    uint32_t index = GET_UINT32(event_data, "index");
+    amxd_object_t* intf_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    amxd_object_t* intf_instance = NULL;
+
+    if(intf_object != NULL) {
+        intf_instance = amxd_object_get_instance(intf_object, NULL, index);
+        if(intf_instance != NULL) {
+            add_interface_to_netmodel(intf_instance);
+        }
+    }
 }
 
 void _interface_removed(UNUSED const char* const event_name,
-                        UNUSED const amxc_var_t* const event_data,
+                        const amxc_var_t* const event_data,
                         UNUSED void* const priv) {
+    const cstring_t intf_name = GET_CHAR(event_data, "name");
 
-    time_server_remove_interface();
+    if((intf_name != NULL) && (*intf_name)) {
+        time_server_remove_interface();
+        remove_interface_to_netmodel(intf_name);
+    }
 }
 
 void _interface_toggle(UNUSED const char* const event_name,
@@ -110,9 +129,13 @@ void _interface_toggle(UNUSED const char* const event_name,
     amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
     if(NULL != interface) {
-        time_server_update_intf(interface);
+        amxd_status_t ret = time_server_intf_refresh(interface);
+        if(ret != amxd_status_ok) {
+            SAH_TRACEZ_ERROR(ME, "Failed to update time server interface");
+        } else {
+            SAH_TRACEZ_INFO(ME, "Successfully updated time server interface");
+        }
     }
-
 }
 
 void _interface_update(UNUSED const char* const event_name,
@@ -123,7 +146,12 @@ void _interface_update(UNUSED const char* const event_name,
     amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
     if(NULL != interface) {
-        time_server_update_intf(interface);
+        amxd_status_t ret = time_server_intf_refresh(interface);
+        if(ret != amxd_status_ok) {
+            SAH_TRACEZ_ERROR(ME, "Failed to update time server interface");
+        } else {
+            SAH_TRACEZ_INFO(ME, "Successfully updated time server interface");
+        }
     }
 }
 

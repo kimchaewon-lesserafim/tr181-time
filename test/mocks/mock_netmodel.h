@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,12 +59,37 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
 
-#include "utils.h"
-#include "interface/interface_monitor.h"
+#if !defined(__NETMODEL_H__)
+#define __NETMODEL_H__
 
-interface_state_t interface_monitor_get_state(UNUSED const char* intf) {
-    return (0 == strcmp(intf, "eth0")) ? Interface_Up : Interface_Down;
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <stdbool.h>
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxc/amxc_macros.h>
+#include <amxd/amxd_object.h>
+
+/**********************************************************
+* Function Prototypes
+**********************************************************/
+
+void PRIVATE __wrap_add_interface_to_netmodel(amxd_object_t* intf);
+void PRIVATE __wrap_remove_interface_to_netmodel(const cstring_t intf_name);
+bool PRIVATE __wrap_get_state_for_interface(const cstring_t intf_name);
+
+void PRIVATE __wrap_time_netmodel_init(void);
+void PRIVATE __wrap_time_netmodel_cleanup(void);
+
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __NETMODEL_H__
+

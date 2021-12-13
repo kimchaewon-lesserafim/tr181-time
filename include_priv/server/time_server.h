@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -91,15 +93,13 @@ void time_server_cleanup(void);
 
 void time_server_enable_update(void);
 
-void time_server_update_intf(amxd_object_t* intf);
-
-void time_server_add_interface(void);
-
 void time_server_remove_interface(void);
 
 void time_server_update_status(void);
 
-void time_server_refresh(void);
+amxd_status_t PRIVATE time_server_refresh(void);
+
+amxd_status_t PRIVATE time_server_refresh_interface_name(const cstring_t intf);
 
 amxc_llist_t* time_server_get_allowed_interfaces(void);
 
@@ -109,3 +109,4 @@ amxc_llist_t* time_server_get_allowed_interfaces(void);
 #endif
 
 #endif // __TIME_PLUGIN_CLIENT_H__
+

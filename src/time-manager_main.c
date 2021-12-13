@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,7 +74,6 @@
 
 static time_app_t app;
 
-
 static void ntp_daemon_termination_event_handler(const char* const sig_name,
                                                  const amxc_var_t* const data,
                                                  void* const priv);
@@ -80,6 +81,7 @@ static void ntp_daemon_termination_event_handler(const char* const sig_name,
 void _print_event(UNUSED const char* const sig_name,
                   UNUSED const amxc_var_t* const data,
                   UNUSED void* const priv) {
+
 #ifdef DM_TRACING
     printf("event received - %s\n", sig_name);
     if(data != NULL) {
@@ -103,7 +105,6 @@ const char* PRIVATE time_get_prefix(void) {
     return amxc_var_constcast(cstring_t, setting);
 }
 
-
 int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
@@ -124,6 +125,7 @@ int _time_main(int reason,
         ntp_cleanup();
         app.dm = NULL;
         app.parser = NULL;
+
         break;
     }
     return 0;

@@ -91,11 +91,11 @@ bool ntp_daemon_write_config_file(void) {
     if(false == uci_config_load(&chronyd_conf)) {
         SAH_TRACEZ_INFO(ME, "Chronyd configuration file not exist generate default one");
         rc = add_static_sections(&chronyd_conf);
-        when_false_l(rc, exit, "Unable to add static sections");
+        when_false_trace(rc, exit, ERROR, "Unable to add static sections");
         rc = add_pools(&chronyd_conf);
-        when_false_l(rc, exit, "Cannot add pools");
+        when_false_trace(rc, exit, ERROR, "Cannot add pools");
         rc = add_allowed(&chronyd_conf);
-        when_false_l(rc, exit, "Cannot add allowed server interfaces");
+        when_false_trace(rc, exit, ERROR, "Cannot add allowed server interfaces");
     } else {
         uci_config_drop_sections(&chronyd_conf, "pool");
         uci_config_drop_sections(&chronyd_conf, "allow");

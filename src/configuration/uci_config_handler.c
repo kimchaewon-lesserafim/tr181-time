@@ -302,7 +302,6 @@ bool uci_config_load(uci_config_t* config) {
     FILE* input = NULL;
     bool rc = false;
     size_t len = 0;
-    ssize_t nread;
     char* line = NULL;
 
     when_null(config, exit);
@@ -310,7 +309,7 @@ bool uci_config_load(uci_config_t* config) {
     input = fopen(amxc_string_get(&config->config_file, 0), "r");
     when_null(input, exit);
     rc = true;
-    while((nread = getline(&line, &len, input)) != -1) {
+    while(getline(&line, &len, input) != -1) {
         amxc_string_t s_line;
         (void) amxc_string_init(&s_line, 0);
         (void) amxc_string_set(&s_line, line);
@@ -381,7 +380,8 @@ bool uci_config_construct_section(uci_config_t* config,
             const char* option_value = amxc_var_constcast(cstring_t, value);
             when_null(option_value, exit);
             rc = uci_config_section_add_option(section, key, option_value);
-            when_false_l(rc, exit, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
+            when_false_trace(rc, exit, ERROR, "Cannot add option:[OPT=%s, VAL=%s]", key, option_value);
+
         }
 
         when_false(uci_config_add_section(config, section), error);

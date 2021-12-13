@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,7 +74,7 @@
 #include "time-manager.h"
 #include "client/ntp_object.h"
 #include "server/time_server_interface.h"
-#include "interface/interface_monitor.h"
+#include "server/netmodel.h"
 #include "utils.h"
 
 const char* time_server_intf_status_string[] = {
@@ -100,8 +102,8 @@ time_server_intf_status_t time_server_intf_status_from_string(const char* status
     return status;
 }
 
-bool time_server_intf_refresh(amxd_object_t* intf) {
-    bool rc = false;
+amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
+    amxd_status_t ret = amxd_status_parameter_not_found;
     const time_server_intf_status_t current_status = time_server_intf_current_status(intf);
     time_server_intf_status_t status = Interface_Error;
     bool is_enabled = false;
@@ -116,16 +118,19 @@ bool time_server_intf_refresh(amxd_object_t* intf) {
         if(NULL == interface) {
             status = Interface_Error;
         } else {
-            status = Interface_Up == interface_monitor_get_state(interface) ? Interface_Enabled : Interface_Error;
+            status = (get_state_for_interface(interface) ? Interface_Enabled : Interface_Error);
         }
         free(interface);
     }
+
     if(current_status != status) {
-        rc = true;
-        (void) update_dm_time_server_intf_status_parameter(intf, status);
+        ret = update_dm_time_server_intf_status_parameter(intf, status);
+        when_failed_trace(ret, exit, ERROR, "Failed to apply a transaction to time_server_intf");
     }
+    ret = amxd_status_ok;
+
 exit:
-    return rc;
+    return ret;
 }
 
 amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, time_server_intf_status_t status) {
@@ -143,7 +148,6 @@ amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, t
     amxd_trans_clean(&transaction);
 
 exit:
-
     return rc;
 }
 

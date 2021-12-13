@@ -97,13 +97,13 @@ ntp_sync_state_t get_sync_state(void) {
     request.attempt = htons(1);
     request.version = PROTO_VERSION_NUMBER;
     n = send(sock, &request, sizeof(request), 0);
-    when_false_l(0 <= n, clean_up, "Unable to send command to NTP daemon");
+    when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_false_l(0 < n, clean_up, "Select return: %s", (n == -1 ? "error" : "timeout"));
+    when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, &resp, sizeof(resp), 0);
-    when_false_l(0 < n, clean_up, "Unable to talk with NTP daemon");
+    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon");
 
     state = is_leap_indicator_unsynchronized(resp.data.leap_status) ? Unsynchronized : Synchronized;
 

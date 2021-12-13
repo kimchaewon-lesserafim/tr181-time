@@ -106,12 +106,12 @@ static int unix_socket(void) {
     int sock = -1;
     bool rc = socket_file_exist();
 
-    when_false_l(rc, exit, "Socket file not exist");
+    when_false_trace(rc, exit, ERROR, "Socket file not exist");
 
     memset(&addr, 0, sizeof(struct sockaddr_un));
 
     sock = socket(AF_UNIX, SOCK_DGRAM, 0);
-    when_false_l(-1 != sock, exit, "Socket creation error: %d", errno);
+    when_false_trace(-1 != sock, exit, ERROR, "Socket creation error: %d", errno);
 
     if(false == set_nonblock(sock)) {
         CLEAN_FD(sock);
@@ -138,7 +138,7 @@ static bool set_nonblock(int socket) {
     int flags = fcntl(socket, F_GETFL, 0);
     bool rc = (-1 != flags);
 
-    when_false_l(rc, exit, "Cannot read FD flags %d", errno);
+    when_false_trace(rc, exit, ERROR, "Cannot read FD flags %d", errno);
 
     if(-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
         rc = false;

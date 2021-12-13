@@ -76,7 +76,6 @@
 #include "client/ntp_object.h"
 #include "server/time_server.h"
 #include "server/time_server_interface.h"
-#include "interface/interface_monitor.h"
 #include "configuration/time_configuration.h"
 #include "utils.h"
 #include "server/firewall.h"
@@ -120,8 +119,6 @@ bool time_server_init(void) {
 
     instance.server = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer", prefix);
     when_null(instance.server, exit);
-
-    time_server_refresh();
 exit:
     return rc;
 }
@@ -136,20 +133,12 @@ void time_server_enable_update(void) {
     time_server_update_status();
 }
 
-void time_server_add_interface(void) {
-    if(time_server_is_enable()) {
-        time_server_update_status();
-    }
-}
 
 void time_server_remove_interface(void) {
+
     if(time_server_is_enable()) {
         time_server_update_status();
     }
-}
-
-void time_server_update_intf(amxd_object_t* intf) {
-    (void) time_server_intf_refresh(intf);
 }
 
 amxc_llist_t* time_server_get_allowed_interfaces(void) {
@@ -175,15 +164,38 @@ amxc_llist_t* time_server_get_allowed_interfaces(void) {
     return intf_list;
 }
 
-void time_server_refresh(void) {
+amxd_status_t time_server_refresh_interface_name(const cstring_t intf) {
+    amxd_status_t ret = amxd_status_unknown_error;
+    amxd_object_t* intf_object = NULL;
+
+    when_str_empty_status(intf, exit, ret = amxd_status_invalid_arg);
+
+    intf_object = amxd_object_findf(instance.server, "Intf.[Interface == '%s'].", intf);
+    when_null_status(intf_object, exit, ret = amxd_status_object_not_found);
+
+    ret = time_server_intf_refresh(intf_object);
+    when_failed(ret, exit);
+
+    time_server_update_status();
+exit:
+    return ret;
+}
+
+amxd_status_t time_server_refresh(void) {
+    amxd_status_t ret = amxd_status_unknown_error;
+
     amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
     if(NULL != interfaces) {
         amxc_llist_for_each(iter, &interfaces->instances) {
             amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            (void) time_server_intf_refresh(interface);
+            ret = time_server_intf_refresh(interface);
+            when_failed_trace(ret, exit, ERROR, "Failed to update an interface");
         }
     }
     time_server_update_status();
+    ret = amxd_status_ok;
+exit:
+    return ret;
 }
 
 void time_server_update_status(void) {

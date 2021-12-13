@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,28 +59,48 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
-#if !defined(__INTERFACE_MONITOR_H__)
-#define __INTERFACE_MONITOR_H__
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#include "utils.h"
+#include "time-manager.h"
+#include "server/time_server.h"
+#include "mock_netmodel.h"
+#include "netmodel/client.h"
 
-#include <stdbool.h>
-#include <stdint.h>
+/**********************************************************
+* Type definitions
+**********************************************************/
 
-typedef enum {
-    Interface_Up,
-    Interface_Down,
-    Interface_Invalid,
-} interface_state_t;
+/**********************************************************
+* Variable declarations
+**********************************************************/
 
-interface_state_t interface_monitor_get_state(const char* intf);
+/**********************************************************
+* Function Prototypes
+**********************************************************/
 
-#ifdef __cplusplus
+/**********************************************************
+* Functions
+**********************************************************/
+
+static void interface_changed_state_cb(UNUSED const char* const sig_name,
+                                       UNUSED const amxc_var_t* const data,
+                                       UNUSED void* const priv) {
+    time_server_remove_interface();
 }
-#endif
 
-#endif // __INTERFACE_MONITOR_H__
+bool __wrap_get_state_for_interface(const cstring_t intf_name) {
+    return (0 == strcmp(intf_name, "eth0")) ? 1 : 0;
+}
+
+void __wrap_add_interface_to_netmodel(UNUSED amxd_object_t* intf) {
+    interface_changed_state_cb(NULL, NULL, NULL);
+}
+

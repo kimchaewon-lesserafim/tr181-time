@@ -69,8 +69,10 @@
         type = "syslog",
         level = 200
     };
-    trace-zones =  [ "time-main" ];
-
+    trace-zones = {
+        "time-main" = 200
+    };
+    
     // main files
     definition_file = "${name}_definition.odl";
     time_server_definition = "${name}_prpl_timeserver_definition.odl";
@@ -81,14 +83,16 @@
 
 }
 
-import "${name}.so" as "${name}";
 import "mod-dmext.so";
 #include "mod_sahtrace.odl";
+
+import "${name}.so" as "${name}";
 
 include "${definition_file}";
 include "${time_server_definition}";
 include "${defaults_file}";
 
+requires "NetModel.Intf.";
 requires "Firewall.";
 
 %define {

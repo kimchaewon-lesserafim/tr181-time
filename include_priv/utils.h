@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -68,19 +70,11 @@ extern "C"
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #ifndef ME
 #define ME "time-main"
 #endif
-
-#ifndef when_failed_l
-#define when_failed_l(cond, label, ...) if(0 != (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#endif
-
-#ifndef when_false_l
-#define when_false_l(cond, label, ...) if(false == (cond)) { SAH_TRACEZ_ERROR(ME, __VA_ARGS__); goto label; }
-#endif
-
 
 #ifdef __cplusplus
 }

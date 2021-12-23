@@ -3,11 +3,11 @@ all: $(TARGET)
 run: $(TARGET)
 	set -o pipefail; valgrind --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
 
-$(TARGET): $(OBJECTS) $(CONFIG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS)
-	$(CC) -o $@ $(OBJECTS) $(CONFIG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
+$(TARGET): $(OBJECTS) $(CFG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS)
+	$(CC) -o $@ $(OBJECTS) $(CFG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage
 
 -include $(OBJECTS:.o=.d)
--include $(CONFIG_OBJECTS:.o=.d)
+-include $(CFG_OBJECTS:.o=.d)
 -include $(CLIENT_OBJECTS:.o=.d)
 -include $(SERVER_OBJECTS:.o=.d)
 

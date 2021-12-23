@@ -6,11 +6,11 @@ INCDIR = $(realpath ../../include ../../include_priv ../include ../mocks ../test
 HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c)
 
-CONFIG_SOURCES = $(wildcard $(SRCDIR)/configuration/*.c)
+CFG_SOURCES = $(wildcard $(SRCDIR)/configuration/*.c)
 CLIENT_SOURCES = $(wildcard $(SRCDIR)/client/*.c)
 SERVER_SOURCES = $(wildcard $(SRCDIR)/server/*.c)
 
-CONFIG_OBJECTS = $(addprefix $(OBJDIR)/configuration/,$(notdir $(CONFIG_SOURCES:.c=.o)))
+CFG_OBJECTS = $(addprefix $(OBJDIR)/configuration/,$(notdir $(CFG_SOURCES:.c=.o)))
 CLIENT_OBJECTS = $(addprefix $(OBJDIR)/client/,$(notdir $(CLIENT_SOURCES:.c=.o)))
 SERVER_OBJECTS = $(addprefix $(OBJDIR)/server/,$(notdir $(SERVER_SOURCES:.c=.o)))
 

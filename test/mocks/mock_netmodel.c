@@ -90,17 +90,34 @@
 * Functions
 **********************************************************/
 
-static void interface_changed_state_cb(UNUSED const char* const sig_name,
-                                       UNUSED const amxc_var_t* const data,
-                                       UNUSED void* const priv) {
+amxd_status_t __wrap_create_intf_info(amxd_object_t* obj) {
+    intf_info_t* info = NULL;
+    amxd_status_t status = amxd_status_object_not_found;
+
+    when_null_trace(obj, exit, ERROR, "Failed to subscribe on netmodel, object was not found");
+    when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel, priv was not null. For object: %s", obj->name);
+
+    info = (intf_info_t*) calloc(1, sizeof(intf_info_t));
+    obj->priv = info;
+    info->obj = obj;
+
     time_server_remove_interface();
+    status = amxd_status_ok;
+    SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
+exit:
+    return status;
 }
 
-bool __wrap_get_state_for_interface(const cstring_t intf_name) {
-    return (0 == strcmp(intf_name, "eth0")) ? 1 : 0;
+amxd_status_t __wrap_update_intf_info(amxd_object_t* obj) {
+    (void) obj;
+    return amxd_status_ok;
 }
 
-void __wrap_add_interface_to_netmodel(UNUSED amxd_object_t* intf) {
-    interface_changed_state_cb(NULL, NULL, NULL);
-}
+bool __wrap_get_state_intf(intf_info_t* info) {
+    char* interface = amxd_object_get_value(cstring_t, info->obj, "Interface", NULL);
 
+    bool ret = (0 == strcmp(interface, "eth0")) ? 1 : 0;
+
+    free(interface);
+    return ret;
+}

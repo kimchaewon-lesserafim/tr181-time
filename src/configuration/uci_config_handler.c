@@ -71,7 +71,7 @@
 #include "utils.h"
 #include "configuration/uci_config_handler.h"
 
-#define CONFIG_RELOAD_TIMEOUT (200)
+#define CFG_RELOAD_TIMEOUT (200)
 
 static uci_config_section_t* tmp_section = NULL;
 
@@ -494,7 +494,7 @@ bool uci_service_reload(const char* service, const char* command) {
 
     amxp_subproc_new(&reload_config);
 
-    switch(amxp_subproc_vstart_wait(reload_config, CONFIG_RELOAD_TIMEOUT, (char**) args)) {
+    switch(amxp_subproc_vstart_wait(reload_config, CFG_RELOAD_TIMEOUT, (char**) args)) {
     case -1:
     {
         SAH_TRACEZ_ERROR(ME, "Reload config script execution error");

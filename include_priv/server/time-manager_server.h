@@ -84,6 +84,13 @@ void _interface_added(const char* const event_name,
                       const amxc_var_t* const event_data,
                       void* const priv);
 
+amxd_status_t _del_interface(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv);
+
 void _interface_removed(const char* const event_name,
                         const amxc_var_t* const event_data,
                         void* const priv);

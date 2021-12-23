@@ -75,17 +75,30 @@ extern "C"
 #include <amxc/amxc_macros.h>
 #include <amxd/amxd_object.h>
 
+#include "server/netmodel.h"
+
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
-void PRIVATE __wrap_add_interface_to_netmodel(amxd_object_t* intf);
-void PRIVATE __wrap_remove_interface_to_netmodel(const cstring_t intf_name);
-bool PRIVATE __wrap_get_state_for_interface(const cstring_t intf_name);
 
-void PRIVATE __wrap_time_netmodel_init(void);
-void PRIVATE __wrap_time_netmodel_cleanup(void);
+amxd_status_t PRIVATE __wrap_create_intf_info(amxd_object_t* obj);
 
+amxd_status_t PRIVATE __wrap_update_intf_info(amxd_object_t* obj);
+
+bool PRIVATE __wrap_get_state_intf(intf_info_t* info);
+
+/*
+   amxd_status_t update_intf_info(amxd_object_t* obj);
+
+   amxd_status_t create_intf_info(amxd_object_t* obj);
+
+   void clear_intf_info(intf_info_t* info);
+
+   void time_netmodel_init(void);
+
+   void time_netmodel_cleanup(void);
+ */
 
 #ifdef __cplusplus
 }

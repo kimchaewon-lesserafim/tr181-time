@@ -164,23 +164,6 @@ amxc_llist_t* time_server_get_allowed_interfaces(void) {
     return intf_list;
 }
 
-amxd_status_t time_server_refresh_interface_name(const cstring_t intf) {
-    amxd_status_t ret = amxd_status_unknown_error;
-    amxd_object_t* intf_object = NULL;
-
-    when_str_empty_status(intf, exit, ret = amxd_status_invalid_arg);
-
-    intf_object = amxd_object_findf(instance.server, "Intf.[Interface == '%s'].", intf);
-    when_null_status(intf_object, exit, ret = amxd_status_object_not_found);
-
-    ret = time_server_intf_refresh(intf_object);
-    when_failed(ret, exit);
-
-    time_server_update_status();
-exit:
-    return ret;
-}
-
 amxd_status_t time_server_refresh(void) {
     amxd_status_t ret = amxd_status_unknown_error;
 

@@ -13,7 +13,7 @@ MOCK_WRAP = amxp_proc_ctrl_new \
             amxp_proc_ctrl_stop \
             amxp_proc_ctrl_delete
 
-MOCK_WRAP_NETMODEL = --wrap=get_state_for_interface,--wrap=add_interface_to_netmodel
+MOCK_WRAP_NETMODEL = --wrap=create_intf_info,--wrap=update_intf_info,--wrap=get_state_intf
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP),$(MOCK_WRAP_NETMODEL))
 

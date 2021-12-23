@@ -30,6 +30,8 @@
               * @version 1.0
               */
              %persistent object Intf[] {
+                on action destroy call del_interface;
+
                 /**
                  * A non-volatile unique key used to reference this instance.
                  * @version 1.0

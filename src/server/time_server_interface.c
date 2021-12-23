@@ -106,6 +106,7 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     amxd_status_t ret = amxd_status_parameter_not_found;
     const time_server_intf_status_t current_status = time_server_intf_current_status(intf);
     time_server_intf_status_t status = Interface_Error;
+    intf_info_t* info = NULL;
     bool is_enabled = false;
 
     when_null(intf, exit);
@@ -114,13 +115,12 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     if((false == ntp_get_enable()) || (false == is_enabled)) {
         status = Interface_Disabled;
     } else {
-        char* interface = amxd_object_get_value(cstring_t, intf, "Interface", NULL);
-        if(NULL == interface) {
+        info = (intf_info_t*) intf->priv;
+        if(NULL == info) {
             status = Interface_Error;
         } else {
-            status = (get_state_for_interface(interface) ? Interface_Enabled : Interface_Error);
+            status = (get_state_intf(info) ? Interface_Enabled : Interface_Error);
         }
-        free(interface);
     }
 
     if(current_status != status) {

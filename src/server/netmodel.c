@@ -72,68 +72,33 @@
 #include "time-manager.h"
 #include "server/time_server.h"
 #include "server/netmodel.h"
-#include "netmodel/client.h"
+#include "server/time_server_interface.h"
 
 /**********************************************************
 * Type definitions
 **********************************************************/
 
-typedef struct intf_info {
-    amxc_htable_it_t it;        // for subcriptions
-    netmodel_query_t* query;
-    bool state;
-    amxc_var_t priv_var;
-} intf_info_t;
-
 /**********************************************************
 * Variable declarations
 **********************************************************/
-
-static amxc_htable_t intf_info_htable;
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
 static void subscribe_all_interfaces_netmodel(void);
-static void interface_changed_state_cb(const char* const sig_name, const amxc_var_t* const data, void* const priv);
-static void clear_intf_info(const char* key, amxc_htable_it_t* it);
+
+static void unsubscribe_all_interfaces_netmodel(void);
+
+static cstring_t get_object_ip_path(amxd_object_t* obj);
+
+static void interface_changed_state_cb(const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv);
 
 /**********************************************************
 * Functions
 **********************************************************/
-
-void time_netmodel_init(void) {
-    amxc_htable_init(&intf_info_htable, 3);
-
-    netmodel_initialize();
-
-    subscribe_all_interfaces_netmodel();
-    return;
-}
-
-void time_netmodel_cleanup(void) {
-    amxc_htable_clean(&intf_info_htable, clear_intf_info);
-    netmodel_cleanup();
-}
-
-bool get_state_for_interface(const cstring_t intf_name) {
-    amxc_htable_it_t* it = NULL;
-    intf_info_t* intf_info = NULL;
-    bool ret = false;
-
-    when_str_empty(intf_name, exit);
-
-    it = amxc_htable_get(&intf_info_htable, intf_name);
-    when_null_trace(it, exit, ERROR, "Failed to get interface name[%s]", intf_name);
-
-    intf_info = amxc_htable_it_get_data(it, intf_info_t, it);
-    when_null_trace(it, exit, ERROR, "Failed to get the interface %s", intf_name);
-
-    ret = intf_info->state;
-exit:
-    return ret;
-}
 
 static void subscribe_all_interfaces_netmodel(void) {
     amxd_object_t* instance_server = NULL;
@@ -145,108 +110,169 @@ static void subscribe_all_interfaces_netmodel(void) {
 
     amxd_object_for_each(instance, it, instance_server) {
         amxd_object_t* interface = amxc_container_of(it, amxd_object_t, it);
-        if(interface != NULL) {
-            add_interface_to_netmodel(interface);
-        }
+        create_intf_info(interface);
     }
 exit:
     return;
 }
 
-void add_interface_to_netmodel(amxd_object_t* intf) {
-    int ret = -1;
+static void unsubscribe_all_interfaces_netmodel(void) {
+    amxd_object_t* instance_server = NULL;
+    const char* prefix = time_get_prefix();
+    when_null(prefix, exit);
+
+    instance_server = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer.Intf", prefix);
+    when_null(instance_server, exit);
+
+    amxd_object_for_each(instance, it, instance_server) {
+        amxd_object_t* interface = amxc_container_of(it, amxd_object_t, it);
+        clear_intf_info((intf_info_t*) interface->priv);
+    }
+exit:
+    return;
+}
+
+static cstring_t get_object_ip_path(amxd_object_t* obj) {
+    cstring_t interface = NULL;
+    cstring_t ret = NULL;
+    int failed = -1;
     amxc_string_t ip_manager_path;
-    intf_info_t* new_obj = NULL;
-    amxd_status_t status = amxd_status_unknown_error;
-    const char* intf_name = NULL;
-
-    when_null(intf, exit);
-
-    new_obj = (intf_info_t*) calloc(1, sizeof(intf_info_t));
-    amxc_var_init(&(new_obj->priv_var));
-    status = amxd_object_get_param(intf, "Interface", &(new_obj->priv_var));
-    when_failed(status, exit);
-
-    intf_name = amxc_var_constcast(cstring_t, &(new_obj->priv_var));
-    when_str_empty(intf_name, exit);
-    new_obj->state = 0;
-    ret = amxc_htable_insert(&intf_info_htable, intf_name, &new_obj->it);
-    when_false((ret == 0), exit);
 
     amxc_string_init(&ip_manager_path, 0);
-    ret = amxc_string_appendf(&ip_manager_path, "IP.Interface.[Name == '%s'].", intf_name);
-    when_false((ret == 0), exit);
 
-    new_obj->query = netmodel_openQuery_isUp(amxc_string_get(&ip_manager_path, 0), "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) &(new_obj->priv_var));
-    when_null_trace(new_obj->query, exit, ERROR, "Failed to make a query for interface %s", intf_name);
+    interface = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+    when_str_empty(interface, exit);
+
+    failed = amxc_string_appendf(&ip_manager_path, "IP.Interface.[Name == '%s'].", interface);
+    when_false((failed == 0), exit);
+
+    ret = amxc_string_dup(&ip_manager_path, 0, amxc_string_text_length(&ip_manager_path));
 
 exit:
-    if(new_obj->query == NULL) {
-        remove_interface_to_netmodel(intf_name);
-        SAH_TRACEZ_ERROR(ME, "Failed to subscribe on netmodel with interface %s", intf_name);
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully added a query for intf %s to netmodel", intf_name);
-    }
+    free(interface);
     amxc_string_clean(&ip_manager_path);
-    return;
-}
-
-void remove_interface_to_netmodel(const cstring_t intf_name) {
-    amxc_htable_it_t* it = NULL;
-
-    when_str_empty(intf_name, exit);
-
-    it = amxc_htable_get(&intf_info_htable, intf_name);
-    when_null_trace(it, exit, WARNING, "Iterator with key %s, could not be found in the htable", intf_name);
-
-    amxc_htable_it_clean(it, clear_intf_info);
-exit:
-    return;
+    return ret;
 }
 
 static void interface_changed_state_cb(UNUSED const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
+
     SAH_TRACE_IN();
-    bool new_state = 0;
-    amxc_htable_it_t* it = NULL;
-    intf_info_t* intf_info = NULL;
-    const cstring_t intf_name = NULL;
     amxd_status_t status = amxd_status_unknown_error;
-    amxc_var_t* var = (amxc_var_t*) priv;
+    intf_info_t* info = (intf_info_t*) priv;
 
+    when_null(info, exit);
+    when_null(info->obj, exit);
     when_null(data, exit);
-    when_null(var, exit);
-    intf_name = amxc_var_constcast(cstring_t, var);
-    when_str_empty_trace(intf_name, exit, ERROR, "Failed to get the interface name from the private variable");
 
-    new_state = amxc_var_dyncast(bool, data);
+    info->state = amxc_var_dyncast(bool, data);
 
-    it = amxc_htable_get(&intf_info_htable, intf_name);
-    when_null_trace(it, exit, ERROR, "Failed to get the iterator from the htable, with key %s", intf_name);
+    status = time_server_intf_refresh(info->obj);
+    when_failed(status, exit);
+    time_server_update_status();
 
-    intf_info = amxc_htable_it_get_data(it, intf_info_t, it);
-    when_null_trace(it, exit, ERROR, "Failed to get the intf_info_t struct from the iterator, for interface %s", intf_name);
-    intf_info->state = new_state;
-
-    status = time_server_refresh_interface_name(intf_name);
-    when_failed_trace(status, exit, ERROR, "Failed to update the state for interface %s", intf_name);
-
+    SAH_TRACEZ_INFO(ME, "Successfully changed intf object %s state to %d", info->obj->name, info->state);
 exit:
-    if(status == amxd_status_ok) {
-        SAH_TRACEZ_INFO(ME, "Successfully changed intf %s state to %d", intf_name, new_state);
+    when_failed_trace(status, exit, ERROR, "Failed to update the state for object");
+}
+
+amxd_status_t update_intf_info(amxd_object_t* obj) {
+
+    intf_info_t* info = NULL;
+    amxd_status_t status = amxd_status_object_not_found;
+    cstring_t ip_path = NULL;
+
+    when_null(obj, exit);
+
+    if(obj->priv == NULL) {
+        status = create_intf_info(obj);
+    } else {
+        info = (intf_info_t*) obj->priv;
+        netmodel_closeQuery(info->query);
+
+        ip_path = get_object_ip_path(obj);
+        info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
+        free(ip_path);
+        if(info->query != NULL) {
+            status = amxd_status_ok;
+            SAH_TRACEZ_INFO(ME, "Successfully updated a query from netmodel for intf %s", obj->name);
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Failed to update a query from netmodel");
+            clear_intf_info((intf_info_t*) info);
+            status = amxd_status_unknown_error;
+
+            when_failed(time_server_intf_refresh(obj), exit);
+            time_server_update_status();
+        }
     }
+exit:
+    return status;
+}
+
+amxd_status_t create_intf_info(amxd_object_t* obj) {
+    intf_info_t* info = NULL;
+    cstring_t ip_path = NULL;
+    amxd_status_t status = amxd_status_object_not_found;
+
+    when_null_trace(obj, exit, ERROR, "Failed to subscribe on netmodel, object was not found");
+    when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel, priv was not null. For object: %s", obj->name);
+
+    info = (intf_info_t*) calloc(1, sizeof(intf_info_t));
+    obj->priv = info;
+    info->obj = obj;
+
+    ip_path = get_object_ip_path(obj);
+    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
+    free(ip_path);
+    if(info->query != NULL) {
+        status = amxd_status_ok;
+        SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Failed to add a query from netmodel");
+        clear_intf_info((intf_info_t*) obj->priv);
+        status = amxd_status_unknown_error;
+
+        when_failed(time_server_intf_refresh(obj), exit);
+        time_server_update_status();
+    }
+exit:
+
+    return status;
+}
+
+void clear_intf_info(intf_info_t* info) {
+
+    when_null(info, exit);
+
+    if(info->query != NULL) {
+        netmodel_closeQuery(info->query);
+        info->query = NULL;
+    }
+    if(info->obj != NULL) {
+        info->obj->priv = NULL;
+        info->obj = NULL;
+    }
+    free(info);
+exit:
     return;
 }
 
-static void clear_intf_info(UNUSED const char* key, amxc_htable_it_t* it) {
-    if(it != NULL) {
-        intf_info_t* intf_info = amxc_htable_it_get_data(it, intf_info_t, it);
-        amxc_var_clean(&(intf_info->priv_var));
-        if(intf_info->query != NULL) {
-            netmodel_closeQuery(intf_info->query);
-        }
-        free(intf_info);
-    }
+bool PRIVATE get_state_intf(intf_info_t* info) {
+    bool ret = 0;
+
+    when_null(info, exit);
+    ret = info->state;
+exit:
+    return ret;
 }
 
+void time_netmodel_init(void) {
+    netmodel_initialize();
+    subscribe_all_interfaces_netmodel();
+}
+
+void time_netmodel_cleanup(void) {
+    unsubscribe_all_interfaces_netmodel();// unsubscribe needed because _del_interface is only called after netmodel_cleanup
+    netmodel_cleanup();
+}

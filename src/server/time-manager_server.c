@@ -99,27 +99,44 @@ void _server_toggle(UNUSED const char* const event_name,
 void _interface_added(UNUSED const char* const event_name,
                       const amxc_var_t* const event_data,
                       UNUSED void* const priv) {
-    uint32_t index = GET_UINT32(event_data, "index");
-    amxd_object_t* intf_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    amxd_object_t* intf_instance = NULL;
 
-    if(intf_object != NULL) {
-        intf_instance = amxd_object_get_instance(intf_object, NULL, index);
-        if(intf_instance != NULL) {
-            add_interface_to_netmodel(intf_instance);
-        }
-    }
+    amxd_object_t* intf_object = NULL;
+    amxd_object_t* intf_instance = NULL;
+    int instance_index = 0;
+
+    when_null(event_data, exit);
+
+    intf_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    when_null(intf_object, exit);
+    instance_index = GET_UINT32(event_data, "index");
+
+    intf_instance = amxd_object_get_instance(intf_object, NULL, instance_index);
+    when_null(intf_instance, exit);
+
+    (void) create_intf_info(intf_instance);
+
+exit:
+    return;
 }
 
 void _interface_removed(UNUSED const char* const event_name,
-                        const amxc_var_t* const event_data,
+                        UNUSED const amxc_var_t* const event_data,
                         UNUSED void* const priv) {
-    const cstring_t intf_name = GET_CHAR(event_data, "name");
 
-    if((intf_name != NULL) && (*intf_name)) {
-        time_server_remove_interface();
-        remove_interface_to_netmodel(intf_name);
+    time_server_remove_interface();
+}
+
+amxd_status_t _del_interface(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv) {
+    if(object != NULL) {
+        clear_intf_info((intf_info_t*) object->priv);
     }
+
+    return amxd_action_object_destroy(object, param, reason, args, retval, priv);
 }
 
 void _interface_toggle(UNUSED const char* const event_name,
@@ -141,17 +158,11 @@ void _interface_toggle(UNUSED const char* const event_name,
 void _interface_update(UNUSED const char* const event_name,
                        const amxc_var_t* const event_data,
                        UNUSED void* const priv) {
-
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
     amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
     if(NULL != interface) {
-        amxd_status_t ret = time_server_intf_refresh(interface);
-        if(ret != amxd_status_ok) {
-            SAH_TRACEZ_ERROR(ME, "Failed to update time server interface");
-        } else {
-            SAH_TRACEZ_INFO(ME, "Successfully updated time server interface");
-        }
+        (void) update_intf_info(interface);
     }
 }
 

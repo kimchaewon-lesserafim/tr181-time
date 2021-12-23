@@ -99,8 +99,6 @@ void time_server_update_status(void);
 
 amxd_status_t PRIVATE time_server_refresh(void);
 
-amxd_status_t PRIVATE time_server_refresh_interface_name(const cstring_t intf);
-
 amxc_llist_t* time_server_get_allowed_interfaces(void);
 
 

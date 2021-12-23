@@ -74,18 +74,33 @@ extern "C"
 #include <amxp/amxp.h>
 #include <amxc/amxc_macros.h>
 #include <amxd/amxd_object.h>
+#include "netmodel/client.h"
+
+/**********************************************************
+* Type definitions
+**********************************************************/
+
+typedef struct intf_info {
+    netmodel_query_t* query;
+    bool state;
+    amxd_object_t* obj;
+} intf_info_t;
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
-void PRIVATE add_interface_to_netmodel(amxd_object_t* intf);
-void PRIVATE remove_interface_to_netmodel(const cstring_t intf_name);
-bool PRIVATE get_state_for_interface(const cstring_t intf_name);
+amxd_status_t PRIVATE update_intf_info(amxd_object_t* obj);
+
+amxd_status_t PRIVATE create_intf_info(amxd_object_t* obj);
+
+void PRIVATE clear_intf_info(intf_info_t* info);
 
 void PRIVATE time_netmodel_init(void);
+
 void PRIVATE time_netmodel_cleanup(void);
 
+bool PRIVATE get_state_intf(intf_info_t* info);
 
 #ifdef __cplusplus
 }

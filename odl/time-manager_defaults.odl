@@ -3,11 +3,11 @@
         parameter Enable = true;
         object 'Intf' {
             instance add(Alias="cpe-br-lan") {
-                parameter Interface = "br-lan";
+                parameter Interface = "Device.IP.Interface.3.";
                 parameter Enable = true;
             }
             instance add(Alias="cpe-br-guest") {
-                parameter Interface = "br-guest";
+                parameter Interface = "Device.IP.Interface.4.";
                 parameter Enable = true;
             }
         }

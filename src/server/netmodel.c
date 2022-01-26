@@ -90,8 +90,6 @@ static void subscribe_all_interfaces_netmodel(void);
 
 static void unsubscribe_all_interfaces_netmodel(void);
 
-static cstring_t get_object_ip_path(amxd_object_t* obj);
-
 static void interface_changed_state_cb(const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv);
@@ -132,28 +130,6 @@ exit:
     return;
 }
 
-static cstring_t get_object_ip_path(amxd_object_t* obj) {
-    cstring_t interface = NULL;
-    cstring_t ret = NULL;
-    int failed = -1;
-    amxc_string_t ip_manager_path;
-
-    amxc_string_init(&ip_manager_path, 0);
-
-    interface = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    when_str_empty(interface, exit);
-
-    failed = amxc_string_appendf(&ip_manager_path, "IP.Interface.[Name == '%s'].", interface);
-    when_false((failed == 0), exit);
-
-    ret = amxc_string_dup(&ip_manager_path, 0, amxc_string_text_length(&ip_manager_path));
-
-exit:
-    free(interface);
-    amxc_string_clean(&ip_manager_path);
-    return ret;
-}
-
 static void interface_changed_state_cb(UNUSED const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
@@ -191,7 +167,7 @@ amxd_status_t update_intf_info(amxd_object_t* obj) {
         info = (intf_info_t*) obj->priv;
         netmodel_closeQuery(info->query);
 
-        ip_path = get_object_ip_path(obj);
+        ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
         info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
         free(ip_path);
         if(info->query != NULL) {
@@ -222,7 +198,7 @@ amxd_status_t create_intf_info(amxd_object_t* obj) {
     obj->priv = info;
     info->obj = obj;
 
-    ip_path = get_object_ip_path(obj);
+    ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
     info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
     free(ip_path);
     if(info->query != NULL) {

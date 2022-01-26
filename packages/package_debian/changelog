@@ -1,3 +1,9 @@
+time-manager (1.2.4) unstable; urgency=medium
+
+  * Only use index paths when opening NetModel queries
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 26 Jan 2022 21:07:12 +0000
+
 time-manager (1.2.3) unstable; urgency=medium
 
   * Remove dictionary

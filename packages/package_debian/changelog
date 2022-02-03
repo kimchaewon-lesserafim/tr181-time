@@ -1,3 +1,8 @@
+time-manager (1.2.5) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Feb 2022 18:12:05 +0000
+
 time-manager (1.2.4) unstable; urgency=medium
 
   * Only use index paths when opening NetModel queries

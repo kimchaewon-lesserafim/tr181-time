@@ -98,7 +98,7 @@
          * @version 1.0
          */
          %volatile %read-only datetime CurrentLocalTime {
-            read with read_current_local_time;
+            on action read call read_current_local_time;
          }
 
          /**

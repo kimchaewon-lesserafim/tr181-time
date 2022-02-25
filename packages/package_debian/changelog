@@ -1,3 +1,9 @@
+time-manager (1.2.6) unstable; urgency=medium
+
+  * Enable core dumps by default
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Feb 2022 11:18:04 +0000
+
 time-manager (1.2.5) unstable; urgency=medium
 
 

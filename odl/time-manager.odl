@@ -62,7 +62,7 @@
     name = "time-manager";
     import-dbg = true;
 
-    prefix_ = "X_PRPL_";
+    prefix_ = "X_PRPL-COM_";
 
     // SAHTRACE
     sahtrace = {
@@ -72,7 +72,7 @@
     trace-zones = {
         "time-main" = 200
     };
-    
+
     // main files
     definition_file = "${name}_definition.odl";
     time_server_definition = "${name}_prpl_timeserver_definition.odl";

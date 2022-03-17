@@ -100,13 +100,13 @@ int firewall_open_ntp_port(UNUSED amxd_object_t* templ, amxd_object_t* instance,
         goto cleanup;
     }
 
-    amxc_string_appendf(&_alias, "cpe-Time-%s", interface);
+    amxc_string_appendf(&_alias, "time-%s", amxd_object_get_name(instance, AMXD_OBJECT_NAMED));
     alias = amxc_string_get(&_alias, 0);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "alias", alias);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
-    amxc_var_add_key(cstring_t, &args, "protocol", "6,17");
+    amxc_var_add_key(cstring_t, &args, "protocol", "UDP,TCP");
     amxc_var_add_key(uint32_t, &args, "destinationPort", 123);
     amxc_var_add_key(bool, &args, "enable", true);
 

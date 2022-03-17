@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.0.0 - 2022-03-17(15:44:32 +0000)
+
+### Breaking
+
+- The Time plugin does not configure the firewall correctly.
+
 ## Release v1.2.6 - 2022-02-25(11:18:04 +0000)
 
 ### Other

@@ -11,7 +11,7 @@ case $1 in
         fi
         ;;
     debuginfo)
-	echo "TODO debuginfo"
+	ubus-cli "Time.?"
         ;;
     restart)
         $0 stop

@@ -70,17 +70,18 @@ extern  "C" {
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
+#include <amxd/amxd_object.h>
 #include "client/ntp_state.h"
 
 #define SYNC_NOT_REACHED_POLL_INTERVAL (2000u)
 #define SYNC_REACHED_POLL_INTERVAL (60000u)
 
-void ntp_init(amxp_slot_fn_t callback);
+void ntp_init(void);
 void ntp_cleanup(void);
-bool ntp_set_enable(const bool state);
-bool ntp_get_enable(void);
+bool ntp_set_enable(amxd_object_t* time_object);
+bool ntp_get_enable(amxd_object_t* time_object);
 
-bool ntp_sync_state(ntp_sync_state_t* state);
+bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object);
 uint32_t ntp_sync_state_polling_interval(void);
 
 void ntp_sync_state_register_timer(amxp_timer_t*);

@@ -84,15 +84,17 @@ typedef struct intf_info {
     netmodel_query_t* query;
     bool state;
     amxd_object_t* obj;
+    amxd_object_t* server_object;
+    amxd_object_t* time_object;
 } intf_info_t;
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
-amxd_status_t PRIVATE update_intf_info(amxd_object_t* obj);
+amxd_status_t PRIVATE update_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object);
 
-amxd_status_t PRIVATE create_intf_info(amxd_object_t* obj);
+amxd_status_t PRIVATE create_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object);
 
 void PRIVATE clear_intf_info(intf_info_t* info);
 

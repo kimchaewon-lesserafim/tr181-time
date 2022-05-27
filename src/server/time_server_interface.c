@@ -73,9 +73,11 @@
 
 #include "time-manager.h"
 #include "client/ntp_object.h"
+#include "server/time_server.h"
 #include "server/time_server_interface.h"
 #include "server/netmodel.h"
 #include "utils.h"
+#include "netmodel/common_api.h"
 
 const char* time_server_intf_status_string[] = {
     "Disabled",
@@ -109,10 +111,22 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     intf_info_t* info = NULL;
     bool is_enabled = false;
 
+    amxd_object_t* temp = NULL;
+    amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
+
+    temp = amxd_object_get_parent(intf);
+    server_object = amxd_object_get_parent(temp);
+    time_object = amxd_object_get_parent(server_object);
+
     when_null(intf, exit);
+    when_null(temp, exit);
+    when_null(server_object, exit);
+    when_null(time_object, exit);
+
     is_enabled = amxd_object_get_value(bool, intf, "Enable", NULL);
 
-    if((false == ntp_get_enable()) || (false == is_enabled)) {
+    if((false == ntp_get_enable(time_object)) || (false == is_enabled) || (false == time_server_is_enable(server_object))) {
         status = Interface_Disabled;
     } else {
         info = (intf_info_t*) intf->priv;
@@ -163,11 +177,16 @@ exit:
 
 char* time_server_intf_value(amxd_object_t* intf) {
     char* interface = NULL;
-
+    const char* interface_name = NULL;
+    amxc_var_t* intf_variant = NULL;
     when_null(intf, exit);
-    interface = amxd_object_get_value(cstring_t, intf, "Interface", NULL);
 
+    intf_variant = netmodel_getFirstParameter(amxd_object_get_value(cstring_t, intf, "Interface", NULL), "NetDevName", "netdev-up", netmodel_traverse_down);
+    when_null(intf_variant, exit);
+    interface_name = amxc_var_constcast(cstring_t, intf_variant);
+    interface = strdup(interface_name);
 exit:
+    amxc_var_delete(&intf_variant);
     return interface;
 }
 

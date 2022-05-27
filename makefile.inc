@@ -39,3 +39,6 @@ INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/time-manager
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
+
+# default config options
+CONFIG_SAH_AMX_TR181_TIME_ORDER ?= 30

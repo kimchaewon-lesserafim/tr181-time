@@ -69,14 +69,12 @@
 
 #include "timezone.h"
 #include "utils.h"
-#include "configuration/uci_config_handler.h"
+#include "configuration/time_configuration.h"
 
 #ifndef UNIT_TEST
 static const char* timezones = "/etc/amx/time-manager/timezone.dat";
-static const char* system_uci_config = "/etc/config/system";
 #else
 static const char* timezones = "../../config/timezone.dat";
-static const char* system_uci_config = "system.conf";
 #endif
 
 
@@ -108,26 +106,6 @@ exit:
 }
 
 
-bool set_timezone(const char* tz) {
-    uci_config_t systemconf;
-    bool rc = uci_config_init(&systemconf, system_uci_config);
-
-    when_false(rc, exit);
-
-    if(false == uci_config_load(&systemconf)) {
-        SAH_TRACEZ_ERROR(ME, "Cannot parse config %s", system_uci_config);
-        goto exit;
-    }
-
-    rc = uci_config_set_option(&systemconf, "system", "timezone", tz);
-    when_false(rc, exit);
-
-    rc = uci_config_write(&systemconf);
-    when_false(rc, exit);
-
-    rc = uci_service_reload("/etc/init.d/system", "reload");
-
-exit:
-    uci_config_cleanup(&systemconf);
-    return rc;
+bool set_timezone(amxd_object_t* time_object) {
+    return config_timezone_set(time_object);
 }

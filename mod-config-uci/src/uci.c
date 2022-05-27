@@ -1,0 +1,548 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+#include <stdio.h>
+#include <string.h>
+#include <debug/sahtrace.h>
+#include "uci.h"
+
+#define ME "uci"
+#define CFG_RELOAD_TIMEOUT (200)
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
+
+static bool uci_service_reload(const char* service, const char* command) {
+    bool rc = false;
+    amxp_subproc_t* reload_config = NULL;
+    const char* args[] = {
+        service,
+        command,
+        NULL
+    };
+
+    when_null(service, exit);
+    when_null(command, exit);
+
+    amxp_subproc_new(&reload_config);
+
+    switch(amxp_subproc_vstart_wait(reload_config, CFG_RELOAD_TIMEOUT, (char**) args)) {
+    case -1:
+    {
+        SAH_TRACEZ_ERROR(ME, "Reload config script execution error");
+    }
+    break;
+    case 0: {
+        rc = true;
+    }
+    break;
+    case 1: {
+        SAH_TRACEZ_ERROR(ME, "Reload config script stuck. Kill it");
+        amxp_subproc_kill(reload_config, SIGKILL);
+    }
+    break;
+    }
+
+    amxp_subproc_delete(&reload_config);
+
+exit:
+    return rc;
+}
+
+int uci_commit_time(amxb_bus_ctx_t* ctx) {
+    int retval = 0;
+
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "config", "system");
+    amxc_var_add_key(cstring_t, &args, "section", "ntp");
+    retval = amxb_call(ctx, "uci.", "commit", &args, &ret, 3);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "config", "chrony");
+    retval += amxb_call(ctx, "uci.", "commit", &args, &ret, 3);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return retval;
+}
+
+int uci_call(const char* method, amxc_var_t* args, amxc_var_t* ret) {
+    int rv = 0;
+    amxb_bus_ctx_t* ctx = amxb_be_who_has("uci.");
+
+    rv = amxb_call(ctx, "uci.", method, args, ret, 5);
+    if(rv != AMXB_STATUS_OK) {
+        SAH_TRACEZ_ERROR(ME, "failed to call UCI %s, function returned %d", method, rv);
+        goto exit;
+    }
+
+    rv = uci_commit_time(ctx);
+
+exit:
+    return rv;
+}
+
+int uci_enable_set(bool server, bool enable, amxc_var_t* ret) {
+    int retval = -1;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "ntp");
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+
+    if(server) {
+        amxc_var_add_key(bool, values, "enable_server", enable);
+    } else {
+        amxc_var_add_key(bool, values, "enabled", enable);
+    }
+
+    retval = uci_call("set", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+    return retval;
+
+
+}
+
+int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
+    int retval = -1;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "ntp");
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "server", amxc_string_get(servers, 0));
+
+    retval = uci_call("set", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+    return retval;
+
+}
+
+bool uci_enable_get(bool server, amxc_var_t* ret) {
+    bool is_enabled = 0;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "timeserver");
+
+    uci_call("get", &uci_args, ret);
+    if(server) {
+        is_enabled = GETP_BOOL(ret, "0.values.ntp.enable_server");
+    } else {
+        is_enabled = GETP_BOOL(ret, "0.values.ntp.enabled");
+    }
+
+    amxc_var_clean(&uci_args);
+    return is_enabled;
+}
+
+const char* uci_timezone_get(amxc_var_t* ret) {
+    const char* timezone = NULL;
+
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "system");
+    when_failed(uci_call("get", &uci_args, ret), exit);
+
+
+    timezone = GETP_CHAR(ret, "0.values.0.timezone");
+
+exit:
+    return timezone;
+}
+
+int uci_timezone_set(const char* timezone, amxc_var_t* ret) {
+    bool retval = 0;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "system");
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "timezone", timezone);
+
+    retval = uci_call("set", &uci_args, ret);
+    amxc_var_clean(&uci_args);
+
+    when_failed(retval, exit);
+
+    retval = uci_service_reload("/etc/init.d/system", "reload");
+
+exit:
+    return retval;
+}
+
+const char* uci_servers_get(amxc_var_t* ret) {
+    const char* servers = NULL;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "timeserver");
+    when_failed(uci_call("get", &uci_args, ret), exit);
+
+    servers = GETP_CHAR(ret, "0.values.ntp.server");
+
+exit:
+    return servers;
+
+}
+
+static void delete_chrony_pools(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    for(int i = 0; i < 5; i++) {
+        amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+        amxc_var_add_key(cstring_t, &uci_args, "section", "@pool[0]");
+        uci_call("delete", &uci_args, ret);
+    }
+
+    amxc_var_clean(&uci_args);
+}
+
+static void delete_chrony_dhcp_ntp_server(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@dhcp_ntp_server[0]");
+
+    uci_call("delete", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void delete_chrony_makestep(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@makestep[0]");
+
+    uci_call("delete", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static int delete_chrony_allow(void) {
+    int retval = -1;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@allow[0]");
+    retval = uci_call("delete", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+    return retval;
+}
+
+static void create_chrony_dhcp_ntp_server(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "dhcp_ntp_server");
+    uci_call("add", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void create_chrony_makestep(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "makestep");
+    uci_call("add", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void create_chrony_pool(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "pool");
+    uci_call("add", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void create_chrony_allow(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "allow");
+    uci_call("add", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void configure_chrony_dhcp_ntp_server(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@dhcp_ntp_server[0]");
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "iburst", "yes");
+    uci_call("set", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+static void configure_chrony_makestep(void) {
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@makestep[0]");
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "threshold", "1.0");
+    amxc_var_add_key(uint32_t, values, "limit", 3);
+    uci_call("set", &uci_args, ret);
+
+    amxc_var_clean(&uci_args);
+}
+
+
+static void configure_chrony_allow(int allownum, amxc_var_t* args) {
+    amxc_var_t uci_args;
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+    amxc_var_t* intf_var = NULL;
+    const char* interface;
+    amxc_string_t allow;
+    const amxc_llist_t* list = amxc_var_constcast(amxc_llist_t, GETP_ARG(args, "interfaces"));
+    amxc_llist_it_t* iter = NULL;
+
+    amxc_string_init(&allow, 0);
+    amxc_var_init(&uci_args);
+
+    when_failed(amxc_string_appendf(&allow, "%s%d%s", "@allow[", allownum, "]"), exit);
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&allow, 0));
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+
+    iter = amxc_llist_get_at(list, allownum);
+    intf_var = amxc_var_from_llist_it(iter);
+    interface = amxc_var_constcast(cstring_t, intf_var);
+    amxc_var_add_key(cstring_t, values, "interface", interface);
+
+    uci_call("set", &uci_args, ret);
+
+exit:
+    amxc_string_clean(&allow);
+    amxc_var_clean(&uci_args);
+}
+
+static int count_allowed(amxc_var_t* args) {
+    int allowed = 0;
+    const amxc_llist_t* list = amxc_var_constcast(amxc_llist_t, GETP_ARG(args, "interfaces"));
+    allowed = amxc_llist_size(list);
+    return allowed;
+}
+
+static int count_chrony_ntp_servers(amxc_var_t* args) {
+    int servers = 0;
+    amxc_string_t path;
+    amxc_string_init(&path, 0);
+    for(int i = 1; i < 6; i++) {
+        amxc_string_setf(&path, "%s%d", "parameters.NTPServer", i);
+        const char* server = GETP_CHAR(args, amxc_string_get(&path, 0));
+        if((server != NULL) && strcmp(server, "")) {
+            servers += 1;
+        }
+    }
+
+    amxc_string_clean(&path);
+    return servers;
+}
+
+static void configure_chrony_pool(int poolnum, amxc_var_t* args) {
+    amxc_var_t uci_args;
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+    amxc_string_t pool;
+    amxc_string_t path;
+
+    amxc_var_init(&uci_args);
+    amxc_string_init(&pool, 128);
+    amxc_string_init(&path, 128);
+
+    when_failed(amxc_string_appendf(&pool, "%s%d%s", "@pool[", poolnum, "]"), exit);
+    when_failed(amxc_string_appendf(&path, "%s%d", "parameters.NTPServer", poolnum + 1), exit);
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&pool, 0));
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "iburst", "yes");
+    amxc_var_add_key(uint32_t, values, "maxpoll", 12);
+    amxc_var_add_key(cstring_t, values, "hostname", GETP_CHAR(args, amxc_string_get(&path, 0)));
+
+    uci_call("set", &uci_args, ret);
+
+exit:
+    amxc_var_clean(&uci_args);
+    amxc_string_clean(&pool);
+    amxc_string_clean(&path);
+}
+
+int uci_write_chrony_config(amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    int retval = 0;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+
+    delete_chrony_pools();
+    delete_chrony_dhcp_ntp_server();
+    delete_chrony_makestep();
+
+    while(retval == 0) {
+        retval = delete_chrony_allow();
+    }
+
+    create_chrony_dhcp_ntp_server();
+    create_chrony_makestep();
+    for(int i = 0; i < count_chrony_ntp_servers(args); i++) {
+        create_chrony_pool();
+    }
+    for(int i = 0; i < count_allowed(args); i++) {
+        create_chrony_allow();
+    }
+
+    configure_chrony_dhcp_ntp_server();
+    configure_chrony_makestep();
+    for(int i = 0; i < count_chrony_ntp_servers(args); i++) {
+        configure_chrony_pool(i, args);
+    }
+    for(int i = 0; i < count_allowed(args); i++) {
+        configure_chrony_allow(i, args);
+    }
+
+    retval = uci_apply_chorny_config();
+    return retval;
+
+}
+
+
+int uci_apply_chorny_config(void) {
+    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload");
+}

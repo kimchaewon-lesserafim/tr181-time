@@ -65,10 +65,9 @@
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 
-
-bool ntp_daemon_service_running(void);
-bool ntp_daemon_service_start(amxp_slot_fn_t callback);
-void ntp_daemon_service_terminate(void);
-void ntp_daemon_service_restart(void);
+bool ntp_service_running(void);
+void ntp_service_restart(void);
+bool ntp_service_start(void);
+void ntp_service_terminate(void);
 
 #endif //__NTP_DAEMON_SERVICE_H__

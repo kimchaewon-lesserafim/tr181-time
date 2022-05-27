@@ -1,1 +1,16 @@
+%config {
+    include-dirs = [
+        "../../odl/",
+        "."
+    ];
+
+}
+
 include "../../odl/time-manager_definition.odl";
+
+%populate {
+    object Time {
+        parameter Enable = true;
+        parameter ConfigController = mod-config-dummy;
+    }
+}

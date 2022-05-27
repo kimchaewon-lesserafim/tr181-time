@@ -62,13 +62,17 @@
 #if !defined(__CONFIGURATION_TIME_CONFIGURATION_H__)
 #define __CONFIGURATION_TIME_CONFIGURATION_H__
 
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_object.h>
+
 void time_config_init(void);
 void time_config_cleanup(void);
-
-void time_config_set_enable(bool);
-bool time_config_uci_update(const char*, const char*);
-void time_config_tr_181_ntp_server_x_update(const char*, const char*);
-
+void time_config_set_enable(amxd_object_t* time_object);
+void time_config_server_set_enable(amxd_object_t* server_object, const char* module);
+bool config_timezone_set(amxd_object_t* time_object);
+bool time_config_update(amxd_object_t* time_object);
+void time_config_tr_181_ntp_server_x_update(amxd_object_t* time_object);
 void time_config_server_config_update(void);
-
+bool write_ntp_config(void);
 #endif //__CONFIGURATION_TIME_CONFIGURATION_H__

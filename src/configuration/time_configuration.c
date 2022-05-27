@@ -66,53 +66,63 @@
 
 #include "utils.h"
 #include "configuration/time_configuration.h"
-#include "configuration/tr_181.h"
-#include "configuration/uci.h"
-#include "ntp_daemon/configuration.h"
-#include "ntp_daemon/service.h"
 #include "timezone.h"
+#include "time-manager.h"
+#include "time-manager_soc_utils.h"
+#include "ntp_daemon/service.h"
+#include "server/time_server.h"
 
-static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t);
-static bool align_uci_with_tr_181(tr_181_config_item_t, const char*);
-static void align_tr_181_with_uci(uci_config_item_t);
-static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value);
-static void align_uci_with_odl(void);
+static bool align_config_with_tr_181(amxd_object_t* time_object);
 
 void time_config_init(void) {
-    tr_181_init();
-    uci_time_config_init();
-    align_uci_with_odl();
-    (void) ntp_daemon_write_config_file();
+    amxd_object_t* time_object = time_dm_get_object("Time");
+    when_null(time_object, exit);
+    align_config_with_tr_181(time_object);
+    (void) write_ntp_config();
+exit:
+    return;
 }
 
 void time_config_cleanup(void) {
-    tr_181_cleanup();
-    uci_time_config_cleanup();
+    return;
 }
 
-void time_config_set_enable(bool value) {
-    if(uci_get_enable() != value) {
-        (void) uci_set_enable(value);
-    }
+void time_config_set_enable(amxd_object_t* time_object) {
+    when_null(time_object, exit);
+    const char* module = time_get_config_ctrl(time_object);
+    mod_time_config_execute_function("set-enable", module, time_object);
+
+exit:
+    return;
 }
 
-bool time_config_uci_update(const char* param, const char* value) {
+void time_config_server_set_enable(amxd_object_t* server_object, const char* module) {
+    when_null(server_object, exit);
+    mod_time_config_execute_function("set-server-enable", module, server_object);
+
+exit:
+    return;
+}
+
+bool config_timezone_set(amxd_object_t* time_object) {
     bool status = false;
-    uci_config_item_t item = System_ntp_undefined;
-
-    when_null(param, exit);
-    when_null(value, exit);
-    item = uci_config_item_from_string(param);
-    when_false_trace(System_ntp_undefined != item, exit, ERROR, "Incorrect UCI parameter %s", param);
-
+    when_null(time_object, exit);
+    const char* module = time_get_config_ctrl(time_object);
+    when_failed(mod_time_config_execute_function("set-timezone", module, time_object), exit);
     status = true;
-    if(uci_update_parameter(item, value)) {
-        align_tr_181_with_uci(item);
-        if((System_ntp_server == item) &&
-           ntp_daemon_write_config_file() &&
-           ntp_daemon_service_running()) {
-            ntp_daemon_service_restart();
-        }
+exit:
+    return status;
+}
+
+bool time_config_update(amxd_object_t* time_object) {
+    bool status = false;
+    when_null(time_object, exit);
+    const char* module = time_get_config_ctrl(time_object);
+    status = (mod_time_config_execute_function("align-tr181-with-config", module, time_object) == amxd_status_ok);
+
+    if(write_ntp_config() &&
+       ntp_service_running()) {
+        ntp_service_restart();
     }
 
 exit:
@@ -120,95 +130,124 @@ exit:
 }
 
 void time_config_server_config_update(void) {
-    if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
-        ntp_daemon_service_restart();
+    if(write_ntp_config() && ntp_service_running()) {
+        ntp_service_restart();
     }
 }
 
-void time_config_tr_181_ntp_server_x_update(const char* param, const char* value) {
-    tr_181_config_item_t item = tr_181_from_string(param);
-    if((Tr_181_NTPServer1 <= item) && (Tr_181_NTPServer5 >= item)) {
-        (void) align_uci_with_tr_181(item, value);
-        if(ntp_daemon_write_config_file() && ntp_daemon_service_running()) {
-            ntp_daemon_service_restart();
-        }
+void time_config_tr_181_ntp_server_x_update(amxd_object_t* time_object) {
+    when_null(time_object, exit);
+    align_config_with_tr_181(time_object);
+    if(write_ntp_config() && ntp_service_running()) {
+        ntp_service_restart();
     }
+exit:
+    return;
 }
 
 
-static bool align_uci_with_tr_181(tr_181_config_item_t item, const char* value) {
-    int server_item_index = tr_181_ntp_server_to_uci_mapping(item);
-    bool mismatched = uci_set_server_item(server_item_index, value);
+static bool align_config_with_tr_181(amxd_object_t* time_object) {
+    bool mismatched = true;
+    const char* prefix = time_get_prefix();
+    amxd_object_t* server_object = NULL;
+    amxc_string_t server_path;
+    amxc_string_init(&server_path, 0);
+    when_null(time_object, exit);
+    const char* module = time_get_config_ctrl(time_object);
 
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+
+    set_timezone(time_object);
+    when_failed(mod_time_config_execute_function("align-with-tr181", module, time_object), exit);
+
+    when_null(server_object, exit);
+    when_failed(mod_time_config_execute_function("set-server-enable", module, server_object), exit);
+
+    mismatched = false;
+
+exit:
+    amxc_string_clean(&server_path);
     return mismatched;
 }
 
-static void align_tr_181_with_uci(uci_config_item_t item) {
-    amxc_var_t dm_value;
-    amxc_var_init(&dm_value);
-
-    if(System_ntp_enabled == item) {
-        bool uci_enable = uci_get_enable();
-        if(tr_181_get_enable() != uci_enable) {
-            amxc_var_set(bool, &dm_value, uci_enable);
-            dm_update_item(Tr_181_Enable, &dm_value);
-        }
-    } else if(System_ntp_server == item) {
-        for(int i = Tr_181_NTPServer1; i < Tr_181_Undefined; ++i) {
-            const char* value = uci_get_server_item(tr_181_ntp_server_to_uci_mapping((tr_181_config_item_t) i));
-            if(NULL == value) {
-                continue;
-            }
-            if(tr_181_ntp_param_mismatch((tr_181_config_item_t) i, value)) {
-                amxc_var_set(cstring_t, &dm_value, value);
-                dm_update_item((tr_181_config_item_t) i, &dm_value);
-            }
-        }
-    }
-    amxc_var_clean(&dm_value);
-}
-
-static int tr_181_ntp_server_to_uci_mapping(tr_181_config_item_t item) {
-    return item - (int) Tr_181_NTPServer1;
-}
-
-static amxd_status_t dm_update_item(tr_181_config_item_t item, amxc_var_t* value) {
-    const char* dm_item = tr_181_to_string(item);
-    uint32_t type = amxc_var_type_of(value);
-    amxd_trans_t transaction;
-    amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
-
-    amxd_trans_init(&transaction);
-
-    when_false((Tr_181_Undefined != item), exit);
+bool write_ntp_config(void) {
+    bool retval = false;
+    amxc_var_t* data = NULL;
+    amxd_object_t* time = time_dm_get_object("Time");
+    amxd_object_t* server_object = NULL;
+    amxc_string_t server_path;
+    amxc_var_t interfaces_variant;
+    amxc_llist_t* interfaces = NULL;
+    amxc_string_init(&server_path, 0);
+    amxc_var_init(&interfaces_variant);
     when_null(time, exit);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_pub, true);
-    amxd_trans_select_object(&transaction, time);
-    if(AMXC_VAR_ID_BOOL == type) {
-        amxd_trans_set_value(bool, &transaction, dm_item, amxc_var_dyncast(bool, value));
-    } else if(AMXC_VAR_ID_CSTRING == type) {
-        const char* value_str = amxc_var_constcast(cstring_t, value);
-        when_null(value_str, exit);
-        amxd_trans_set_value(cstring_t, &transaction, dm_item, value_str);
+    const char* time_module = time_get_time_ctrl(time);
+    const char* module = time_get_config_ctrl(time);
+    const char* prefix = time_get_prefix();
+
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time, amxc_string_get(&server_path, 0));
+    interfaces = time_server_get_allowed_interfaces(server_object);
+
+    amxc_var_set_type(&interfaces_variant, AMXC_VAR_ID_LIST);
+
+    amxc_llist_for_each(iter, interfaces) {
+        amxc_string_t* intf = amxc_llist_it_get_data(iter, amxc_string_t, it);
+        if(NULL != intf) {
+            const char* interface = amxc_string_get(intf, 0);
+            amxc_var_add(cstring_t, &interfaces_variant, interface);
+        }
     }
 
-    rc = amxd_trans_apply(&transaction, time_get_dm());
+    data = time_build_dm_variant(time);
+
+    amxc_var_add_key(amxc_llist_t, data, "interfaces", amxc_var_constcast(amxc_llist_t, &interfaces_variant));
+
+    if(!strcmp(time_module, "mod-time-chrony")) {
+        when_failed(mod_time_config_execute_custom_variant("write-chrony-config-file", module, data), failed);
+        when_failed(mod_time_config_execute_custom_variant("apply-chrony-config", module, data), failed);
+    } else {
+        when_failed(mod_time_config_execute_custom_variant("write-ntpd-config-file", module, data), failed);
+    }
+
+    retval = true;
+
+failed:
+    amxc_llist_delete(&interfaces, amxc_string_list_it_free);
+
 exit:
-    amxd_trans_clean(&transaction);
-    return rc;
+    amxc_string_clean(&server_path);
+    amxc_var_delete(&data);
+    amxc_var_clean(&interfaces_variant);
+    return retval;
 }
 
-static void align_uci_with_odl(void) {
-    bool status = tr_181_get_enable();
-    char* tz = tr_181_get_local_timezone();
+bool ntp_service_running(void) {
+    bool retval = false;
+    amxd_object_t* time = time_dm_get_object("Time");
+    when_null(time, exit);
+    const char* module = time_get_time_ctrl(time);
 
-    time_config_set_enable(status);
-    for(int i = (int) Tr_181_NTPServer1; i < (int) Tr_181_Undefined; ++i) {
-        char* pool_item = tr_181_get_ntp_pool_item((tr_181_config_item_t) i);
-        (void) align_uci_with_tr_181((tr_181_config_item_t) i, pool_item);
-        free(pool_item);
+    when_failed(mod_time_ntp_execute_function("service-running", module, time), exit);
+    retval = true;
+exit:
+    return retval;
+
+}
+
+void ntp_service_restart(void) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    when_null(time, exit);
+    const char* module = time_get_time_ctrl(time);
+    const char* config_module = time_get_config_ctrl(time);
+
+    if(!strcmp(module, "mod-time-chrony")) {
+        mod_time_config_execute_function("apply-chrony-config", config_module, time);
     }
-    set_timezone(tz);
-    free(tz);
+
+    mod_time_ntp_execute_function("service-restart", module, time);
+
+exit:
+    return;
 }

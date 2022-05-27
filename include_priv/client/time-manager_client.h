@@ -67,53 +67,17 @@ extern "C"
 #endif
 
 #include <amxc/amxc.h>
-#include <amxd/amxd_object.h>
 #include <amxd/amxd_dm.h>
-
-
+#include <amxd/amxd_object.h>
+#include "time-manager.h"
 
 #include "utils.h"
 
 void client_init(time_app_t* time_app);
-
+void update_time_config_enable(amxd_object_t* time_object);
 void client_cleanup(void);
 
-void _ntp_toggle(const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 void* const priv);
-
-void _update_local_timezone(const char* const event_name,
-                            const amxc_var_t* const event_data,
-                            void* const priv);
-
-void _ntp_server_changed(const char* const event_name,
-                         const amxc_var_t* const event_data,
-                         void* const priv);
-
-amxd_status_t _update_status(amxd_object_t* object,
-                             amxd_function_t* func,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-amxd_status_t _update_uci(amxd_object_t* object,
-                          amxd_function_t* func,
-                          amxc_var_t* args,
-                          amxc_var_t* ret);
-
-amxd_status_t _LocalTimeZone_check_local_timezone(amxd_object_t* object,
-                                                  amxd_param_t* param,
-                                                  amxd_action_t reason,
-                                                  const amxc_var_t* const args,
-                                                  amxc_var_t* const retval,
-                                                  void* priv);
-
-amxd_status_t _read_current_local_time(amxd_object_t* object,
-                                       amxd_param_t* param,
-                                       amxd_action_t reason,
-                                       const amxc_var_t* const args,
-                                       amxc_var_t* const retval,
-                                       void* priv);
-const char* update_ntp_status(void);
+const char* update_ntp_status(amxd_object_t* time_object);
 
 
 #ifdef __cplusplus

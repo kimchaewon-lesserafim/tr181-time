@@ -80,6 +80,7 @@ extern "C"
 #include <amxo/amxo_save.h>
 #include "utils.h"
 
+
 typedef struct _time_app {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
@@ -93,6 +94,8 @@ int _time_main(int reason,
 amxd_dm_t* PRIVATE time_get_dm(void);
 
 amxo_parser_t* PRIVATE time_get_parser(void);
+
+amxd_object_t* PRIVATE time_dm_get_object(const char* dm_object);
 
 const char* PRIVATE time_get_prefix(void);
 

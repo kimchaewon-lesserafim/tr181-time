@@ -69,14 +69,9 @@
 #include "server/time-manager_server.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
-#include "configuration/tr_181.h"
-#include "ntp_daemon/service.h"
+#include <amxm/amxm.h>
 
 static time_app_t app;
-
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 void* const priv);
 
 void _print_event(UNUSED const char* const sig_name,
                   UNUSED const amxc_var_t* const data,
@@ -100,10 +95,104 @@ amxo_parser_t* PRIVATE time_get_parser(void) {
     return app.parser;
 }
 
-const char* PRIVATE time_get_prefix(void) {
-    amxc_var_t* setting = amxo_parser_get_config(time_get_parser(), "prefix_");
-    return amxc_var_constcast(cstring_t, setting);
+amxd_object_t* PRIVATE time_dm_get_object(const char* dm_object) {
+    return amxd_dm_findf(time_get_dm(), "%s", dm_object);
 }
+
+const char* PRIVATE time_get_prefix(void) {
+    const char* retval = amxc_var_constcast(cstring_t, amxo_parser_get_config(time_get_parser(), "prefix_"));
+    return retval;
+}
+
+static int time_mngr_load_config_controllers(void) {
+    int retval = -1;
+    amxd_object_t* time = time_dm_get_object("Time");
+    const amxc_var_t* modules = amxd_object_get_param_value(time, "SupportedConfigControllers");
+    const char* mod_dir = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "mod-dir"));
+
+    amxc_var_t lmodules;
+    amxm_shared_object_t* so = NULL;
+    amxc_string_t mod_path;
+
+    amxc_var_init(&lmodules);
+    amxc_string_init(&mod_path, 0);
+
+    when_null(time, exit);
+    when_null(mod_dir, exit);
+
+    amxc_var_convert(&lmodules, modules, AMXC_VAR_ID_LIST);
+    amxc_var_for_each(module, &lmodules) {
+        const char* name = GET_CHAR(module, NULL);
+        amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, name);
+        SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
+        retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+        SAH_TRACEZ_INFO(ME, "Loading module '%s' returned %d", name, retval);
+        if(retval != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to load module '%s', loading dummy module", name);
+            amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, "mod-config-dummy");
+            retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+            when_failed_trace(retval, exit, ERROR, "failed to boad any config_module");
+            break;
+        }
+    }
+
+
+exit:
+    amxc_string_clean(&mod_path);
+    amxc_var_clean(&lmodules);
+    return retval;
+}
+
+static int time_mngr_load_time_controllers(void) {
+    int retval = -1;
+    amxd_object_t* time = time_dm_get_object("Time");
+    const amxc_var_t* modules = amxd_object_get_param_value(time, "SupportedTimeControllers");
+    const char* mod_dir = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "mod-dir"));
+
+    amxc_var_t lmodules;
+    amxm_shared_object_t* so = NULL;
+    amxc_string_t mod_path;
+
+    amxc_var_init(&lmodules);
+    amxc_string_init(&mod_path, 0);
+
+    when_null(time, exit);
+    when_null(mod_dir, exit);
+
+    amxc_var_convert(&lmodules, modules, AMXC_VAR_ID_LIST);
+    amxc_var_for_each(module, &lmodules) {
+        const char* name = GET_CHAR(module, NULL);
+        amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, name);
+        SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
+        retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+        SAH_TRACEZ_INFO(ME, "Loading module '%s' returned %d", name, retval);
+        if(retval != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to load module '%s', loading dummy module (ntpd) [time]", name);
+            amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, "mod-time-dummy");
+            retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+            when_failed_trace(retval, exit, ERROR, "failed to load any time_module");
+        }
+    }
+
+
+exit:
+    amxc_string_clean(&mod_path);
+    amxc_var_clean(&lmodules);
+    return retval;
+}
+
+static int load_controllers(void) {
+    int retval = -1;
+
+    retval = time_mngr_load_config_controllers();
+    when_failed(retval, exit);
+
+    retval = time_mngr_load_time_controllers();
+
+exit:
+    return retval;
+}
+
 
 int _time_main(int reason,
                amxd_dm_t* dm,
@@ -113,8 +202,9 @@ int _time_main(int reason,
 
         app.dm = dm;
         app.parser = parser;
-        ntp_init(ntp_daemon_termination_event_handler);
+        load_controllers();
         time_config_init();
+        ntp_init();
         client_init(&app);
         server_init(&app);
         break;
@@ -125,6 +215,7 @@ int _time_main(int reason,
         ntp_cleanup();
         app.dm = NULL;
         app.parser = NULL;
+        amxm_close_all();
 
         break;
     }
@@ -132,10 +223,3 @@ int _time_main(int reason,
 }
 
 
-static void ntp_daemon_termination_event_handler(const char* const sig_name,
-                                                 const amxc_var_t* const data,
-                                                 UNUSED void* const priv) {
-    int pid = amxc_var_dyncast(int64_t, amxc_var_get_key(data, "PID", AMXC_VAR_FLAG_DEFAULT));
-    SAH_TRACEZ_ERROR(ME, "NTP Daemon terminated:[PID=%d, Signal=%s]", pid, sig_name);
-    (void) update_ntp_status();
-}

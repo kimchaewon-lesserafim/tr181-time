@@ -70,7 +70,11 @@
 #include "server/time_server.h"
 #include "server/time_server_interface.h"
 #include "server/netmodel.h"
+#include "time-manager_soc_utils.h"
+#include "configuration/time_configuration.h"
+#include "client/time-manager_client.h"
 #include "utils.h"
+#include "ntp_daemon/service.h"
 
 static time_app_t* app = NULL;
 
@@ -91,9 +95,31 @@ void server_cleanup(void) {
 }
 
 void _server_toggle(UNUSED const char* const event_name,
-                    UNUSED const amxc_var_t* const event_data,
+                    const amxc_var_t* const event_data,
                     UNUSED void* const priv) {
-    time_server_enable_update();
+
+    amxd_object_t* time_object = NULL;
+    amxd_object_t* server_object = NULL;
+    const char* module = NULL;
+
+    server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    when_null(server_object, exit);
+
+    time_object = amxd_object_get_parent(server_object);
+    when_null(time_object, exit);
+
+    module = time_get_time_ctrl(time_object);
+    time_config_server_set_enable(server_object, module);
+    time_server_update_status(server_object, time_object);
+
+    if(time_server_refresh(server_object, time_object) != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
+    } else {
+        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
+    }
+
+exit:
+    return;
 }
 
 void _interface_added(UNUSED const char* const event_name,
@@ -103,7 +129,21 @@ void _interface_added(UNUSED const char* const event_name,
     amxd_object_t* intf_object = NULL;
     amxd_object_t* intf_instance = NULL;
     int instance_index = 0;
+    amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
+    const char* prefix = time_get_prefix();
+    amxc_string_t server_path;
+    when_failed(amxc_string_init(&server_path, 128), exit);
 
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+
+
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    update_time_config_enable(time_object);
+
+    when_null(server_object, exit);
     when_null(event_data, exit);
 
     intf_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
@@ -113,9 +153,10 @@ void _interface_added(UNUSED const char* const event_name,
     intf_instance = amxd_object_get_instance(intf_object, NULL, instance_index);
     when_null(intf_instance, exit);
 
-    (void) create_intf_info(intf_instance);
+    (void) create_intf_info(intf_instance, server_object, time_object);
 
 exit:
+    amxc_string_clean(&server_path);
     return;
 }
 
@@ -123,7 +164,27 @@ void _interface_removed(UNUSED const char* const event_name,
                         UNUSED const amxc_var_t* const event_data,
                         UNUSED void* const priv) {
 
-    time_server_remove_interface();
+    amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
+    const char* prefix = time_get_prefix();
+
+    amxc_string_t server_path;
+    when_failed(amxc_string_init(&server_path, 128), exit);
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+
+
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    update_time_config_enable(time_object);
+
+    when_null(server_object, exit);
+
+
+    time_server_remove_interface(server_object, time_object);
+exit:
+    amxc_string_clean(&server_path);
+    return;
 }
 
 amxd_status_t _del_interface(amxd_object_t* object,
@@ -158,16 +219,55 @@ void _interface_toggle(UNUSED const char* const event_name,
 void _interface_update(UNUSED const char* const event_name,
                        const amxc_var_t* const event_data,
                        UNUSED void* const priv) {
+    amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
+    const char* prefix = time_get_prefix();
+    amxc_string_t server_path;
+    amxc_string_init(&server_path, 0);
+
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    when_null(server_object, exit);
+
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
     amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
 
     if(NULL != interface) {
-        (void) update_intf_info(interface);
+        (void) update_intf_info(interface, server_object, time_object);
     }
+exit:
+    amxc_string_clean(&server_path);
+    return;
 }
 
 void _interface_status_change(UNUSED const char* const event_name,
                               UNUSED const amxc_var_t* const event_data,
                               UNUSED void* const priv) {
-    time_server_update_status();
+    amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
+    const char* prefix = time_get_prefix();
+    amxc_string_t server_path;
+    amxc_string_init(&server_path, 0);
+
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    update_time_config_enable(time_object);
+
+    when_null(server_object, exit);
+    time_server_update_status(server_object, time_object);
+
+    if(write_ntp_config() &&
+       ntp_service_running()) {
+        ntp_service_restart();
+    }
+
+exit:
+    amxc_string_clean(&server_path);
+    return;
 }

@@ -1,7 +1,7 @@
 all: $(TARGET)
 
 run: $(TARGET)
-	set -o pipefail; valgrind --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
+	set -o pipefail; valgrind --leak-check=full --exit-on-first-error=yes --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
 
 $(TARGET): $(OBJECTS) $(CFG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS)
 	$(CC) -o $@ $(OBJECTS) $(CFG_OBJECTS) $(CLIENT_OBJECTS) $(SERVER_OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage

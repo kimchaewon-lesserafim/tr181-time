@@ -2,19 +2,12 @@
     %persistent object Time {
         /**
          *
-         *  Publish UCI system.ntp.{option} parameter value to DM to align mapped TR-181 parameters in accordance to
-         *  change in UCI configuration
-         *
-         * @param param - UCI NTP parameter in format:
-         *                system.ntp.{option} with possible values ["enabled", "server_enable", "server"]
-         *
-         * @param value - Value of specified UCI parameter in same format as `uci show system.ntp.{option} output
+         *Publish UCI config to the datamodel.
          *
          * @version 1.0
          */
-         %protected  void  update_uci(%in %mandatory string param, %in %mandatory string value);
-
-        /**
+         void update_uci();
+         /**
          * Enables/disables the NTP daemon.
          *
          * @version 1.0
@@ -108,8 +101,8 @@
           * @version 1.0
           */
          %persistent string LocalTimeZone {
-              on action validate call check_local_timezone;
               default "GMT0";
+              on action validate call check_local_timezone;
          }
 
          /**
@@ -119,6 +112,40 @@
           */
          %persistent string '${prefix_}ListenOn' {
          }
+         /**
+          * List of the supported config modules.
+          *
+          * @version 1.0
+          */
+         %persistent %protected csv_string SupportedConfigControllers = "mod-config-dummy, mod-config-uci";
+         /**
+          * The config module which is being used.
+          *
+          * @version 1.0
+          */
+         %persistent %protected string ConfigController {
+             default "mod-config-uci";
+         }
+         /**
+          * List of the supported time daemon modules.
+          *
+          * @version 1.0
+          */
+         %persistent %protected csv_string SupportedTimeControllers = "mod-time-chrony, mod-time-dummy";
+         /**
+          * The time daemon module which is being used.
+          *
+          * @version 1.0
+          */
+         %persistent %protected string TimeController {
+             default "mod-time-chrony";
+         }
+         /**
+          * The directory where the modules are located on target
+          *
+          * @version 1.0
+          */
+        %persistent %protected string mod-dir = "/usr/lib/amx/time-manager/modules";
     }
 }
 

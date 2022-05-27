@@ -66,6 +66,7 @@
 
 #include "time-manager.h"
 #include "client/time-manager_client.h"
+#include "client/dm_time-manager_client.h"
 #include "server/time-manager_server.h"
 #include "test_utils.h"
 

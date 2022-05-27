@@ -66,9 +66,12 @@ extern  "C" {
 #endif
 
 #include <stdbool.h>
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_object.h>
 
 bool is_posix_timezone(const char* tz);
-bool set_timezone(const char* tz);
+bool set_timezone(amxd_object_t* time_object);
 
 #ifdef __cplusplus
 }

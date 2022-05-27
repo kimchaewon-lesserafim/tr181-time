@@ -76,20 +76,17 @@
 static time_app_t* app = NULL;
 
 static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
-static void toggle_ntp_daemon_state(bool);
-static void update_time_config_enable(bool enable);
+static void toggle_ntp_daemon_state(amxd_object_t* time_object);
 static amxd_status_t update_dm_status_parameter(const char*);
 
 void client_init(time_app_t* time_app) {
-
     if(NULL != time_app) {
         amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
         app = time_app;
-        amxp_timer_new(&app->timer, check_ntp_sync_status_cb, NULL);
+        amxp_timer_new(&app->timer, check_ntp_sync_status_cb, instance);
         ntp_sync_state_register_timer(app->timer);
         if(NULL != instance) {
-            bool enable = amxd_object_get_value(bool, instance, "Enable", NULL);
-            update_time_config_enable(enable);
+            update_time_config_enable(instance);
         }
     }
 }
@@ -102,125 +99,9 @@ void client_cleanup(void) {
     }
 }
 
-void _ntp_toggle(UNUSED const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 UNUSED void* const priv) {
-    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
-    update_time_config_enable(enable);
-    if(time_server_refresh() != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
-    }
-}
-
-void _update_local_timezone(UNUSED const char* const event_name,
-                            const amxc_var_t* const event_data,
-                            UNUSED void* const priv) {
-    const char* tz = GETP_CHAR(event_data, "parameters.LocalTimeZone.to");
-    (void) set_timezone(tz);
-}
-
-
-void _ntp_server_changed(UNUSED const char* const event_name,
-                         UNUSED const amxc_var_t* const event_data,
-                         UNUSED void* const priv) {
-    amxc_var_t* parameters = amxc_var_get_path(event_data, "parameters", AMXC_VAR_FLAG_DEFAULT);
-    if(NULL != parameters) {
-        const amxc_htable_t* param_table = amxc_var_constcast(amxc_htable_t, parameters);
-        when_null(param_table, exit);
-        amxc_htable_for_each(it, param_table) {
-            const char* key = amxc_htable_it_get_key(it);
-            amxc_var_t* changed_to = NULL;
-            amxc_var_t* server = amxc_htable_it_get_data(it, amxc_var_t, hit);
-            when_null(server, exit);
-
-            changed_to = amxc_var_get_path(server, "to", AMXC_VAR_FLAG_DEFAULT);
-            when_null(changed_to, exit);
-
-            (void) time_config_tr_181_ntp_server_x_update(key, amxc_var_constcast(cstring_t, changed_to));
-        }
-    }
-
-exit:
-    return;
-}
-
-amxd_status_t _update_status(UNUSED amxd_object_t* object,
-                             UNUSED amxd_function_t* func,
-                             UNUSED amxc_var_t* args,
-                             amxc_var_t* ret) {
-    amxd_status_t rc = amxd_status_ok;
-
-    const char* status = update_ntp_status();
-    if(NULL != status) {
-        amxc_var_set(cstring_t, ret, status);
-    } else {
-        rc = amxd_status_unknown_error;
-    }
-    return rc;
-}
-
-amxd_status_t _update_uci(UNUSED amxd_object_t* object,
-                          UNUSED amxd_function_t* func,
-                          amxc_var_t* args,
-                          UNUSED amxc_var_t* ret) {
-    amxc_var_t* param = GET_ARG(args, "param");
-    amxc_var_t* value = GET_ARG(args, "value");
-    char* param_txt = amxc_var_dyncast(cstring_t, param);
-    char* value_txt = amxc_var_dyncast(cstring_t, value);
-    amxd_status_t status = (time_config_uci_update(param_txt, value_txt)) ? amxd_status_ok : amxd_status_unknown_error;
-    free(param_txt);
-    free(value_txt);
-    return status;
-}
-
-amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,
-                                                  amxd_param_t* param,
-                                                  UNUSED amxd_action_t reason,
-                                                  const amxc_var_t* const args,
-                                                  UNUSED amxc_var_t* const retval,
-                                                  UNUSED void* priv) {
-    amxd_status_t status = amxd_status_invalid_value;
-
-    const char* current_value = amxc_var_constcast(cstring_t, &param->value);
-    char* new_value = amxc_var_dyncast(cstring_t, args);
-
-    when_null(current_value, exit);
-    when_null(new_value, exit);
-
-    if((0 == strcmp(current_value, new_value)) || is_posix_timezone(new_value)) {
-        status = amxd_status_ok;
-    }
-
-exit:
-    free(new_value);
-    return status;
-}
-
-amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
-                                       amxd_param_t* param,
-                                       UNUSED amxd_action_t reason,
-                                       UNUSED const amxc_var_t* const args,
-                                       UNUSED amxc_var_t* const retval,
-                                       UNUSED void* priv) {
-    amxc_ts_t now;
-    amxc_ts_now(&now);
-    amxc_ts_to_local(&now);
-
-    amxc_var_set(amxc_ts_t, &param->value, &now);
-    return amxd_action_param_read(object,
-                                  param,
-                                  reason,
-                                  args,
-                                  retval,
-                                  priv);
-}
-
-
-const char* update_ntp_status(void) {
+const char* update_ntp_status(amxd_object_t* time_object) {
     ntp_sync_state_t state = Disabled;
-    bool changed = ntp_sync_state(&state);
+    bool changed = ntp_sync_state(&state, time_object);
     const char* status = sync_state_to_string(state);
     if(changed) {
         if(amxd_status_ok != update_dm_status_parameter(status)) {
@@ -230,14 +111,16 @@ const char* update_ntp_status(void) {
     return status;
 }
 
-static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
-    (void) update_ntp_status();
+static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, void* data) {
+    amxd_object_t* time_object = (amxd_object_t*) data;
+    (void) update_ntp_status(time_object);
 }
 
-static void toggle_ntp_daemon_state(bool value) {
+static void toggle_ntp_daemon_state(amxd_object_t* time_object) {
     uint32_t interval = ntp_sync_state_polling_interval();
+    bool value = amxd_object_get_value(bool, time_object, "Enable", NULL);
 
-    if(true == ntp_set_enable(value)) {
+    if(true == ntp_set_enable(time_object)) {
         if(true == value) {
             amxp_timer_set_interval(app->timer, interval);
             if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
@@ -246,16 +129,16 @@ static void toggle_ntp_daemon_state(bool value) {
         } else {
             (void) amxp_timer_stop(app->timer);
         }
-        (void) update_ntp_status();
+        (void) update_ntp_status(time_object);
     }
 }
 
 static amxd_status_t update_dm_status_parameter(const char* value) {
-    amxd_trans_t transaction;
     amxd_status_t rc = amxd_status_unknown_error;
+    amxd_trans_t transaction;
     amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
-
     when_null(time, exit);
+    when_str_empty(value, exit);
 
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
@@ -269,8 +152,8 @@ exit:
     return rc;
 }
 
-static void update_time_config_enable(bool enable) {
-    time_config_set_enable(enable);
-    toggle_ntp_daemon_state(enable);
+void update_time_config_enable(amxd_object_t* time_instance) {
+    time_config_set_enable(time_instance);
+    toggle_ntp_daemon_state(time_instance);
 }
 

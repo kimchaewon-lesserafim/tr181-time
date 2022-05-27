@@ -64,6 +64,8 @@
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "ntp_daemon/service.h"
+#include "configuration/time_configuration.h"
+#include "time-manager_soc_utils.h"
 
 #include <amxc/amxc.h>
 #include <amxd/amxd_dm.h>
@@ -71,55 +73,60 @@
 #include <malloc.h>
 
 typedef struct {
-    amxd_object_t* object;
     uint32_t polling_interval;
     amxp_timer_t* polling_timer;
-    amxp_slot_fn_t daemon_termination_event;
 } ntp_object_state_t;
 
 static ntp_object_state_t instance = {
-    .object = NULL,
     .polling_interval = SYNC_NOT_REACHED_POLL_INTERVAL,
     .polling_timer = NULL,
-    .daemon_termination_event = NULL
 };
 
 static void update_timer_interval(void);
 
+void ntp_init(void) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    when_null(time, exit);
+    const char* module = time_get_time_ctrl(time);
+    const char* config_module = time_get_config_ctrl(time);
 
-void ntp_init(amxp_slot_fn_t callback) {
-    instance.object = amxd_dm_findf(time_get_dm(), "Time.");
-    instance.daemon_termination_event = callback;
+    if(!strcmp(module, "mod-time-chrony")) {
+        mod_time_config_execute_function("apply-chrony-config", config_module, time);
+    }
+    mod_time_ntp_execute_function("init-daemon", module, time);
+exit:
+    return;
 }
 
 void ntp_cleanup(void) {
-    instance.daemon_termination_event = NULL;
-    ntp_daemon_service_terminate();
+    ntp_service_terminate();
 }
 
-bool ntp_set_enable(const bool state) {
+bool ntp_set_enable(amxd_object_t* time_object) {
     bool rc = false;
-
-    if((true == state) && (false == ntp_daemon_service_running())) {
+    bool state = amxd_object_get_value(bool, time_object, "Enable", NULL);
+    if((true == state) && (false == ntp_service_running())) {
         rc = true;
-        (void) ntp_daemon_service_start(instance.daemon_termination_event);
+        (void) ntp_service_start();
     } else if(false == state) {
         rc = true;
-        ntp_daemon_service_terminate();
+        ntp_service_terminate();
     }
     return rc;
 }
 
-bool ntp_sync_state(ntp_sync_state_t* state) {
-    uint32_t polling_interval = 0u;
+bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object) {
     bool changed = false;
-    bool is_enabled = amxd_object_get_value(bool, instance.object, "Enable", NULL);
-    char* current_status_str = amxd_object_get_value(cstring_t, instance.object, "Status", NULL);
+    when_null(time_object, exit);
+    const char* module = time_get_time_ctrl(time_object);
+    uint32_t polling_interval = 0u;
+    bool is_enabled = amxd_object_get_value(bool, time_object, "Enable", NULL);
+    char* current_status_str = amxd_object_get_value(cstring_t, time_object, "Status", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
 
     if(true == is_enabled) {
-        if(ntp_daemon_service_running()) {
-            *state = get_sync_state();
+        if(ntp_service_running()) {
+            *state = mod_time_ntp_execute_function("service-state", module, time_object);
         } else {
             *state = Error;
         }
@@ -134,6 +141,7 @@ bool ntp_sync_state(ntp_sync_state_t* state) {
         changed = true;
     }
     free(current_status_str);
+exit:
     return changed;
 }
 
@@ -145,12 +153,40 @@ void ntp_sync_state_register_timer(amxp_timer_t* timer) {
     instance.polling_timer = timer;
 }
 
-bool ntp_get_enable(void) {
-    return amxd_object_get_value(bool, instance.object, "Enable", NULL);
+bool ntp_get_enable(amxd_object_t* time_object) {
+    return amxd_object_get_value(bool, time_object, "Enable", NULL);
 }
 
 static void update_timer_interval(void) {
     if(NULL != instance.polling_timer) {
         amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);
     }
+}
+
+bool ntp_service_start(void) {
+    bool retval = false;
+    amxd_object_t* time = time_dm_get_object("Time");
+    when_null(time, exit);
+    const char* module = time_get_time_ctrl(time);
+    const char* config_module = time_get_config_ctrl(time);
+
+    if(!strcmp(module, "mod-time-chrony")) {
+        mod_time_config_execute_function("apply-chrony-config", config_module, time);
+    }
+    when_failed(mod_time_ntp_execute_function("service-start", module, time), exit);
+    retval = true;
+
+exit:
+    return retval;
+}
+
+void ntp_service_terminate(void) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    when_null(time, exit);
+    const char* module = time_get_time_ctrl(time);
+
+    mod_time_ntp_execute_function("service-terminate", module, time);
+
+exit:
+    return;
 }

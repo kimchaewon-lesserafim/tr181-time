@@ -101,7 +101,7 @@ amxd_status_t __wrap_create_intf_info(amxd_object_t* obj) {
     obj->priv = info;
     info->obj = obj;
 
-    time_server_remove_interface();
+    //time_server_remove_interface();
     status = amxd_status_ok;
     SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
 exit:

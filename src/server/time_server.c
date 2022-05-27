@@ -92,7 +92,6 @@ const char* time_server_status_string[] = {
     "Error"
 };
 
-static bool time_server_is_enable(void);
 static amxd_status_t update_dm_time_server_status_parameter(time_server_status_t status);
 
 const char* time_server_status_to_string(time_server_status_t status) {
@@ -128,46 +127,39 @@ void time_server_cleanup(void) {
     instance.server = NULL;
 }
 
+void time_server_remove_interface(amxd_object_t* server_object, amxd_object_t* time_object) {
 
-void time_server_enable_update(void) {
-    time_server_update_status();
-}
-
-
-void time_server_remove_interface(void) {
-
-    if(time_server_is_enable()) {
-        time_server_update_status();
+    if(time_server_is_enable(server_object)) {
+        time_server_update_status(server_object, time_object);
     }
 }
 
-amxc_llist_t* time_server_get_allowed_interfaces(void) {
+amxc_llist_t* time_server_get_allowed_interfaces(amxd_object_t* server_object) {
     amxc_llist_t* intf_list = NULL;
-    if(time_server_is_enable()) {
-        amxc_llist_new(&intf_list);
-
-        amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+    amxc_llist_new(&intf_list);
+    if(time_server_is_enable(server_object)) {
+        amxd_object_t* interfaces = amxd_object_get_child(server_object, "Intf");
         if(NULL != interfaces) {
             amxc_llist_for_each(iter, &interfaces->instances) {
                 amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
                 if(time_server_intf_enabled(interface)) {
                     char* intf = time_server_intf_value(interface);
+                    SAH_TRACEZ_ERROR("TEST1234", "in de get allowed interfaces %s", intf);
                     if(NULL != intf) {
                         amxc_llist_add_string(intf_list, intf);
-                        free(intf);
                     }
+                    free(intf);
                 }
             }
         }
-
     }
     return intf_list;
 }
 
-amxd_status_t time_server_refresh(void) {
+amxd_status_t time_server_refresh(amxd_object_t* server_object, amxd_object_t* time_object) {
     amxd_status_t ret = amxd_status_unknown_error;
 
-    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
+    amxd_object_t* interfaces = amxd_object_get_child(server_object, "Intf");
     if(NULL != interfaces) {
         amxc_llist_for_each(iter, &interfaces->instances) {
             amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
@@ -175,20 +167,20 @@ amxd_status_t time_server_refresh(void) {
             when_failed_trace(ret, exit, ERROR, "Failed to update an interface");
         }
     }
-    time_server_update_status();
+    time_server_update_status(server_object, time_object);
     ret = amxd_status_ok;
 exit:
     return ret;
 }
 
-void time_server_update_status(void) {
+void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time_object) {
     time_server_status_t status = TimeServer_Error;
-    amxd_object_t* interfaces = amxd_object_get_child(instance.server, "Intf");
-    char* current_status_str = amxd_object_get_value(cstring_t, instance.server, "Status", NULL);
+    amxd_object_t* interfaces = amxd_object_get_child(server_object, "Intf");
+    char* current_status_str = amxd_object_get_value(cstring_t, server_object, "Status", NULL);
     const time_server_status_t current_status = time_server_status_from_string(current_status_str);
 
     when_null(current_status_str, exit);
-    if((false == ntp_get_enable()) || (false == time_server_is_enable())) {
+    if((false == ntp_get_enable(time_object)) || (false == time_server_is_enable(server_object))) {
         status = TimeServer_Disabled;
     } else {
         if((NULL != interfaces) && (0u != amxd_object_get_instance_count(interfaces))) {
@@ -234,6 +226,3 @@ exit:
     return rc;
 }
 
-static bool time_server_is_enable(void) {
-    return amxd_object_get_value(bool, instance.server, "Enable", NULL);
-}

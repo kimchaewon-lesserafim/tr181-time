@@ -91,16 +91,15 @@ bool time_server_init(void);
 
 void time_server_cleanup(void);
 
-void time_server_enable_update(void);
+void time_server_remove_interface(amxd_object_t* server_object, amxd_object_t* time_object);
+void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time_object);
+amxd_status_t PRIVATE time_server_refresh(amxd_object_t* server_object, amxd_object_t* time_object);
 
-void time_server_remove_interface(void);
+amxc_llist_t* time_server_get_allowed_interfaces(amxd_object_t* server_object);
 
-void time_server_update_status(void);
-
-amxd_status_t PRIVATE time_server_refresh(void);
-
-amxc_llist_t* time_server_get_allowed_interfaces(void);
-
+static inline bool time_server_is_enable(amxd_object_t* server_object) {
+    return server_object == NULL ? false : amxd_object_get_value(bool, server_object, "Enable", NULL);
+}
 
 #ifdef __cplusplus
 }

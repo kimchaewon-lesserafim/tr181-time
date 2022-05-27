@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.0 - 2022-05-27(08:21:53 +0000)
+
+### New
+
+- tr181-time: rewrite time plugin
+
 ## Release v2.0.1 - 2022-03-24(10:57:13 +0000)
 
 ### Changes

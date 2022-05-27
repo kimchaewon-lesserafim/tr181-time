@@ -1,3 +1,9 @@
+time-manager (2.1.0) unstable; urgency=medium
+
+  * tr181-time: rewrite time plugin
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 27 May 2022 08:21:53 +0000
+
 time-manager (2.0.1) unstable; urgency=medium
 
   * [GetDebugInformation] Add data model debuginfo in component services

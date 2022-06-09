@@ -1,3 +1,9 @@
+time-manager (2.1.1) unstable; urgency=medium
+
+  * - [tr181-time] remove debug trace
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 09 Jun 2022 07:34:30 +0000
+
 time-manager (2.1.0) unstable; urgency=medium
 
   * tr181-time: rewrite time plugin

@@ -144,7 +144,6 @@ amxc_llist_t* time_server_get_allowed_interfaces(amxd_object_t* server_object) {
                 amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
                 if(time_server_intf_enabled(interface)) {
                     char* intf = time_server_intf_value(interface);
-                    SAH_TRACEZ_ERROR("TEST1234", "in de get allowed interfaces %s", intf);
                     if(NULL != intf) {
                         amxc_llist_add_string(intf_list, intf);
                     }

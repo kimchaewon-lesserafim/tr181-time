@@ -1,3 +1,9 @@
+time-manager (2.1.2) unstable; urgency=medium
+
+  * [tr181-time] localtime not changing when timezone changes
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Jul 2022 08:02:49 +0000
+
 time-manager (2.1.1) unstable; urgency=medium
 
   * - [tr181-time] remove debug trace

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.2 - 2022-07-28(08:02:49 +0000)
+
+### Other
+
+- [tr181-time] localtime not changing when timezone changes
+
 ## Release v2.1.1 - 2022-06-09(07:34:30 +0000)
 
 ### Fixes

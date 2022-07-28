@@ -71,6 +71,7 @@
 #include "timezone.h"
 #include "configuration/time_configuration.h"
 #include <amxd/amxd_action.h>
+#include <time.h>
 
 void _ntp_toggle(const char* const event_name UNUSED,
                  const amxc_var_t* const event_data,
@@ -175,6 +176,14 @@ amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
 
     amxc_ts_t now;
     amxc_ts_now(&now);
+
+    amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+    const char* timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time_object, "LocalTimeZone"));
+    setenv("TZ", timezone, 1);
+    tzset();
+
+exit:
     amxc_ts_to_local(&now);
 
     amxc_var_set(amxc_ts_t, &param->value, &now);

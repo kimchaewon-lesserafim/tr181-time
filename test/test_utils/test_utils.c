@@ -126,8 +126,6 @@ int test_time_plugin_setup(UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_removed", AMXO_FUNC(_interface_removed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_toggle", AMXO_FUNC(_interface_toggle)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_update", AMXO_FUNC(_interface_update)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_status_change", AMXO_FUNC(_interface_status_change)), 0);
-
 
     assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
     amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);

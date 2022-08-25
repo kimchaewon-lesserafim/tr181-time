@@ -544,5 +544,5 @@ int uci_write_chrony_config(amxc_var_t* args, UNUSED amxc_var_t* ret) {
 
 
 int uci_apply_chorny_config(void) {
-    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload");
+    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload") ? 0 : -1;
 }

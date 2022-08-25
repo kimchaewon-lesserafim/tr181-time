@@ -82,7 +82,9 @@ extern "C"
 
 typedef struct intf_info {
     netmodel_query_t* query;
+    netmodel_query_t* addr_query;
     bool state;
+    char* intf_interface;
     amxd_object_t* obj;
     amxd_object_t* server_object;
     amxd_object_t* time_object;

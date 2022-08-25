@@ -61,11 +61,6 @@
 #ifndef __TR181_TIME_TEST_SERVER_H__
 #define __TR181_TIME_TEST_SERVER_H__
 
-void test_server_enable_without_any_interface(void** state);
-void test_server_enable_with_default_interface(void** state);
-void test_server_enable_with_eth0_interface(void** state);
-void test_server_enable_with_invalid_interface(void** state);
-void test_server_enable_with_eth0_interface_client_disabled(void** state);
-void test_server_enable_add_default_interface(void** state);
+void test_server_enable(void** state);
 
 #endif //__TR181_TIME_TEST_SERVER_H__

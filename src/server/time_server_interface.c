@@ -73,8 +73,11 @@
 
 #include "time-manager.h"
 #include "client/ntp_object.h"
+#include "configuration/time_configuration.h"
+#include "ntp_daemon/service.h"
 #include "server/time_server.h"
 #include "server/time_server_interface.h"
+#include "server/firewall.h"
 #include "server/netmodel.h"
 #include "utils.h"
 #include "netmodel/common_api.h"
@@ -111,9 +114,11 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     intf_info_t* info = NULL;
     bool is_enabled = false;
 
+
     amxd_object_t* temp = NULL;
     amxd_object_t* server_object = NULL;
     amxd_object_t* time_object = NULL;
+    amxd_object_t* interfaces = NULL;
 
     temp = amxd_object_get_parent(intf);
     server_object = amxd_object_get_parent(temp);
@@ -123,6 +128,8 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     when_null(temp, exit);
     when_null(server_object, exit);
     when_null(time_object, exit);
+
+    interfaces = amxd_object_get_child(server_object, "Intf");
 
     is_enabled = amxd_object_get_value(bool, intf, "Enable", NULL);
 
@@ -138,9 +145,17 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
     }
 
     if(current_status != status) {
+        firewall_close_ntp_port();
+        amxd_object_for_all(interfaces, "[Enable == true].", firewall_open_ntp_port, NULL);
         ret = update_dm_time_server_intf_status_parameter(intf, status);
         when_failed_trace(ret, exit, ERROR, "Failed to apply a transaction to time_server_intf");
     }
+
+    if(write_ntp_config() &&
+       ntp_service_running()) {
+        ntp_service_restart();
+    }
+
     ret = amxd_status_ok;
 
 exit:
@@ -177,16 +192,14 @@ exit:
 
 char* time_server_intf_value(amxd_object_t* intf) {
     char* interface = NULL;
-    const char* interface_name = NULL;
-    amxc_var_t* intf_variant = NULL;
+    intf_info_t* info = NULL;
     when_null(intf, exit);
+    info = (intf_info_t*) intf->priv;
+    when_null(info, exit);
+    when_str_empty(info->intf_interface, exit);
 
-    intf_variant = netmodel_getFirstParameter(amxd_object_get_value(cstring_t, intf, "Interface", NULL), "NetDevName", "netdev-up", netmodel_traverse_down);
-    when_null(intf_variant, exit);
-    interface_name = amxc_var_constcast(cstring_t, intf_variant);
-    interface = strdup(interface_name);
+    interface = strdup(info->intf_interface);
 exit:
-    amxc_var_delete(&intf_variant);
     return interface;
 }
 

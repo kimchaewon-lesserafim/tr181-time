@@ -30,24 +30,12 @@ device_to_interface_convert(){
 }
 
 handle_allow() {
-	local cfg=$1 iface device wan_iface wan6_iface subnet subnets subnets6
+    local cfg=$1 iface
 
-	network_find_wan wan_iface true
-	network_find_wan6 wan6_iface true
-	config_get device "$cfg" interface
-	device_to_interface_convert iface device
+    config_get iface "$cfg" interface
 
-	if [ "$wan_iface" = "$iface" ]; then
-		echo allow 0/0
-	elif [ "$wan6_iface" = "$iface" ]; then
-		echo allow ::/0
-	else
-		network_get_subnets subnets $iface || \
-			network_get_subnets subnets6 $iface || continue
-		for subnet in $subnets $subnets6; do
-			echo allow $subnet
-		done
-	fi
+    [ -z "$iface" ] && return
+    echo allow $iface
 }
 
 handle_makestep() {

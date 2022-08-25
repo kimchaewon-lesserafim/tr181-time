@@ -134,7 +134,6 @@ exit:
 static void interface_changed_state_cb(UNUSED const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
-
     SAH_TRACE_IN();
     amxd_status_t status = amxd_status_unknown_error;
     intf_info_t* info = (intf_info_t*) priv;
@@ -149,15 +148,75 @@ static void interface_changed_state_cb(UNUSED const char* const sig_name,
 
     status = time_server_intf_refresh(info->obj);
     when_failed(status, exit);
-    time_server_update_status(info->server_object, info->time_object);
 
+    time_server_update_status(info->server_object, info->time_object);
     SAH_TRACEZ_INFO(ME, "Successfully changed intf object %s state to %d", info->obj->name, info->state);
 exit:
     when_failed_trace(status, exit, ERROR, "Failed to update the state for object");
 }
 
-amxd_status_t update_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object) {
+static char* to_intf(const char* address, uint32_t prefix) {
+    amxc_string_t buf;
+    char* network = NULL;
 
+    amxc_string_init(&buf, 0);
+    when_str_empty(address, exit);
+
+    amxc_string_setf(&buf, "%s/%d", address, prefix);
+    network = amxc_string_take_buffer(&buf);
+
+exit:
+    amxc_string_clean(&buf);
+    return network;
+}
+static void interface_ip_cb(UNUSED const char* sig_name,
+                            const amxc_var_t* data,
+                            UNUSED void* priv) {
+    intf_info_t* info = (intf_info_t*) priv;
+    amxc_var_t* var = NULL;
+    const char* intf_addr = NULL;
+    char* interface = NULL;
+    uint32_t intf_prefix;
+    amxd_status_t status = amxd_status_unknown_error;
+    var = GETI_ARG(data, 0);
+
+    intf_addr = GETP_CHAR(var, "Address");
+    intf_prefix = GETP_UINT32(var, "PrefixLen");
+
+    free(info->intf_interface);
+    info->intf_interface = NULL;
+
+    interface = to_intf(intf_addr, intf_prefix);
+
+    info->intf_interface = interface;
+    interface = NULL;
+
+    status = time_server_intf_refresh(info->obj);
+    when_failed_trace(status, exit, ERROR, "Failed to update the interface object");
+exit:
+    free(interface);
+    return;
+}
+
+static void open_nm_queries(cstring_t ip_path, intf_info_t* info) {
+    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this,
+                                          interface_changed_state_cb, (void*) info);
+    info->addr_query = netmodel_openQuery_getAddrs(ip_path, "time-manager", "ipv4", netmodel_traverse_down,
+                                                   interface_ip_cb, (void*) info);
+}
+
+static void close_nm_queries(intf_info_t* info) {
+    if(info->query != NULL) {
+        netmodel_closeQuery(info->query);
+        info->query = NULL;
+    }
+    if(info->addr_query != NULL) {
+        netmodel_closeQuery(info->addr_query);
+        info->addr_query = NULL;
+    }
+}
+
+amxd_status_t update_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object) {
     intf_info_t* info = NULL;
     amxd_status_t status = amxd_status_object_not_found;
     cstring_t ip_path = NULL;
@@ -170,12 +229,12 @@ amxd_status_t update_intf_info(amxd_object_t* obj, amxd_object_t* server_object,
         status = create_intf_info(obj, server_object, time_object);
     } else {
         info = (intf_info_t*) obj->priv;
-        netmodel_closeQuery(info->query);
+        close_nm_queries(info);
 
         ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-        info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
+        open_nm_queries(ip_path, info);
         free(ip_path);
-        if(info->query != NULL) {
+        if((info->query != NULL) && (info->addr_query != NULL)) {
             status = amxd_status_ok;
             SAH_TRACEZ_INFO(ME, "Successfully updated a query from netmodel for intf %s", obj->name);
         } else {
@@ -184,7 +243,7 @@ amxd_status_t update_intf_info(amxd_object_t* obj, amxd_object_t* server_object,
             status = amxd_status_unknown_error;
 
             when_failed(time_server_intf_refresh(obj), exit);
-            time_server_update_status(server_object, time_object);
+            time_server_intf_refresh(obj);
         }
     }
 exit:
@@ -206,9 +265,9 @@ amxd_status_t create_intf_info(amxd_object_t* obj, amxd_object_t* server_object,
     info->time_object = time_object;
 
     ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this, interface_changed_state_cb, (void*) info);
+    open_nm_queries(ip_path, info);
     free(ip_path);
-    if(info->query != NULL) {
+    if((info->query != NULL) && (info->addr_query != NULL)) {
         status = amxd_status_ok;
         SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
     } else {
@@ -217,7 +276,7 @@ amxd_status_t create_intf_info(amxd_object_t* obj, amxd_object_t* server_object,
         status = amxd_status_unknown_error;
 
         when_failed(time_server_intf_refresh(obj), exit);
-        time_server_update_status(server_object, time_object);
+        time_server_intf_refresh(obj);
     }
 exit:
 
@@ -225,13 +284,12 @@ exit:
 }
 
 void clear_intf_info(intf_info_t* info) {
-
     when_null(info, exit);
 
-    if(info->query != NULL) {
-        netmodel_closeQuery(info->query);
-        info->query = NULL;
-    }
+    close_nm_queries(info);
+    free(info->intf_interface);
+    info->intf_interface = NULL;
+
     if(info->obj != NULL) {
         info->obj->priv = NULL;
         info->obj = NULL;

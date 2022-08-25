@@ -128,7 +128,6 @@ void time_server_cleanup(void) {
 }
 
 void time_server_remove_interface(amxd_object_t* server_object, amxd_object_t* time_object) {
-
     if(time_server_is_enable(server_object)) {
         time_server_update_status(server_object, time_object);
     }
@@ -159,7 +158,7 @@ amxd_status_t time_server_refresh(amxd_object_t* server_object, amxd_object_t* t
     amxd_status_t ret = amxd_status_unknown_error;
 
     amxd_object_t* interfaces = amxd_object_get_child(server_object, "Intf");
-    if(NULL != interfaces) {
+    if((NULL != interfaces) && (0u != amxd_object_get_instance_count(interfaces))) {
         amxc_llist_for_each(iter, &interfaces->instances) {
             amxd_object_t* interface = amxc_llist_it_get_data(iter, amxd_object_t, it);
             ret = time_server_intf_refresh(interface);
@@ -195,7 +194,7 @@ void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time
         time_config_server_config_update();
         (void) update_dm_time_server_status_parameter(status);
         if(status == TimeServer_Enabled) {
-            amxd_object_for_all(interfaces, "[Status==\"Enabled\"].", firewall_open_ntp_port, NULL);
+            amxd_object_for_all(interfaces, "[Enable == true].", firewall_open_ntp_port, NULL);
         } else {
             firewall_close_ntp_port();
         }

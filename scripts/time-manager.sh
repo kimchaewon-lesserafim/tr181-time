@@ -3,7 +3,7 @@ ulimit -c unlimited
 
 case $1 in
     start|boot)
-	amxrt -D /etc/amx/time-manager/time-manager.odl
+        time-manager -D
         ;;
     stop)
         if [ -f /var/run/time-manager.pid ]; then

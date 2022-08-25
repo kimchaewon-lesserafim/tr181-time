@@ -68,13 +68,7 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_server_enable_without_any_interface),
-        cmocka_unit_test(test_server_enable_with_default_interface),
-        cmocka_unit_test(test_server_enable_with_eth0_interface),
-        cmocka_unit_test(test_server_enable_with_invalid_interface),
-        cmocka_unit_test(test_server_enable_with_eth0_interface_client_disabled),
-        //comment out until mock for netmodel_fetFirstParameter is made
-        //cmocka_unit_test(test_server_enable_add_default_interface),
+        cmocka_unit_test(test_server_enable)
     };
     return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
 }

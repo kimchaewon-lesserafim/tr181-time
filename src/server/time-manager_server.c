@@ -97,7 +97,6 @@ void server_cleanup(void) {
 void _server_toggle(UNUSED const char* const event_name,
                     const amxc_var_t* const event_data,
                     UNUSED void* const priv) {
-
     amxd_object_t* time_object = NULL;
     amxd_object_t* server_object = NULL;
     const char* module = NULL;
@@ -125,7 +124,6 @@ exit:
 void _interface_added(UNUSED const char* const event_name,
                       const amxc_var_t* const event_data,
                       UNUSED void* const priv) {
-
     amxd_object_t* intf_object = NULL;
     amxd_object_t* intf_instance = NULL;
     int instance_index = 0;
@@ -163,7 +161,6 @@ exit:
 void _interface_removed(UNUSED const char* const event_name,
                         UNUSED const amxc_var_t* const event_data,
                         UNUSED void* const priv) {
-
     amxd_object_t* server_object = NULL;
     amxd_object_t* time_object = NULL;
     const char* prefix = time_get_prefix();
@@ -238,35 +235,6 @@ void _interface_update(UNUSED const char* const event_name,
     if(NULL != interface) {
         (void) update_intf_info(interface, server_object, time_object);
     }
-exit:
-    amxc_string_clean(&server_path);
-    return;
-}
-
-void _interface_status_change(UNUSED const char* const event_name,
-                              UNUSED const amxc_var_t* const event_data,
-                              UNUSED void* const priv) {
-    amxd_object_t* server_object = NULL;
-    amxd_object_t* time_object = NULL;
-    const char* prefix = time_get_prefix();
-    amxc_string_t server_path;
-    amxc_string_init(&server_path, 0);
-
-    time_object = amxd_dm_findf(time_get_dm(), "Time.");
-    when_null(time_object, exit);
-
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    update_time_config_enable(time_object);
-
-    when_null(server_object, exit);
-    time_server_update_status(server_object, time_object);
-
-    if(write_ntp_config() &&
-       ntp_service_running()) {
-        ntp_service_restart();
-    }
-
 exit:
     amxc_string_clean(&server_path);
     return;

@@ -85,7 +85,6 @@ static int set_enable(UNUSED const char* function_name,
 static int set_server_enable(UNUSED const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
-
     int retval = 0;
     bool enable = GETP_BOOL(args, "parameters.Enable");
 
@@ -167,7 +166,6 @@ failed:
 static int write_chrony_config(UNUSED const char* function_name,
                                amxc_var_t* args,
                                amxc_var_t* ret) {
-
     int retval = -1;
     retval = uci_write_chrony_config(args, ret);
     return retval;

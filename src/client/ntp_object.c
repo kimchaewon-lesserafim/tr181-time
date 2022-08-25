@@ -66,6 +66,7 @@
 #include "ntp_daemon/service.h"
 #include "configuration/time_configuration.h"
 #include "time-manager_soc_utils.h"
+#include "server/time_server.h"
 
 #include <amxc/amxc.h>
 #include <amxd/amxd_dm.h>
@@ -103,6 +104,10 @@ void ntp_cleanup(void) {
 }
 
 bool ntp_set_enable(amxd_object_t* time_object) {
+    amxd_object_t* server_object;
+    amxc_string_t server_path;
+    amxc_string_init(&server_path, 0);
+    const char* prefix = time_get_prefix();
     bool rc = false;
     bool state = amxd_object_get_value(bool, time_object, "Enable", NULL);
     if((true == state) && (false == ntp_service_running())) {
@@ -112,6 +117,11 @@ bool ntp_set_enable(amxd_object_t* time_object) {
         rc = true;
         ntp_service_terminate();
     }
+    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
+    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    time_server_update_status(server_object, time_object);
+exit:
+    amxc_string_clean(&server_path);
     return rc;
 }
 

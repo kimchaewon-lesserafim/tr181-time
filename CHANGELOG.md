@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.3 - 2022-08-25(08:28:10 +0000)
+
+### Changes
+
+- [tr181-time] NTP server on wnc not reachable
+
 ## Release v2.1.2 - 2022-07-28(08:02:49 +0000)
 
 ### Other

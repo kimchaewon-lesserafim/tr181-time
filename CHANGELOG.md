@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.4 - 2022-09-15(08:07:18 +0000)
+
+### Changes
+
+- [tr181-time] create more unit tests for time-manager
+
 ## Release v2.1.3 - 2022-08-25(08:28:10 +0000)
 
 ### Changes

@@ -84,14 +84,13 @@ static inline const char* time_get_time_ctrl(amxd_object_t* time) {
 }
 
 amxc_var_t* time_build_dm_variant(amxd_object_t* time);
-amxc_var_t* time_dm_variant_append(amxd_object_t* object, amxc_var_t* var, const char* name);
 
 int mod_time_config_execute_function(const char* module, const char* function_name, amxd_object_t* time);
 int mod_time_ntp_execute_function(const char* module, const char* function_name, amxd_object_t* time);
 int mod_time_execute_function(const char* module, const char* function_name, amxd_object_t* time, const char* dummy_module);
 int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret, const char* dummy_module);
 int mod_time_config_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data);
-amxc_var_t* time_append_custom_variant(amxc_var_t* data, amxc_var_t* var, const char* name);
+
 #ifdef __cplusplus
 }
 #endif

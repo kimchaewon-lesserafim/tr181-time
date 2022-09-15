@@ -81,6 +81,11 @@
 
 #include "test_server.h"
 
+static void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
+}
+
 void test_server_enable(UNUSED void** state) {
     amxd_object_t* server = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer", test_get_prefix());
     char* status = NULL;
@@ -99,7 +104,113 @@ void test_server_enable(UNUSED void** state) {
     status = amxd_object_get_value(cstring_t, server, "Status", NULL);
 
     assert_non_null(status);
-    assert_string_equal("Error", status);
+    assert_string_equal("Enabled", status);
+    free(status);
+
+    test_time_set_enable_server(false);
+
+    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+
+    assert_non_null(status);
+    assert_string_equal("Disabled", status);
     free(status);
 
 }
+
+void test_server_interface_enable(UNUSED void** state) {
+    amxd_object_t* server = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer", test_get_prefix());
+    amxd_object_t* interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.1", test_get_prefix());
+    char* server_status = NULL;
+    char* interface_status = NULL;
+
+    //first, enable time and interface, but leave the server part disabled
+    test_time_set_enable(true);
+    assert_non_null(server);
+    test_time_set_enable_server(false);
+
+    server_status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+    assert_non_null(server_status);
+    assert_string_equal("Disabled", server_status);
+    free(server_status);
+
+    test_time_interface_set_enable(interface, true);
+    interface_status = amxd_object_get_value(cstring_t, interface, "Status", NULL);
+    assert_non_null(interface_status);
+    assert_string_equal("Disabled", interface_status);
+    free(interface_status);
+
+    //now enable the server and see if interface status changes
+    test_time_set_enable_server(true);
+
+    server_status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+    assert_non_null(server_status);
+    assert_string_equal("Enabled", server_status);
+    free(server_status);
+
+    interface_status = amxd_object_get_value(cstring_t, interface, "Status", NULL);
+    assert_non_null(interface_status);
+    assert_string_equal("Enabled", interface_status);
+    free(interface_status);
+
+    //now disable the interface
+    test_time_interface_set_enable(interface, false);
+    interface_status = amxd_object_get_value(cstring_t, interface, "Status", NULL);
+    assert_non_null(interface_status);
+    assert_string_equal("Disabled", interface_status);
+    free(interface_status);
+
+    server_status = amxd_object_get_value(cstring_t, server, "Status", NULL);
+    assert_non_null(server_status);
+    assert_string_equal("Enabled", server_status);
+    free(server_status);
+}
+
+void test_server_interface_changed(UNUSED void** state) {
+    amxd_object_t* interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.1", test_get_prefix());
+    char* intf_name = NULL;
+
+    test_time_interface_set_value(interface, "TEST123");
+    intf_name = amxd_object_get_value(cstring_t, interface, "Interface", NULL);
+    assert_string_equal(intf_name, "TEST123");
+    free(intf_name);
+
+    test_time_interface_set_value(interface, "Device.IP.Interface.2.");
+    intf_name = amxd_object_get_value(cstring_t, interface, "Interface", NULL);
+    assert_string_equal(intf_name, "Device.IP.Interface.2.");
+    free(intf_name);
+}
+
+void test_server_interface_add_delete(UNUSED void** state) {
+    amxd_object_t* interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.2", test_get_prefix());
+    amxd_object_t* intf_object = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* params = NULL;
+    //first check if interface does not exist
+    assert_null(interface);
+
+    intf_object = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf", test_get_prefix());
+    assert_non_null(intf_object);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    params = amxc_var_add_key(amxc_htable_t, &args, "parameters", NULL);
+    amxc_var_add_key(bool, params, "Enable", true);
+
+    assert_int_equal(amxd_object_invoke_function(intf_object, "_add", &args, &ret), amxd_status_ok);
+    assert_false(amxc_var_is_null(&ret));
+
+    handle_events();
+
+    interface = amxd_dm_findf(test_get_dm(), "Time.%sTimeServer.Intf.2", test_get_prefix());
+    assert_non_null(interface);
+
+    amxd_object_delete(&interface);
+    assert_null(interface);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+

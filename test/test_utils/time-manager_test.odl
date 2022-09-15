@@ -16,4 +16,10 @@ include "../../odl/time-manager_prpl_timeserver_definition.odl";
     object 'Time.${prefix_}TimeServer' {
         parameter Enable = false;
     }
+    object 'Time.${prefix_}TimeServer.Intf'{
+        instance add(1, "test_interface"){
+            parameter Enable = false;
+            parameter Interface = "Device.IP.Interface.3.";
+        }
+    }
 }

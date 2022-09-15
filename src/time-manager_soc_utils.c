@@ -97,27 +97,6 @@ exit:
     return var;
 }
 
-amxc_var_t* time_dm_variant_append(amxd_object_t* object, amxc_var_t* var, const char* name) {
-    amxc_var_t* params = NULL;
-
-    when_str_empty(name, exit);
-    when_null(object, exit);
-    params = build_variant(object);
-    amxc_var_add_key(amxc_htable_t, var, name, amxc_var_constcast(amxc_htable_t, params));
-
-exit:
-    amxc_var_delete(&params);
-    return var;
-}
-
-amxc_var_t* time_append_custom_variant(amxc_var_t* data, amxc_var_t* var, const char* name) {
-    when_str_empty(name, exit);
-    amxc_var_add_key(amxc_htable_t, var, name, amxc_var_constcast(amxc_htable_t, data));
-
-exit:
-    return var;
-}
-
 int mod_time_config_execute_function(const char* function_name, const char* module, amxd_object_t* time) {
     return mod_time_execute_function(function_name, module, time, "mod-config-dummy");
 }

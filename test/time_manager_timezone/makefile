@@ -11,10 +11,13 @@ WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP = amxp_proc_ctrl_new \
             amxp_proc_ctrl_start \
             amxp_proc_ctrl_stop \
-            amxp_proc_ctrl_delete
+            amxp_proc_ctrl_delete \
+            netmodel_initialize \
+            netmodel_cleanup \
+            netmodel_openQuery_isUp \
+            netmodel_openQuery_getAddrs \
+            netmodel_closeQuery
 
-MOCK_WRAP_NETMODEL = --wrap=create_intf_info,--wrap=update_intf_info,--wrap=get_state_intf
-
-LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP),$(MOCK_WRAP_NETMODEL))
+LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 
 include ../test_targets.mk

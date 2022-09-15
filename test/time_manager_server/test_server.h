@@ -62,5 +62,8 @@
 #define __TR181_TIME_TEST_SERVER_H__
 
 void test_server_enable(void** state);
+void test_server_interface_enable(void** state);
+void test_server_interface_changed(void** state);
+void test_server_interface_add_delete(void** state);
 
 #endif //__TR181_TIME_TEST_SERVER_H__

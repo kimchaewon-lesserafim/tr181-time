@@ -67,6 +67,9 @@
 #include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
+#include <setjmp.h>
+#include <cmocka.h>
+
 
 #include "utils.h"
 #include "time-manager.h"
@@ -90,34 +93,67 @@
 * Functions
 **********************************************************/
 
-amxd_status_t __wrap_create_intf_info(amxd_object_t* obj) {
-    intf_info_t* info = NULL;
-    amxd_status_t status = amxd_status_object_not_found;
+bool __wrap_netmodel_initialize(void) {
+    return true;
+}
 
-    when_null_trace(obj, exit, ERROR, "Failed to subscribe on netmodel, object was not found");
-    when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel, priv was not null. For object: %s", obj->name);
+void __wrap_netmodel_cleanup(void) {
+    return;
+}
 
-    info = (intf_info_t*) calloc(1, sizeof(intf_info_t));
-    obj->priv = info;
-    info->obj = obj;
+netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
+                                                 const char* subscriber,
+                                                 UNUSED const char* flag,
+                                                 const char* traverse,
+                                                 amxp_slot_fn_t handler,
+                                                 void* userdata) {
+    amxc_var_t data;
+    netmodel_query_t* q = NULL;
+    amxc_var_init(&data);
 
-    //time_server_remove_interface();
-    status = amxd_status_ok;
-    SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_string_equal(subscriber, "time-manager");
+    when_false(strncmp(intf, "Device.IP.Interface.", 20) == 0, exit);
+
+    q = malloc(sizeof(netmodel_query_t*));
+
+    amxc_var_set(cstring_t, &data, "1");
+    handler("NetModel.Intf.test.Query.1.", &data, userdata);
+
 exit:
-    return status;
+    amxc_var_clean(&data);
+    return q;
 }
 
-amxd_status_t __wrap_update_intf_info(amxd_object_t* obj) {
-    (void) obj;
-    return amxd_status_ok;
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     UNUSED const char* flag,
+                                                     const char* traverse,
+                                                     netmodel_callback_t handler,
+                                                     void* userdata) {
+    amxc_var_t data;
+    netmodel_query_t* q = NULL;
+    amxc_var_init(&data);
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_string_equal(subscriber, "time-manager");
+    when_false(strncmp(intf, "Device.IP.Interface.", 20) == 0, exit);
+
+    q = malloc(sizeof(netmodel_query_t*));
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Address", "192.168.1.1");
+    amxc_var_add_key(cstring_t, &data, "PrefixLen", "24");
+    handler("NetModel.Intf.test.Query.1.", &data, userdata);
+
+exit:
+    amxc_var_clean(&data);
+    return q;
 }
 
-bool __wrap_get_state_intf(intf_info_t* info) {
-    char* interface = amxd_object_get_value(cstring_t, info->obj, "Interface", NULL);
 
-    bool ret = (0 == strcmp(interface, "eth0")) ? 1 : 0;
-
-    free(interface);
-    return ret;
+void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
+    free(query);
 }
+

@@ -80,26 +80,30 @@ extern "C"
 /**********************************************************
 * Function Prototypes
 **********************************************************/
-
-
 amxd_status_t PRIVATE __wrap_create_intf_info(amxd_object_t* obj);
 
 amxd_status_t PRIVATE __wrap_update_intf_info(amxd_object_t* obj);
 
 bool PRIVATE __wrap_get_state_intf(intf_info_t* info);
 
-/*
-   amxd_status_t update_intf_info(amxd_object_t* obj);
+bool __wrap_netmodel_initialize(void);
+void __wrap_netmodel_cleanup(void);
 
-   amxd_status_t create_intf_info(amxd_object_t* obj);
+netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
+                                                 const char* subscriber,
+                                                 UNUSED const char* flag,
+                                                 const char* traverse,
+                                                 amxp_slot_fn_t handler,
+                                                 void* userdata);
 
-   void clear_intf_info(intf_info_t* info);
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     const char* flag,
+                                                     const char* traverse,
+                                                     netmodel_callback_t handler,
+                                                     void* userdata);
 
-   void time_netmodel_init(void);
-
-   void time_netmodel_cleanup(void);
- */
-
+void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 #ifdef __cplusplus
 }
 #endif

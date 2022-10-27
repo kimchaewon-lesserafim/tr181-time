@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.5 - 2022-10-27(10:09:40 +0000)
+
+### Changes
+
+- [tr181-time] BBF Time Manager Datamodel Evolutions: Time.Client.
+
 ## Release v2.1.4 - 2022-09-15(08:07:18 +0000)
 
 ### Changes

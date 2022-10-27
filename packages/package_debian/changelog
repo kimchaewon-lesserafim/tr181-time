@@ -1,3 +1,9 @@
+time-manager (2.1.5) unstable; urgency=medium
+
+  * [tr181-time] BBF Time Manager Datamodel Evolutions: Time.Client.
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 27 Oct 2022 10:09:40 +0000
+
 time-manager (2.1.4) unstable; urgency=medium
 
   * [tr181-time] create more unit tests for time-manager

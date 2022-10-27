@@ -133,7 +133,7 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
 
     is_enabled = amxd_object_get_value(bool, intf, "Enable", NULL);
 
-    if((false == ntp_get_enable(time_object)) || (false == is_enabled) || (false == time_server_is_enable(server_object))) {
+    if((false == time_dm_get_enable(time_object)) || (false == is_enabled) || (false == time_server_is_enable(server_object))) {
         status = Interface_Disabled;
     } else {
         info = (intf_info_t*) intf->priv;
@@ -151,10 +151,7 @@ amxd_status_t time_server_intf_refresh(amxd_object_t* intf) {
         when_failed_trace(ret, exit, ERROR, "Failed to apply a transaction to time_server_intf");
     }
 
-    if(write_ntp_config() &&
-       ntp_service_running()) {
-        ntp_service_restart();
-    }
+    time_config_update(time_object);
 
     ret = amxd_status_ok;
 

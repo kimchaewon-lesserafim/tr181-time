@@ -68,130 +68,77 @@
 #include "client/dm_time-manager_client.h"
 #include "client/time-manager_client.h"
 #include "server/time_server.h"
+#include "server/netmodel.h"
 #include "timezone.h"
 #include "configuration/time_configuration.h"
 #include <amxd/amxd_action.h>
 #include <time.h>
 
-void _ntp_toggle(const char* const event_name UNUSED,
-                 const amxc_var_t* const event_data,
-                 UNUSED void* const priv) {
-    const char* prefix = time_get_prefix();
-    amxd_object_t* time_object = NULL;
-    amxd_object_t* server_object = NULL;
-    amxc_string_t server_path;
-
-    amxc_string_init(&server_path, 128);
-    time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+void _dm_client_changed(UNUSED const char* const event_name,
+                        UNUSED const amxc_var_t* const event_data,
+                        UNUSED void* const priv) {
+    amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
-    update_time_config_enable(time_object);
-
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    when_null(server_object, exit);
-
-    if(time_server_refresh(server_object, time_object) != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
-    }
-exit:
-    amxc_string_clean(&server_path);
-    return;
-}
-
-void _update_local_timezone(UNUSED const char* const event_name,
-                            const amxc_var_t* const event_data,
-                            UNUSED void* const priv) {
-    amxd_object_t* time_object = NULL;
-    time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    set_timezone(time_object);
-}
-
-
-void _ntp_server_changed(UNUSED const char* const event_name,
-                         const amxc_var_t* const event_data,
-                         UNUSED void* const priv) {
-    amxd_object_t* time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    when_null(time_object, exit);
-
-    time_config_tr_181_ntp_server_x_update(time_object);
-
+    time_config_update(time_object);
+    update_time_and_clients_status(time_object);
 exit:
     return;
 }
 
-amxd_status_t _update_status(amxd_object_t* object,
-                             UNUSED amxd_function_t* func,
-                             UNUSED amxc_var_t* args,
-                             UNUSED amxc_var_t* ret) {
-    amxd_status_t rc = amxd_status_ok;
+amxd_status_t _dm_client_interface_changed(UNUSED const char* const event_name,
+                                           const amxc_var_t* const event_data,
+                                           UNUSED void* const priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_object_t* client = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    when_null(client, exit);
 
-    const char* status = update_ntp_status(object);
-    if(NULL != status) {
-        amxc_var_set(cstring_t, ret, status);
-    } else {
-        rc = amxd_status_unknown_error;
-    }
-    return rc;
-}
-
-amxd_status_t _update_uci(amxd_object_t* object,
-                          UNUSED amxd_function_t* func,
-                          UNUSED amxc_var_t* args,
-                          UNUSED amxc_var_t* ret) {
-    return time_config_update(object) ? amxd_status_ok : amxd_status_unknown_error;
-}
-
-amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,
-                                                  amxd_param_t* param,
-                                                  UNUSED amxd_action_t reason,
-                                                  const amxc_var_t* const args,
-                                                  UNUSED amxc_var_t* const retval,
-                                                  UNUSED void* priv) {
-
-    amxd_status_t status = amxd_status_invalid_value;
-
-    const char* current_value = amxc_var_constcast(cstring_t, &param->value);
-    char* new_value = amxc_var_dyncast(cstring_t, args);
-
-    when_null(current_value, exit);
-    when_null(new_value, exit);
-
-    if((0 == strcmp(current_value, new_value)) || is_posix_timezone(new_value)) {
-        status = amxd_status_ok;
-    }
-
+    status = update_client_info(client);
 exit:
-    free(new_value);
     return status;
 }
 
-amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
-                                       UNUSED amxd_param_t* param,
-                                       UNUSED amxd_action_t reason,
-                                       UNUSED const amxc_var_t* const args,
-                                       UNUSED amxc_var_t* const retval,
-                                       UNUSED void* priv) {
+void _dm_client_toggle(UNUSED const char* const event_name,
+                       UNUSED const amxc_var_t* const event_data,
+                       UNUSED void* const priv) {
+    amxd_object_t* time_object = NULL;
 
-    amxc_ts_t now;
-    amxc_ts_now(&now);
-
-    amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
-    const char* timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time_object, "LocalTimeZone"));
-    setenv("TZ", timezone, 1);
-    tzset();
+    time_config_update(time_object);
+    update_time_and_clients_status(time_object);
 
 exit:
-    amxc_ts_to_local(&now);
-
-    amxc_var_set(amxc_ts_t, &param->value, &now);
-    return amxd_action_param_read(object,
-                                  param,
-                                  reason,
-                                  args,
-                                  retval,
-                                  priv);
-
+    return;
 }
+
+void _dm_client_added(UNUSED const char* const event_name,
+                      UNUSED const amxc_var_t* const event_data,
+                      UNUSED void* const priv) {
+    amxd_object_t* time_object = NULL;
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+    time_config_update(time_object);
+    update_time_and_clients_status(time_object);
+
+exit:
+    return;
+}
+
+amxd_status_t _dm_client_action_on_destroy(amxd_object_t* const client_instance,
+                                           amxd_param_t* const param,
+                                           amxd_action_t reason,
+                                           const amxc_var_t* const args,
+                                           amxc_var_t* const action_retval,
+                                           void* priv) {
+    amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    amxd_status_t status = amxd_status_ok;
+    when_null(time_object, exit);
+    status = amxd_action_object_destroy(client_instance, param, reason, args, action_retval, priv);
+
+    time_config_update(time_object);
+    update_time_and_clients_status(time_object);
+
+exit:
+    return status;
+}
+

@@ -61,9 +61,6 @@
 #ifndef __TR181_TIME_TEST_TR_181_CONFIGURATION_H__
 #define __TR181_TIME_TEST_TR_181_CONFIGURATION_H__
 
-void test_tr_181_configuration_set_ntp_servers(void** state);
-void test_config_timezone_set(void** state);
 void test_time_config_update(void** state);
-void test_write_ntp_config(void** state);
 void test_ntp_service_running(void** state);
 #endif //__TR181_TIME_TEST_TR_181_CONFIGURATION_H__

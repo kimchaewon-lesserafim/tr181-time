@@ -1,8 +1,6 @@
 /****************************************************************************
 **
-** SPDX-License-Identifier: BSD-2-Clause-Patent
-**
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,30 +58,11 @@
 **
 ****************************************************************************/
 
-#if !defined(__MOD_TIME_DUMMY_H__)
-#define __MOD_TIME_DUMMY_H__
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#if !defined(__MOD_TIME_UTILS_H__)
+#define __MOD_TIME_UTILS_H__
 
-#include <amxc/amxc_macros.h>
-#include <stdbool.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-#include <amxc/amxc.h>
-#include <amxm/amxm.h>
+char* get_client_parameter_path(const char* parameter, uint32_t index);
 
-// module names
-#define MOD_TIME_CTRL "time-ctrl"
-#define ME "mod-time-dummy"
 
-int get_sync_state(void);
-bool is_leap_indicator_unsynchronized(uint16_t state);
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif // __MOD_TIME_DUMMY__H
+#endif //__MOD_TIME_UTILS_H__

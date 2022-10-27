@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,59 +59,24 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <sys/time.h>
 
-#include <arpa/inet.h>
+#if !defined(__MOD_DUMMY_H__)
+#define __MOD_DUMMY_H__
 
-#include "mod_time_dummy.h"
-#include "socket.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#define NTP_DEF_PORT (123u)
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc.h>
+#include <amxm/amxm.h>
 
+// module names
+#define MOD_TIME_CTRL "time-ctrl"
 
-int ntp_default_socket(void) {
-    return ntp_socket(NTP_DEF_PORT);
+#ifdef __cplusplus
 }
+#endif
 
-int ntp_socket(unsigned int port) {
-    int sock = -1;
-    struct sockaddr_in in_sock;
-    struct in_addr address = {
-        .s_addr = inet_addr("127.0.0.1")
-    };
-
-    memset(&in_sock, 0, sizeof(struct sockaddr_in));
-    in_sock.sin_family = AF_INET;
-    in_sock.sin_addr = address;
-    in_sock.sin_port = htons(port);
-
-    sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_false_trace(-1 != sock, exit, ERROR, "Socket creation error: %d", errno);
-
-    if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d", port);
-        close(sock);
-        sock = -1;
-    }
-
-exit:
-    return sock;
-}
-
-
-int wait_for_response(int sock) {
-    struct timeval tv = {
-        .tv_sec = 5,
-        .tv_usec = 0
-    };
-
-    fd_set fds;
-    memset(&fds, 0, sizeof(fd_set));
-
-    FD_SET(sock, &fds);
-    return select(sock + 1, &fds, (fd_set*) 0, (fd_set*) 0, &tv);
-}
+#endif // __MOD_DUMMY_H__

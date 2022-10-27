@@ -88,5 +88,5 @@
             filter 'path matches "Time\.[0-9a-zA-Z_-]*TimeServer\.Intf\.[0-9]+\." and
                     contains("parameters.Interface")';
 
-    on event "*" call print_event;
+    //on event "*" call print_event;
 }

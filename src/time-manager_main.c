@@ -104,45 +104,6 @@ const char* PRIVATE time_get_prefix(void) {
     return retval;
 }
 
-static int time_mngr_load_config_controllers(void) {
-    int retval = -1;
-    amxd_object_t* time = time_dm_get_object("Time");
-    const amxc_var_t* modules = amxd_object_get_param_value(time, "SupportedConfigControllers");
-    const char* mod_dir = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "mod-dir"));
-
-    amxc_var_t lmodules;
-    amxm_shared_object_t* so = NULL;
-    amxc_string_t mod_path;
-
-    amxc_var_init(&lmodules);
-    amxc_string_init(&mod_path, 0);
-
-    when_null(time, exit);
-    when_null(mod_dir, exit);
-
-    amxc_var_convert(&lmodules, modules, AMXC_VAR_ID_LIST);
-    amxc_var_for_each(module, &lmodules) {
-        const char* name = GET_CHAR(module, NULL);
-        amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, name);
-        SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
-        retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-        SAH_TRACEZ_INFO(ME, "Loading module '%s' returned %d", name, retval);
-        if(retval != 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to load module '%s', loading dummy module", name);
-            amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, "mod-config-dummy");
-            retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-            when_failed_trace(retval, exit, ERROR, "failed to boad any config_module");
-            break;
-        }
-    }
-
-
-exit:
-    amxc_string_clean(&mod_path);
-    amxc_var_clean(&lmodules);
-    return retval;
-}
-
 static int time_mngr_load_time_controllers(void) {
     int retval = -1;
     amxd_object_t* time = time_dm_get_object("Time");
@@ -165,13 +126,7 @@ static int time_mngr_load_time_controllers(void) {
         amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, name);
         SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-        SAH_TRACEZ_INFO(ME, "Loading module '%s' returned %d", name, retval);
-        if(retval != 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to load module '%s', loading dummy module (ntpd) [time]", name);
-            amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, "mod-time-dummy");
-            retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-            when_failed_trace(retval, exit, ERROR, "failed to load any time_module");
-        }
+        when_failed_trace(retval, exit, ERROR, "failed to open module %s", name);
     }
 
 
@@ -181,19 +136,6 @@ exit:
     return retval;
 }
 
-static int load_controllers(void) {
-    int retval = -1;
-
-    retval = time_mngr_load_config_controllers();
-    when_failed(retval, exit);
-
-    retval = time_mngr_load_time_controllers();
-
-exit:
-    return retval;
-}
-
-
 int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
@@ -202,14 +144,14 @@ int _time_main(int reason,
 
         app.dm = dm;
         app.parser = parser;
-        load_controllers();
+        time_mngr_load_time_controllers();
         time_config_init();
         ntp_init();
-        client_init(&app);
+        time_init(&app);
         server_init(&app);
         break;
     case 1:                             // STOP
-        client_cleanup();
+        time_cleanup();
         server_cleanup();
         time_config_cleanup();
         ntp_cleanup();

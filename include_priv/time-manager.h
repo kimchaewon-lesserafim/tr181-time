@@ -91,17 +91,30 @@ int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser);
 
+void time_init(time_app_t* time_app);
+void time_cleanup(void);
+void update_time_config_enable(amxd_object_t* time_object);
+
 amxd_dm_t* PRIVATE time_get_dm(void);
 
 amxo_parser_t* PRIVATE time_get_parser(void);
 
 amxd_object_t* PRIVATE time_dm_get_object(const char* dm_object);
 
+amxd_status_t update_time_dm_status_parameter(const char*);
+
 const char* PRIVATE time_get_prefix(void);
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   void* const priv);
+
+static inline bool time_dm_get_enable(amxd_object_t* object) {
+    return object == NULL ? false : amxd_object_get_value(bool, object, "Enable", NULL);
+}
+static inline const char* time_dm_get_status(amxd_object_t* object) {
+    return object == NULL ? NULL : amxc_var_constcast(cstring_t, amxd_object_get_param_value(object, "Status"));
+}
 
 #ifdef __cplusplus
 }

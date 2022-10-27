@@ -58,20 +58,53 @@
 **
 ****************************************************************************/
 
-#if !defined(__NTPD_SOCKET_H__)
-#define __NTPD_SOCKET_H__
+#if !defined(__DM_TIME_MANAGER_H__)
+#define __DM_TIME_MANAGER_H__
 
 #ifdef __cplusplus
-extern  "C" {
+extern "C"
+{
 #endif
 
-int ntp_default_socket(void);
+#include <amxc/amxc.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_dm.h>
+#include "utils.h"
 
-int ntp_socket(unsigned int);
+void _time_toggle(const char* const event_name,
+                  const amxc_var_t* const event_data,
+                  void* const priv);
 
-int wait_for_response(int);
+void _update_local_timezone(const char* const event_name,
+                            const amxc_var_t* const event_data,
+                            void* const priv);
+
+amxd_status_t _update_status(amxd_object_t* object,
+                             amxd_function_t* func,
+                             amxc_var_t* args,
+                             amxc_var_t* ret);
+
+amxd_status_t _update_uci(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
+
+amxd_status_t _LocalTimeZone_check_local_timezone(amxd_object_t* object,
+                                                  amxd_param_t* param,
+                                                  amxd_action_t reason,
+                                                  const amxc_var_t* const args,
+                                                  amxc_var_t* const retval,
+                                                  void* priv);
+
+amxd_status_t _read_current_local_time(amxd_object_t* object,
+                                       amxd_param_t* param,
+                                       amxd_action_t reason,
+                                       const amxc_var_t* const args,
+                                       amxc_var_t* const retval,
+                                       void* priv);
 
 #ifdef __cplusplus
 }
 #endif
-#endif //__NTPD_SOCKET_H__
+
+#endif // __DM_TIME_MANAGER_H__

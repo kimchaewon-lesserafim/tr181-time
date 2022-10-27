@@ -68,11 +68,5 @@
 
 void time_config_init(void);
 void time_config_cleanup(void);
-void time_config_set_enable(amxd_object_t* time_object);
-void time_config_server_set_enable(amxd_object_t* server_object, const char* module);
-bool config_timezone_set(amxd_object_t* time_object);
-bool time_config_update(amxd_object_t* time_object);
-void time_config_tr_181_ntp_server_x_update(amxd_object_t* time_object);
-void time_config_server_config_update(void);
-bool write_ntp_config(void);
+void time_config_update(amxd_object_t* time_object);
 #endif //__CONFIGURATION_TIME_CONFIGURATION_H__

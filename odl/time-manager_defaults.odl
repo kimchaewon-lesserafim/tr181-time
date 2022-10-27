@@ -1,4 +1,14 @@
 %populate {
+    object 'Time' {
+        object 'Client' {
+            instance add(Alias="cpe-client-1") {
+                parameter Servers = "0.europe.pool.ntp.org, 1.europe.pool.ntp.org";
+                parameter IBurst = true;
+                parameter MaxPoll = 12;
+                parameter Interface = "Device.IP.Interface.2.";
+            }
+        }
+    }
     object 'Time.${prefix_}TimeServer' {
         parameter Enable = true;
         object 'Intf' {

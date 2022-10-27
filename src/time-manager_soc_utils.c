@@ -64,93 +64,124 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include "time-manager.h"
 #include "time-manager_soc_utils.h"
+#include "server/netmodel.h"
 #include <debug/sahtrace.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
 
-#define ME "time-manager_soc_utils"
-
-static amxc_var_t* build_variant(amxd_object_t* object) {
-    amxc_var_t* var = NULL;
-    amxc_var_t* params = NULL;
-
-    when_null(object, exit);
-    when_failed(amxc_var_new(&var), exit);
-
-    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    params = amxc_var_add_key(amxc_htable_t, var, "parameters", NULL);
-    amxd_object_get_params(object, params, amxd_dm_access_protected);
+static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data) {
+    const char* timezone = NULL;
+    uint32_t clients = 0;
+    bool enable = false;
+    when_null(time, exit);
+    timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "LocalTimeZone"));
+    clients = amxd_object_get_value(uint32_t, time, "ClientNumberOfEntries", NULL);
+    enable = time_dm_get_enable(time);
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, data, "enable", enable);
+    amxc_var_add_key(cstring_t, data, "timezone", timezone);
+    amxc_var_add_key(uint32_t, data, "clients", clients);
 
 exit:
-    return var;
+    return;
 }
 
-amxc_var_t* time_build_dm_variant(amxd_object_t* time) {
-    amxc_var_t* var = NULL;
+static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint32_t index) {
+    bool enable = false;
+    amxc_var_t* client_data = NULL;
+    amxc_var_t lservers;
+    uint32_t poll;
+    uint32_t maxpoll;
+    uint32_t minpoll;
+    bool iburst;
+    const amxc_var_t* servers = NULL;
+    amxc_string_t client_name;
+
+    amxc_var_new(&client_data);
+    amxc_var_set_type(client_data, AMXC_VAR_ID_HTABLE);
+    enable = time_dm_get_enable(client);
+    servers = amxd_object_get_param_value(client, "Servers");
+    amxc_var_init(&lservers);
+    amxc_var_convert(&lservers, servers, AMXC_VAR_ID_LIST);
+
+    poll = amxd_object_get_value(uint32_t, client, "Poll", NULL);
+    maxpoll = amxd_object_get_value(uint32_t, client, "MaxPoll", NULL);
+    minpoll = amxd_object_get_value(uint32_t, client, "MinPoll", NULL);
+    iburst = amxd_object_get_value(bool, client, "IBurst", NULL);
+
+    amxc_string_init(&client_name, 0);
+    when_failed(amxc_string_setf(&client_name, "%s%d", "client", index), exit);
+
+    amxc_var_add_key(bool, client_data, "enable", enable);
+    amxc_var_add_key(amxc_llist_t, client_data, "servers", amxc_var_constcast(amxc_llist_t, &lservers));
+    amxc_var_add_key(uint32_t, client_data, "poll", poll);
+    amxc_var_add_key(uint32_t, client_data, "maxpoll", maxpoll);
+    amxc_var_add_key(uint32_t, client_data, "minpoll", minpoll);
+    amxc_var_add_key(bool, client_data, "iburst", iburst);
+    amxc_var_add_key(amxc_htable_t, data, amxc_string_get(&client_name, 0), amxc_var_constcast(amxc_htable_t, client_data));
+
+exit:
+    amxc_string_clean(&client_name);
+    amxc_var_clean(&lservers);
+    amxc_var_delete(&client_data);
+}
+
+static void mod_time_build_clients_structure(amxd_object_t* time, amxc_var_t* data) {
+    uint32_t index = 0;
+    amxd_object_t* clients = NULL;
 
     when_null(time, exit);
-    var = build_variant(time);
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    clients = amxd_object_get_child(time, "Client");
 
-exit:
-    return var;
-}
-
-int mod_time_config_execute_function(const char* function_name, const char* module, amxd_object_t* time) {
-    return mod_time_execute_function(function_name, module, time, "mod-config-dummy");
-}
-
-int mod_time_ntp_execute_function(const char* function_name, const char* module, amxd_object_t* time) {
-    return mod_time_execute_function(function_name, module, time, "mod-time-dummy");
-}
-
-int mod_time_execute_function(const char* function_name, const char* module, amxd_object_t* time, const char* dummy_module) {
-    amxc_var_t* data = NULL;
-    amxc_var_t ret;
-    int retval = -1;
-
-    amxc_var_init(&ret);
-
-    when_str_empty(function_name, exit);
-    data = time_build_dm_variant(time);
-
-    retval = mod_time_execute(function_name, module, data, &ret, dummy_module);
-
-exit:
-    amxc_var_clean(&ret);
-    amxc_var_delete(&data);
-    return retval;
-}
-
-int mod_time_config_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data) {
-    int retval = -1;
-    when_str_empty(function_name, exit);
-    when_null(data, exit);
-
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-
-    retval = mod_time_execute(function_name, module, data, &ret, "mod-config-dummy");
-
-exit:
-    amxc_var_clean(&ret);
-    return retval;
-}
-
-int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret, const char* dummy) {
-    int retval = -1;
-    when_str_empty(module, dummy);
-
-    retval = amxm_execute_function(module, MOD_TIME_CONFIG_CTRL, function_name, data, ret);
-    goto exit;
-
-dummy:
-    retval = amxm_execute_function(dummy, MOD_TIME_CONFIG_CTRL, function_name, data, ret);
-    if(retval != 0) {
-        SAH_TRACEZ_ERROR(ME, "executing %s failed", function_name);
+    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
+        amxc_llist_for_each(iter, &clients->instances) {
+            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            client_info_t* info = (client_info_t*) client->priv;
+            when_null(info, next);
+            if(info->state) {
+                index += 1;
+                mod_time_append_client(client, data, index);
+            }
+next:
+            continue;
+        }
     }
-    goto exit;
+
+exit:
+    return;
+}
+
+//todo: add server variant in HOP-1900
+void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* interfaces_variant) {
+    when_null(time, exit);
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    mod_time_build_time_structure(time, time_data);
+    mod_time_build_clients_structure(time, client_data);
+    amxc_var_add_key(amxc_htable_t, data, "Time", amxc_var_constcast(amxc_htable_t, time_data));
+    amxc_var_add_key(amxc_htable_t, data, "Clients", amxc_var_constcast(amxc_htable_t, client_data));
+    amxc_var_add_key(amxc_llist_t, data, "Interfaces", amxc_var_constcast(amxc_llist_t, interfaces_variant));
+
+exit:
+    return;
+}
+int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data) {
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+    int retval = mod_time_execute(function_name, module, data, &ret);
+
+    amxc_var_clean(&ret);
+    return retval;
+}
+
+
+int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
+    int retval = -1;
+    when_str_empty(module, exit);
+    retval = amxm_execute_function(module, MOD_TIME_CTRL, function_name, data, ret);
 
 exit:
     return retval;

@@ -65,6 +65,7 @@
 #include <string.h>
 
 #include "time-manager.h"
+#include "dm_time-manager.h"
 #include "client/time-manager_client.h"
 #include "client/dm_time-manager_client.h"
 #include "server/time-manager_server.h"
@@ -112,9 +113,10 @@ int test_time_plugin_setup(UNUSED void** state) {
     assert_non_null(root_obj);
 
     assert_int_equal(amxo_resolver_ftab_add(&parser, "print_event", AMXO_FUNC(_print_event)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_toggle", AMXO_FUNC(_ntp_toggle)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "ntp_server_changed", AMXO_FUNC(_ntp_server_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_uci", AMXO_FUNC(_update_uci)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "time_toggle", AMXO_FUNC(_time_toggle)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_toggle", AMXO_FUNC(_dm_client_toggle)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_added", AMXO_FUNC(_dm_client_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_changed", AMXO_FUNC(_dm_client_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "update_local_timezone", AMXO_FUNC(_update_local_timezone)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "read_current_local_time", AMXO_FUNC(_read_current_local_time)), 0);

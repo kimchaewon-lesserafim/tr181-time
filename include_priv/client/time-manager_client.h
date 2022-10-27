@@ -73,11 +73,7 @@ extern "C"
 
 #include "utils.h"
 
-void client_init(time_app_t* time_app);
-void update_time_config_enable(amxd_object_t* time_object);
-void client_cleanup(void);
-
-const char* update_ntp_status(amxd_object_t* time_object);
+void update_time_and_clients_status(amxd_object_t* time_object);
 
 
 #ifdef __cplusplus

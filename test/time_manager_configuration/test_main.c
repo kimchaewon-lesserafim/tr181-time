@@ -69,17 +69,8 @@
 
 int main(void) {
     int failed_test = 0;
-    //const struct CMUnitTest uci[] = {
-    //cmocka_unit_test(test_uci_configuration_set_default_ntp_servers_list),
-    //cmocka_unit_test(test_uci_configuration_disable_ntp_daemon),
-    //cmocka_unit_test(test_uci_configuration_enable_ntp_server),
-    //cmocka_unit_test(test_uci_configuration_update_single_ntp_server),
-    //cmocka_unit_test(test_uci_configuration_overwrite_default_server_list)
-    //};
     const struct CMUnitTest tr_181[] = {
-        cmocka_unit_test(test_config_timezone_set),
         cmocka_unit_test(test_time_config_update),
-        cmocka_unit_test(test_write_ntp_config),
         cmocka_unit_test(test_ntp_service_running)
     };
 

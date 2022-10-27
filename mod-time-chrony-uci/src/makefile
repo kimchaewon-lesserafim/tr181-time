@@ -4,7 +4,7 @@ include ../../makefile.inc
 OBJDIR = ../../output/$(MACHINE)
 
 # TARGETS
-MODULE = mod-time-chrony
+MODULE = mod-time-chrony-uci
 TARGET_SO = $(OBJDIR)/$(MODULE).so
 
 # directories

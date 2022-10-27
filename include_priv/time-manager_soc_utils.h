@@ -75,21 +75,14 @@ extern "C"
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
 
-#define MOD_TIME_CONFIG_CTRL "time-ctrl"
-static inline const char* time_get_config_ctrl(amxd_object_t* time) {
-    return time == NULL ? NULL : amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "ConfigController"));
-}
+#define MOD_TIME_CTRL "time-ctrl"
 static inline const char* time_get_time_ctrl(amxd_object_t* time) {
     return time == NULL ? NULL : amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "TimeController"));
 }
-
-amxc_var_t* time_build_dm_variant(amxd_object_t* time);
-
-int mod_time_config_execute_function(const char* module, const char* function_name, amxd_object_t* time);
-int mod_time_ntp_execute_function(const char* module, const char* function_name, amxd_object_t* time);
-int mod_time_execute_function(const char* module, const char* function_name, amxd_object_t* time, const char* dummy_module);
-int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret, const char* dummy_module);
-int mod_time_config_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data);
+void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* interfaces_variant);
+int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data);
+int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret);
+int mod_time_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data, amxd_object_t* time);
 
 #ifdef __cplusplus
 }

@@ -71,7 +71,6 @@ extern  "C" {
 #include <amxd/amxd_object.h>
 
 bool is_posix_timezone(const char* tz);
-bool set_timezone(amxd_object_t* time_object);
 
 #ifdef __cplusplus
 }

@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -58,55 +60,23 @@
 **
 ****************************************************************************/
 
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <arpa/inet.h>
+#if !defined(__MOD_TIME_UCI_H__)
+#define __MOD_TIME_UCI_H__
 
-#include "mod_time_dummy.h"
-#include "socket.h"
-#include "ntp_control_msg.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#define LEAP_INDICATOR_OFFSET (6u)
-#define LEAP_INDICATOR_UNSYNC (0x3u)
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc.h>
+#include <amxm/amxm.h>
 
+// module names
+#define MOD_TIME_CTRL "time-ctrl"
 
-int get_sync_state(void) {
-    int state = 0;
-    int sock = ntp_default_socket();
-    int n = 0;
-    ntp_mode_6_cmd_t ntp_msg;
-
-    when_false(-1 != sock, exit);
-
-    memset(&ntp_msg, 0, sizeof(ntp_mode_6_cmd_t));
-
-    ntp_msg.header.B.version_number = 2u;
-    ntp_msg.header.B.mode = 6u;
-    ntp_msg.cmd_state.B.operation_code = 2u;
-    ntp_msg.sequence = htons(1);
-
-
-    n = send(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
-
-    n = wait_for_response(sock);
-    when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
-
-    n = recv(sock, &ntp_msg, sizeof(ntp_msg), 0);
-    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon");
-
-    state = is_leap_indicator_unsynchronized(ntp_msg.status) ? 1 : 2;
-    //TEMP: 1 is unsyncornised, 2 is sync
-
-clean_up:
-    close(sock);
-
-exit:
-    return state;
+#ifdef __cplusplus
 }
+#endif
 
-bool is_leap_indicator_unsynchronized(uint16_t state) {
-    uint8_t lower = (uint8_t) state;
-    return (lower >> LEAP_INDICATOR_OFFSET) == LEAP_INDICATOR_UNSYNC;
-}
+#endif // __MOD_TIME_UCI__H

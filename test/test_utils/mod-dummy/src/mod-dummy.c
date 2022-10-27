@@ -60,35 +60,44 @@
 **
 ****************************************************************************/
 #include <stdio.h>
-#include <debug/sahtrace.h>
-#include "mod_config_dummy.h"
+#include <string.h>
+#include <stdlib.h>
+#include "mod-dummy.h"
 
-#define ME "mod-config-dummy"
+char* test = NULL;
 
-static int dummy_func(const char* function_name,
+static int dummy_func(UNUSED const char* function_name,
                       UNUSED amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, no module loaded", function_name);
-    return 0;
+    int rv = 0;
+    return rv;
 }
 
 static AMXM_CONSTRUCTOR dummy_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
 
+    test = strdup("If stop is not called, valgrind will report this");
+    (void) test;
+
     amxm_module_register(&mod, so, MOD_TIME_CTRL);
     amxm_module_add_function(mod, "set-enable", dummy_func);
     amxm_module_add_function(mod, "set-server-enable", dummy_func);
     amxm_module_add_function(mod, "set-timezone", dummy_func);
-    amxm_module_add_function(mod, "align-tr181-with-config", dummy_func);
     amxm_module_add_function(mod, "align-with-tr181", dummy_func);
-    amxm_module_add_function(mod, "write-chrony-config-file", dummy_func);
-    amxm_module_add_function(mod, "write-ntpd-config-file", dummy_func);
-    amxm_module_add_function(mod, "apply-chrony-config", dummy_func);
+    amxm_module_add_function(mod, "write-ntp-config-file", dummy_func);
+    amxm_module_add_function(mod, "apply-ntp-config", dummy_func);
+    amxm_module_add_function(mod, "init-daemon", dummy_func);
+    amxm_module_add_function(mod, "service-running", dummy_function);
+    amxm_module_add_function(mod, "service-restart", dummy_function);
+    amxm_module_add_function(mod, "service-start", dummy_function);
+    amxm_module_add_function(mod, "service-terminate", dummy_function);
+    amxm_module_add_function(mod, "service-state", dummy_function);
+
     return 0;
 }
 
 static AMXM_DESTRUCTOR dummy_module_stop(void) {
-
+    free(test);
     return 0;
 }

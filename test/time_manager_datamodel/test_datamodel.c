@@ -121,7 +121,7 @@ void test_ntp_server_changed(UNUSED void** state) {
     handle_events();
 }
 
-void test_update_ntp_status(UNUSED void** state) {
+void test_update_time_and_clients_status(UNUSED void** state) {
     amxd_object_t* time = NULL;
     amxc_var_t params;
 
@@ -135,8 +135,8 @@ void test_update_ntp_status(UNUSED void** state) {
 
     handle_events();
 
-    //this needs to be equal to error since there is only a dummy module present
-    assert_string_equal(update_ntp_status(time), "Error");
+    //todo: check datamodel for Time.Status == unsync and Time.Client.i.Status = Error
+    update_time_and_clients_status(time);
 }
 
 void test_ntp_set_enable(UNUSED void** state) {

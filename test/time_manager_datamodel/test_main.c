@@ -72,12 +72,9 @@ int main(void) {
     const struct CMUnitTest time_datamodel[] = {
         cmocka_unit_test(test_ntp_toggle),
         cmocka_unit_test(test_ntp_server_changed),
-        cmocka_unit_test(test_update_ntp_status),
+        cmocka_unit_test(test_update_time_and_clients_status),
         cmocka_unit_test(test_ntp_set_enable),
         cmocka_unit_test(test_ntp_service_start)
-        // cmocka_unit_test(test_time_config_tr_181_ntp_server_1_update),
-        // cmocka_unit_test(test_time_enable_parameter),
-        // cmocka_unit_test(test_time_uci_incorrect_param)
     };
 
     failed_test += cmocka_run_group_tests(time_datamodel, test_time_plugin_setup, test_time_plugin_teardown);

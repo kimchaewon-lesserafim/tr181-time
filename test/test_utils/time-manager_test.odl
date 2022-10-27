@@ -3,15 +3,19 @@
 }
 
 include "../../odl/time-manager_definition.odl";
+include "../../odl/time-manager_client_definition.odl";
 include "../../odl/time-manager_prpl_timeserver_definition.odl";
 
 %populate {
     object Time {
         parameter Enable = true;
-        parameter ConfigController = "mod-config-dummy";
         parameter TimeController = "mod-time-dummy";
-        parameter SupportedConfigControllers ="mod-config-dummy, mod-config-invalid";
         parameter SupportedTimeControllers  = "mod-time-dummy, mod-config-invalid";
+    }
+    object 'Time.Client.' {
+        instance add(1, "test_client1"){
+            parameter Enable = true;
+        }
     }
     object 'Time.${prefix_}TimeServer' {
         parameter Enable = false;

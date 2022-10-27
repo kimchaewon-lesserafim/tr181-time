@@ -1,14 +1,12 @@
 %define {
+    /**
+     * This object contains global parameters relating to the NTP or SNTP time clients and or servers that are active in the CPE.
+     *
+     * @version 1.0
+     */
     %persistent object Time {
-        /**
-         *
-         *Publish UCI config to the datamodel.
-         *
-         * @version 1.0
-         */
-         void update_uci();
          /**
-         * Enables/disables the NTP daemon.
+         * Enables or disables all the NTP or SNTP time clients and servers.
          *
          * @version 1.0
          */
@@ -17,7 +15,13 @@
         }
 
         /**
-         * Describes the synchronization status, one of : "Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error".
+         *Reflects the global time synchronisation status of the CPE. Enumeration of: \n
+         *  - Disabled (Indicates that the CPE's time client services are disabled). \n
+         *  - Unsynchronized (Indicates that the CPE's absolute time has not yet been set by any of the configured time clients). \n
+         *  - Synchronized (Indicates that the CPE has acquired accurate absolute time; its current time is accurate.
+         * One or more time client was able to configure the time of the CPE). \n
+         *  - Error_FailedToSynchronize () \n
+         *  - Error (MAY be used by the CPE to indicate a locally defined error condition. None of the configured Time clients were able to synchronize the time, OPTIONAL)
          *
          * @version 1.0
          */
@@ -32,58 +36,6 @@
          * @version 1.0
          */
         string update_status();
-
-        /**
-         * First NTP server.
-         * This is the hostname or IP address of the ntp server.
-         * This hostname will only be used if the NTPServer1IP is empty.
-         *
-         * @version 1.0
-         */
-        %persistent string NTPServer1 {
-            default "0.europe.pool.ntp.org";
-        }
-
-        /**
-         * Second NTP server.
-         * This is the hostname or IP address of the ntp server.
-         * This hostname will only be used if the NTPServer2IP is empty.
-         *
-         * @version 1.0
-         */
-        %persistent string NTPServer2 {
-            default "1.europe.pool.ntp.org";
-        }
-
-        /**
-         * Third NTP server.
-         * This is the hostname or IP address of the ntp server.
-         * This hostname will only be used if the NTPServer3IP is empty.
-         *
-         * @version 1.0
-         */
-        %persistent string NTPServer3 {
-        }
-
-        /**
-         * Fourth NTP server.
-         * This is the hostname or IP address of the ntp server.
-         * This hostname will only be used if the NTPServer4IP is empty.
-         *
-         * @version 1.0
-         */
-        %persistent string NTPServer4 {
-        }
-
-        /**
-         * Fifth NTP server.
-         * This is the hostname or IP address of the ntp server.
-         * This hostname will only be used if the NTPServer5IP is empty.
-         *
-         * @version 1.0
-         */
-        %persistent string NTPServer5 {
-        }
 
         /**
          * Current date and time in CPE's local time zone.
@@ -106,39 +58,18 @@
          }
 
          /**
-          * Address to listen for incoming NTP client requests.
+          * List of the supported time modules.
           *
           * @version 1.0
           */
-         %persistent string '${prefix_}ListenOn' {
-         }
-         /**
-          * List of the supported config modules.
-          *
-          * @version 1.0
-          */
-         %persistent %protected csv_string SupportedConfigControllers = "mod-config-dummy, mod-config-uci";
-         /**
-          * The config module which is being used.
-          *
-          * @version 1.0
-          */
-         %persistent %protected string ConfigController {
-             default "mod-config-uci";
-         }
-         /**
-          * List of the supported time daemon modules.
-          *
-          * @version 1.0
-          */
-         %persistent %protected csv_string SupportedTimeControllers = "mod-time-chrony, mod-time-dummy";
+         %persistent %protected csv_string SupportedTimeControllers = "mod-time-chrony-uci";
          /**
           * The time daemon module which is being used.
           *
           * @version 1.0
           */
          %persistent %protected string TimeController {
-             default "mod-time-chrony";
+             default "mod-time-chrony-uci";
          }
          /**
           * The directory where the modules are located on target
@@ -150,19 +81,11 @@
 }
 
 %populate {
-    on event "dm:object-changed" call ntp_toggle
+    on event "dm:object-changed" call time_toggle
         filter 'path == "Time." && contains("parameters.Enable")';
-
-    on event "dm:object-changed" call ntp_server_changed
-        filter 'path == "Time." and
-                (contains("parameters.NTPServer1") or
-                 contains("parameters.NTPServer2") or
-                 contains("parameters.NTPServer3") or
-                 contains("parameters.NTPServer4") or
-                 contains("parameters.NTPServer5"))';
 
     on event "dm:object-changed" call update_local_timezone
         filter 'path == "Time." && contains("parameters.LocalTimeZone")';
 
-    on event "*" call print_event;
+    //on event "*" call print_event;
 }

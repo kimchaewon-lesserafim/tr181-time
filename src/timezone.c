@@ -105,7 +105,3 @@ exit:
     return rc;
 }
 
-
-bool set_timezone(amxd_object_t* time_object) {
-    return config_timezone_set(time_object);
-}

@@ -99,7 +99,6 @@ void _server_toggle(UNUSED const char* const event_name,
                     UNUSED void* const priv) {
     amxd_object_t* time_object = NULL;
     amxd_object_t* server_object = NULL;
-    const char* module = NULL;
 
     server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
     when_null(server_object, exit);
@@ -107,8 +106,7 @@ void _server_toggle(UNUSED const char* const event_name,
     time_object = amxd_object_get_parent(server_object);
     when_null(time_object, exit);
 
-    module = time_get_time_ctrl(time_object);
-    time_config_server_set_enable(server_object, module);
+    time_config_update(time_object);
     time_server_update_status(server_object, time_object);
 
     if(time_server_refresh(server_object, time_object) != amxd_status_ok) {
@@ -139,7 +137,6 @@ void _interface_added(UNUSED const char* const event_name,
 
     when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
     server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    update_time_config_enable(time_object);
 
     when_null(server_object, exit);
     when_null(event_data, exit);
@@ -173,10 +170,8 @@ void _interface_removed(UNUSED const char* const event_name,
 
     when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
     server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    update_time_config_enable(time_object);
 
     when_null(server_object, exit);
-
 
     time_server_remove_interface(server_object, time_object);
 exit:

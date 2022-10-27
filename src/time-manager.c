@@ -59,70 +59,82 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <string.h>
+#include <stdlib.h>
+
+#include <amxc/amxc.h>
 #include <stdio.h>
-#include <debug/sahtrace.h>
-#include "mod_time_dummy.h"
 
+#include "time-manager.h"
+#include "client/ntp_object.h"
+#include "client/time-manager_client.h"
+#include "configuration/time_configuration.h"
 
-static int init_daemon(const char* function_name,
-                       UNUSED amxc_var_t* args,
-                       UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, this is a dummy module", function_name);
-    return -1;
+static time_app_t* app = NULL;
+
+static void toggle_ntp_daemon_state(amxd_object_t* time_object) {
+    when_null(time_object, failed);
+    uint32_t interval = ntp_sync_state_polling_interval();
+    bool value = amxd_object_get_value(bool, time_object, "Enable", NULL);
+
+    if(true == ntp_set_enable(time_object)) {
+        if(true == value) {
+            amxp_timer_set_interval(app->timer, interval);
+            if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
+                amxp_timer_start(app->timer, interval);
+            }
+        } else {
+failed:
+            (void) amxp_timer_stop(app->timer);
+        }
+    }
 }
 
-static int service_running(const char* function_name,
-                           UNUSED amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, this is a dummy module", function_name);
-    return -1;
+static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, void* data) {
+    amxd_object_t* time_object = (amxd_object_t*) data;
+    update_time_and_clients_status(time_object);
 }
 
-static int service_start(const char* function_name,
-                         UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, this is a dummy module", function_name);
-    return -1;
+void time_init(time_app_t* time_app) {
+    if(NULL != time_app) {
+        amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
+        app = time_app;
+        amxp_timer_new(&app->timer, check_ntp_sync_status_cb, instance);
+        ntp_sync_state_register_timer(app->timer);
+        if(NULL != instance) {
+            update_time_config_enable(instance);
+        }
+    }
 }
 
-static int service_restart(const char* function_name,
-                           UNUSED amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, this is a dummy module", function_name);
-    return -1;
+void time_cleanup(void) {
+    if(NULL != app) {
+        ntp_sync_state_register_timer(NULL);
+        amxp_timer_delete(&app->timer);
+        app = NULL;
+    }
 }
 
-static int service_terminate(const char* function_name,
-                             UNUSED amxc_var_t* args,
-                             UNUSED amxc_var_t* ret) {
-    SAH_TRACEZ_ERROR(ME, "function %s not implemented, this is a dummy module", function_name);
-    return -1;
+void update_time_config_enable(amxd_object_t* time_object) {
+    time_config_update(time_object);
+    toggle_ntp_daemon_state(time_object);
 }
 
-static int service_state(UNUSED const char* function_name,
-                         UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    int retval = 0;
-    retval = get_sync_state();
+amxd_status_t update_time_dm_status_parameter(const char* value) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxd_trans_t transaction;
+    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
+    when_null(time, exit);
+    when_str_empty(value, exit);
 
-    return retval;
-}
+    amxd_trans_init(&transaction);
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&transaction, time);
+    amxd_trans_set_value(cstring_t, &transaction, "Status", value);
 
-static AMXM_CONSTRUCTOR dummy_time_module_start(void) {
-    amxm_shared_object_t* so = amxm_so_get_current();
-    amxm_module_t* mod = NULL;
+    rc = amxd_trans_apply(&transaction, time_get_dm());
+    amxd_trans_clean(&transaction);
 
-    amxm_module_register(&mod, so, MOD_TIME_CTRL);
-    amxm_module_add_function(mod, "init-daemon", init_daemon);
-    amxm_module_add_function(mod, "service-running", service_running);
-    amxm_module_add_function(mod, "service-restart", service_restart);
-    amxm_module_add_function(mod, "service-start", service_start);
-    amxm_module_add_function(mod, "service-terminate", service_terminate);
-    amxm_module_add_function(mod, "service-state", service_state);
-    return 0;
-}
-
-static AMXM_DESTRUCTOR dummy_time_module_stop(void) {
-
-    return 0;
+exit:
+    return rc;
 }

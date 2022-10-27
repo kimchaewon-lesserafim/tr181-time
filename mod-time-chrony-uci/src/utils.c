@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -61,63 +61,25 @@
 ****************************************************************************/
 #include <stdio.h>
 #include <debug/sahtrace.h>
-#include "mod_time_chrony.h"
-#include "chrony.h"
-#include "service.h"
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc.h>
+#include <string.h>
+#include "utils.h"
 
-static int daemon_init(UNUSED const char* function_name,
-                       UNUSED amxc_var_t* args,
-                       UNUSED amxc_var_t* ret) {
-    int retval = -1;
-    retval = chrony_init();
+static char* compose_variable_path(const char* client, uint32_t index, const char* parameter) {
+    char* retval = NULL;
+    amxc_string_t path;
+    amxc_string_init(&path, 0);
+    amxc_string_setf(&path, "%s%d.%s", client, index, parameter);
+    retval = amxc_string_take_buffer(&path);
+    amxc_string_clean(&path);
+
     return retval;
 }
-static int service_running(UNUSED const char* function_name,
-                           UNUSED amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-    return ntp_daemon_service_running() ? 0 : -1;
-}
 
-static int service_start(UNUSED const char* function_name,
-                         UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    return start_chrony() ? 0 : -1;
-}
+char* get_client_parameter_path(const char* parameter, uint32_t index) {
+    const char* client = "Clients.client";
+    char* path = compose_variable_path(client, index, parameter);
 
-static int service_restart(UNUSED const char* function_name,
-                           UNUSED amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-    return ntp_daemon_service_restart() ? 0 : -1;
-}
-
-static int service_terminate(UNUSED const char* function_name,
-                             UNUSED amxc_var_t* args,
-                             UNUSED amxc_var_t* ret) {
-    ntp_daemon_service_terminate();
-    return 0;
-}
-
-static int service_state(UNUSED const char* function_name,
-                         UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    return get_sync_state();
-}
-
-static AMXM_CONSTRUCTOR chrony_module_start(void) {
-    amxm_shared_object_t* so = amxm_so_get_current();
-    amxm_module_t* mod = NULL;
-
-    amxm_module_register(&mod, so, MOD_TIME_CTRL);
-    amxm_module_add_function(mod, "init-daemon", daemon_init);
-    amxm_module_add_function(mod, "service-running", service_running);
-    amxm_module_add_function(mod, "service-restart", service_restart);
-    amxm_module_add_function(mod, "service-start", service_start);
-    amxm_module_add_function(mod, "service-terminate", service_terminate);
-    amxm_module_add_function(mod, "service-state", service_state);
-    return 0;
-}
-
-static AMXM_DESTRUCTOR chrony_module_stop(void) {
-
-    return 0;
+    return path;
 }

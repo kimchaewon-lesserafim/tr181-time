@@ -71,41 +71,32 @@ extern "C"
 #include <amxd/amxd_dm.h>
 #include "utils.h"
 
-void _ntp_toggle(const char* const event_name,
-                 const amxc_var_t* const event_data,
-                 void* const priv);
+void _dm_client_changed(const char* const event_name,
+                        const amxc_var_t* const event_data,
+                        void* const priv);
 
-void _update_local_timezone(const char* const event_name,
-                            const amxc_var_t* const event_data,
-                            void* const priv);
+amxd_status_t _dm_client_interface_changed(const char* const event_name,
+                                           const amxc_var_t* const event_data,
+                                           void* const priv);
 
-void _ntp_server_changed(const char* const event_name,
-                         const amxc_var_t* const event_data,
-                         void* const priv);
+void _dm_client_toggle(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
 
-amxd_status_t _update_status(amxd_object_t* object,
-                             amxd_function_t* func,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
+void _dm_client_added(const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      void* const priv);
 
-amxd_status_t _update_uci(amxd_object_t* object,
-                          amxd_function_t* func,
-                          amxc_var_t* args,
-                          amxc_var_t* ret);
+void _dm_client_server_changed(const char* const event_name,
+                               const amxc_var_t* const event_data,
+                               void* const priv);
 
-amxd_status_t _LocalTimeZone_check_local_timezone(amxd_object_t* object,
-                                                  amxd_param_t* param,
-                                                  amxd_action_t reason,
-                                                  const amxc_var_t* const args,
-                                                  amxc_var_t* const retval,
-                                                  void* priv);
-
-amxd_status_t _read_current_local_time(amxd_object_t* object,
-                                       amxd_param_t* param,
-                                       amxd_action_t reason,
-                                       const amxc_var_t* const args,
-                                       amxc_var_t* const retval,
-                                       void* priv);
+amxd_status_t _dm_client_action_on_destroy(amxd_object_t* const client_instance,
+                                           amxd_param_t* const param,
+                                           amxd_action_t reason,
+                                           const amxc_var_t* const args,
+                                           amxc_var_t* const action_retval,
+                                           void* priv);
 
 #ifdef __cplusplus
 }

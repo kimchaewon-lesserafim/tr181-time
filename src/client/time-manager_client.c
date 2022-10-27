@@ -67,82 +67,22 @@
 
 #include "time-manager.h"
 #include "timezone.h"
+#include "ntp_daemon/service.h"
 #include "client/time-manager_client.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 
 #include "server/time_server.h"
 
-static time_app_t* app = NULL;
-
-static void check_ntp_sync_status_cb(amxp_timer_t* const timer, void* data);
-static void toggle_ntp_daemon_state(amxd_object_t* time_object);
-static amxd_status_t update_dm_status_parameter(const char*);
-
-void client_init(time_app_t* time_app) {
-    if(NULL != time_app) {
-        amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
-        app = time_app;
-        amxp_timer_new(&app->timer, check_ntp_sync_status_cb, instance);
-        ntp_sync_state_register_timer(app->timer);
-        if(NULL != instance) {
-            update_time_config_enable(instance);
-        }
-    }
-}
-
-void client_cleanup(void) {
-    if(NULL != app) {
-        ntp_sync_state_register_timer(NULL);
-        amxp_timer_delete(&app->timer);
-        app = NULL;
-    }
-}
-
-const char* update_ntp_status(amxd_object_t* time_object) {
-    ntp_sync_state_t state = Disabled;
-    bool changed = ntp_sync_state(&state, time_object);
-    const char* status = sync_state_to_string(state);
-    if(changed) {
-        if(amxd_status_ok != update_dm_status_parameter(status)) {
-            return NULL;
-        }
-    }
-    return status;
-}
-
-static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, void* data) {
-    amxd_object_t* time_object = (amxd_object_t*) data;
-    (void) update_ntp_status(time_object);
-}
-
-static void toggle_ntp_daemon_state(amxd_object_t* time_object) {
-    uint32_t interval = ntp_sync_state_polling_interval();
-    bool value = amxd_object_get_value(bool, time_object, "Enable", NULL);
-
-    if(true == ntp_set_enable(time_object)) {
-        if(true == value) {
-            amxp_timer_set_interval(app->timer, interval);
-            if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
-                amxp_timer_start(app->timer, interval);
-            }
-        } else {
-            (void) amxp_timer_stop(app->timer);
-        }
-        (void) update_ntp_status(time_object);
-    }
-}
-
-static amxd_status_t update_dm_status_parameter(const char* value) {
+static amxd_status_t update_client_dm_status_parameter(const char* value, amxd_object_t* client) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_trans_t transaction;
-    amxd_object_t* time = amxd_dm_get_object(time_get_dm(), "Time");
-    when_null(time, exit);
+    when_null(client, exit);
     when_str_empty(value, exit);
 
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, time);
+    amxd_trans_select_object(&transaction, client);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
@@ -152,8 +92,92 @@ exit:
     return rc;
 }
 
-void update_time_config_enable(amxd_object_t* time_instance) {
-    time_config_set_enable(time_instance);
-    toggle_ntp_daemon_state(time_instance);
+static amxd_status_t time_disable_all(amxd_object_t* time_object) {
+    amxd_status_t ret = amxd_status_ok;
+    const char* status = "Disabled";
+    bool changed = false;
+    amxd_object_t* clients = NULL;
+
+    when_null(time_object, exit);
+
+    update_time_dm_status_parameter(status);
+    clients = amxd_object_get_child(time_object, "Client");
+
+    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
+        amxc_llist_for_each(iter, &clients->instances) {
+            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
+            changed = ntp_sync_state(&state, time_object, client);
+            const char* client_status = sync_state_to_string(state);
+            if(changed) {
+                update_client_dm_status_parameter(client_status, client);
+            }
+        }
+    }
+exit:
+    return ret;
+}
+
+void update_time_and_clients_status(amxd_object_t* time_object) {
+    when_null(time_object, exit);
+    amxd_status_t ret = amxd_status_ok;
+    bool time_enabled = time_dm_get_enable(time_object);
+    bool clients_enabled = false;
+    bool clients_synchronized = false;
+    bool clients_unsynchronized = false;
+    bool changed = false;
+    amxd_object_t* clients = NULL;
+    const char* status = NULL;
+
+    if(!time_enabled) {
+        ret = time_disable_all(time_object);
+        when_failed_trace(ret, exit, ERROR, "Failed to update one or more clients");
+        goto exit;
+    }
+
+    clients = amxd_object_get_child(time_object, "Client");
+    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
+        amxc_llist_for_each(iter, &clients->instances) {
+            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
+            changed = ntp_sync_state(&state, time_object, client);
+            const char* client_status = sync_state_to_string(state);
+
+            if(state == Synchronized) {
+                clients_synchronized = true;
+            }
+            if(state == Unsynchronized) {
+                clients_unsynchronized = true;
+            }
+            if(changed) {
+                update_client_dm_status_parameter(client_status, client);
+            }
+            if(time_dm_get_enable(client)) {
+                clients_enabled = true;
+            }
+        }
+    }
+    if(!clients_enabled) {
+        status = "Disabled";
+        update_time_dm_status_parameter(status);
+        goto exit;
+    }
+    if(clients_synchronized) {
+        status = "Synchronized";
+        update_time_dm_status_parameter(status);
+        goto exit;
+    }
+    if(clients_unsynchronized) {
+        status = "Unsynchronized";
+        update_time_dm_status_parameter(status);
+    } else {
+        status = "Error";
+        update_time_dm_status_parameter(status);
+    }
+
+
+exit:
+    return;
+
 }
 

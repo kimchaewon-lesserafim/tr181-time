@@ -75,9 +75,22 @@
 
     // main files
     definition_file = "${name}_definition.odl";
+    time_client_definition = "${name}_client_definition.odl";
     time_server_definition = "${name}_prpl_timeserver_definition.odl";
     defaults_file = "${name}_defaults.odl";
-    save_file = "${prefix}${cfg-dir}/${name}/${name}_save.odl";
+    save_file = "${rw_data_path}/${name}/odl/${name}.odl";
+    storage-path = "${rw_data_path}/${name}";
+
+    odl = {
+        load-dm-events = true,
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
+
+    };
 
     system-signals = [ 17 ]; // enable SIGCHILD
 
@@ -89,6 +102,7 @@ import "mod-dmext.so";
 import "${name}.so" as "${name}";
 
 include "${definition_file}";
+include "${time_client_definition}";
 include "${time_server_definition}";
 include "${defaults_file}";
 

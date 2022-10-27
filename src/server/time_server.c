@@ -178,7 +178,7 @@ void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time
     const time_server_status_t current_status = time_server_status_from_string(current_status_str);
 
     when_null(current_status_str, exit);
-    if((false == ntp_get_enable(time_object)) || (false == time_server_is_enable(server_object))) {
+    if((false == time_dm_get_enable(time_object)) || (false == time_server_is_enable(server_object))) {
         status = TimeServer_Disabled;
     } else {
         if((NULL != interfaces) && (0u != amxd_object_get_instance_count(interfaces))) {
@@ -191,7 +191,7 @@ void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time
         }
     }
     if(current_status != status) {
-        time_config_server_config_update();
+        time_config_update(time_object);
         (void) update_dm_time_server_status_parameter(status);
         if(status == TimeServer_Enabled) {
             amxd_object_for_all(interfaces, "[Enable == true].", firewall_open_ntp_port, NULL);

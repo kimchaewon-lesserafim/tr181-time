@@ -69,9 +69,8 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_server_enable),
-        cmocka_unit_test(test_server_interface_enable),
-        cmocka_unit_test(test_server_interface_changed),
-        cmocka_unit_test(test_server_interface_add_delete)
+        cmocka_unit_test(test_server_changed),
+        cmocka_unit_test(test_server_add_delete)
     };
     return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
 }

@@ -78,17 +78,10 @@ void test_time_read_sigalrm(void);
 
 amxd_dm_t* test_get_dm(void);
 amxo_parser_t* test_get_parser(void);
-const char* test_get_prefix(void);
 
 bool test_time_enable_is(const bool state);
 void test_time_set_enable(bool state);
-void test_time_set_ntp_server(const char* server, const char* value);
-void test_time_set_enable_server(bool state);
-void test_time_interface_set_value(amxd_object_t* object, const char* value);
-void test_time_interface_set_enable(amxd_object_t* object, bool value);
-
-void test_time_add_interface(void);
-void test_time_remove_interface();
-
+void test_time_server_set_enable(bool state, uint32_t index);
+void test_time_client_set_enable(bool state, uint32_t index);
 
 #endif //__TR181_TIME_TEST_UTILS_H__

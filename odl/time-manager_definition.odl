@@ -87,5 +87,11 @@
     on event "dm:object-changed" call update_local_timezone
         filter 'path == "Time." && contains("parameters.LocalTimeZone")';
 
+    on event "dm:object-changed" call count_changed
+        filter 'path matches "Time." && contains("parameters.ClientNumberOfEntries")';
+
+    on event "dm:object-changed" call count_changed
+        filter 'path matches "Time." && contains("parameters.ServerNumberOfEntries")';
+
     //on event "*" call print_event;
 }

@@ -419,44 +419,25 @@ static void configure_chrony_makestep(void) {
     amxc_var_clean(&uci_args);
 }
 
-
-static void configure_chrony_allow(int allownum, amxc_var_t* args) {
-    amxc_var_t uci_args;
-    amxc_var_t* values = NULL;
-    amxc_var_t* ret = NULL;
-    amxc_var_t* intf_var = NULL;
-    const char* interface;
-    amxc_string_t allow;
-    const amxc_llist_t* list = amxc_var_constcast(amxc_llist_t, GETP_ARG(args, "Interfaces"));
-    amxc_llist_it_t* iter = NULL;
-
-    amxc_string_init(&allow, 0);
-    amxc_var_init(&uci_args);
-
-    when_failed(amxc_string_appendf(&allow, "%s%d%s", "@allow[", allownum, "]"), exit);
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&allow, 0));
-
-    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
-
-    iter = amxc_llist_get_at(list, allownum);
-    intf_var = amxc_var_from_llist_it(iter);
-    interface = amxc_var_constcast(cstring_t, intf_var);
-    amxc_var_add_key(cstring_t, values, "interface", interface);
-
-    uci_call("set", &uci_args, ret);
-
-exit:
-    amxc_string_clean(&allow);
-    amxc_var_clean(&uci_args);
-}
-
 static int count_allowed(amxc_var_t* args) {
     int allowed = 0;
-    const amxc_llist_t* list = amxc_var_constcast(amxc_llist_t, GETP_ARG(args, "Interfaces"));
-    allowed = amxc_llist_size(list);
+    uint32_t servers = GETP_UINT32(args, "Time.servers");
+    bool server_enable = false;
+    char* server_interface_path = NULL;
+    char* server_enable_path = NULL;
+    uint32_t id = 0;
+
+    for(uint32_t i = 0; i < servers; i++) {
+        id = i + 1;
+        server_interface_path = get_server_parameter_path("interface", id);
+        server_enable_path = get_server_parameter_path("enable", id);
+        server_enable = GETP_BOOL(args, server_enable_path);
+        if(server_enable) {
+            allowed += 1;
+        }
+        free(server_interface_path);
+        free(server_enable_path);
+    }
     return allowed;
 }
 
@@ -482,6 +463,46 @@ static int count_chrony_ntp_servers(amxc_var_t* args) {
     }
 
     return servers;
+}
+
+static void configure_chrony_allow(amxc_var_t* args) {
+    uint32_t servers = GETP_UINT32(args, "Time.servers");
+    uint32_t id = 0;
+    amxc_var_t uci_args;
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+    char* server_interface_path = NULL;
+    char* server_enable_path = NULL;
+    bool server_enable = false;
+    amxc_string_t allow;
+    uint32_t number = 0;
+
+    for(uint32_t i = 0; i < servers; i++) {
+        id = i + 1;
+        server_interface_path = get_server_parameter_path("interface", id);
+        server_enable_path = get_server_parameter_path("enable", id);
+        server_enable = GETP_BOOL(args, server_enable_path);
+
+        if(server_enable) {
+            amxc_var_init(&uci_args);
+            amxc_string_init(&allow, 0);
+            amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+            amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+            amxc_string_setf(&allow, "%s%d%s", "@allow[", number, "]");
+            amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&allow, 0));
+            values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+            amxc_var_add_key(cstring_t, values, "interface", GETP_CHAR(args, server_interface_path));
+
+            uci_call("set", &uci_args, ret);
+            number += 1;
+
+            amxc_var_clean(&uci_args);
+            amxc_string_clean(&allow);
+
+        }
+        free(server_interface_path);
+        free(server_enable_path);
+    }
 }
 
 static void configure_chrony_pool(amxc_var_t* args) {
@@ -571,9 +592,7 @@ int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     configure_chrony_dhcp_ntp_server();
     configure_chrony_makestep();
     configure_chrony_pool(args);
-    for(int i = 0; i < count_allowed(args); i++) {
-        configure_chrony_allow(i, args);
-    }
+    configure_chrony_allow(args);
 
     retval = uci_apply_chorny_config();
 

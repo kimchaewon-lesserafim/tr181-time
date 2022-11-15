@@ -66,11 +66,11 @@
 #include <string.h>
 #include "utils.h"
 
-static char* compose_variable_path(const char* client, uint32_t index, const char* parameter) {
+static char* compose_variable_path(const char* name, uint32_t index, const char* parameter) {
     char* retval = NULL;
     amxc_string_t path;
     amxc_string_init(&path, 0);
-    amxc_string_setf(&path, "%s%d.%s", client, index, parameter);
+    amxc_string_setf(&path, "%s%d.%s", name, index, parameter);
     retval = amxc_string_take_buffer(&path);
     amxc_string_clean(&path);
 
@@ -80,6 +80,13 @@ static char* compose_variable_path(const char* client, uint32_t index, const cha
 char* get_client_parameter_path(const char* parameter, uint32_t index) {
     const char* client = "Clients.client";
     char* path = compose_variable_path(client, index, parameter);
+
+    return path;
+}
+
+char* get_server_parameter_path(const char* parameter, uint32_t index) {
+    const char* server = "Servers.server";
+    char* path = compose_variable_path(server, index, parameter);
 
     return path;
 }

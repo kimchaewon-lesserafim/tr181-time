@@ -72,7 +72,7 @@
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 
-#include "server/time_server.h"
+#include "server/time-manager_server.h"
 
 static amxd_status_t update_client_dm_status_parameter(const char* value, amxd_object_t* client) {
     amxd_status_t rc = amxd_status_unknown_error;

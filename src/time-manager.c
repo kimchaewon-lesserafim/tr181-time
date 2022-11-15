@@ -77,16 +77,14 @@ static void toggle_ntp_daemon_state(amxd_object_t* time_object) {
     uint32_t interval = ntp_sync_state_polling_interval();
     bool value = amxd_object_get_value(bool, time_object, "Enable", NULL);
 
-    if(true == ntp_set_enable(time_object)) {
-        if(true == value) {
-            amxp_timer_set_interval(app->timer, interval);
-            if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
-                amxp_timer_start(app->timer, interval);
-            }
-        } else {
-failed:
-            (void) amxp_timer_stop(app->timer);
+    if(true == value) {
+        amxp_timer_set_interval(app->timer, interval);
+        if(amxp_timer_get_state(app->timer) != amxp_timer_running) {
+            amxp_timer_start(app->timer, interval);
         }
+    } else {
+failed:
+        (void) amxp_timer_stop(app->timer);
     }
 }
 

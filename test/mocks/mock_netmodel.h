@@ -80,12 +80,6 @@ extern "C"
 /**********************************************************
 * Function Prototypes
 **********************************************************/
-amxd_status_t PRIVATE __wrap_create_intf_info(amxd_object_t* obj);
-
-amxd_status_t PRIVATE __wrap_update_intf_info(amxd_object_t* obj);
-
-bool PRIVATE __wrap_get_state_intf(intf_info_t* info);
-
 bool __wrap_netmodel_initialize(void);
 void __wrap_netmodel_cleanup(void);
 

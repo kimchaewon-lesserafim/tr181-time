@@ -71,52 +71,27 @@
 #include "utils.h"
 #include "time-manager.h"
 #include "client/time-manager_client.h"
-#include "server/time_server.h"
+#include "server/time-manager_server.h"
 #include "server/netmodel.h"
-#include "server/time_server_interface.h"
 #include "configuration/time_configuration.h"
 
-/**********************************************************
-* Type definitions
-**********************************************************/
-
-/**********************************************************
-* Variable declarations
-**********************************************************/
-
-/**********************************************************
-* Function Prototypes
-**********************************************************/
-
-static void subscribe_all_netmodel(amxd_object_t* server_object, amxd_object_t* time_object);
-
-static void unsubscribe_all_netmodel(void);
-
-static void interface_changed_state_cb(const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv);
-
-/**********************************************************
-* Functions
-**********************************************************/
-
-static void subscribe_all_netmodel(amxd_object_t* server_object, amxd_object_t* time_object) {
-    amxd_object_t* interface_object = NULL;
+static void subscribe_all_netmodel(void) {
+    amxd_object_t* server_object = NULL;
     amxd_object_t* client_object = NULL;
-    const char* prefix = time_get_prefix();
-    when_null(prefix, exit);
+    amxd_object_t* server = NULL;
+    amxd_object_t* client = NULL;
 
-    interface_object = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer.Intf", prefix);
-    when_null(interface_object, exit);
+    server_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
+    when_null(server_object, exit);
     client_object = amxd_dm_findf(time_get_dm(), "Time.Client");
     when_null(client_object, exit);
 
-    amxd_object_for_each(instance, it, interface_object) {
-        amxd_object_t* interface = amxc_container_of(it, amxd_object_t, it);
-        create_intf_info(interface, server_object, time_object);
+    amxd_object_for_each(instance, it, server_object) {
+        server = amxc_container_of(it, amxd_object_t, it);
+        create_server_info(server);
     }
     amxd_object_for_each(instance, it, client_object) {
-        amxd_object_t* client = amxc_container_of(it, amxd_object_t, it);
+        client = amxc_container_of(it, amxd_object_t, it);
         create_client_info(client);
     }
 exit:
@@ -124,19 +99,17 @@ exit:
 }
 
 static void unsubscribe_all_netmodel(void) {
-    amxd_object_t* interface_object = NULL;
+    amxd_object_t* server_object = NULL;
     amxd_object_t* client_object = NULL;
-    const char* prefix = time_get_prefix();
-    when_null(prefix, exit);
 
-    interface_object = amxd_dm_findf(time_get_dm(), "Time.%sTimeServer.Intf", prefix);
-    when_null(interface_object, exit);
+    server_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
+    when_null(server_object, exit);
     client_object = amxd_dm_findf(time_get_dm(), "Time.Client");
     when_null(client_object, exit);
 
-    amxd_object_for_each(instance, it, interface_object) {
-        amxd_object_t* interface = amxc_container_of(it, amxd_object_t, it);
-        clear_intf_info((intf_info_t*) interface->priv);
+    amxd_object_for_each(instance, it, server_object) {
+        amxd_object_t* server = amxc_container_of(it, amxd_object_t, it);
+        clear_server_info((server_info_t*) server->priv);
     }
     amxd_object_for_each(instance, it, client_object) {
         amxd_object_t* client = amxc_container_of(it, amxd_object_t, it);
@@ -146,25 +119,22 @@ exit:
     return;
 }
 
-static void interface_changed_state_cb(UNUSED const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv) {
+static void server_changed_state_cb(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv) {
     amxd_status_t status = amxd_status_unknown_error;
-    intf_info_t* info = (intf_info_t*) priv;
+    server_info_t* info = (server_info_t*) priv;
 
     when_null(info, exit);
     when_null(info->obj, exit);
-    when_null(info->server_object, exit);
-    when_null(info->time_object, exit);
     when_null(data, exit);
 
     info->state = amxc_var_dyncast(bool, data);
 
-    status = time_server_intf_refresh(info->obj);
+    status = time_server_refresh(info->obj);
     when_failed(status, exit);
 
-    time_server_update_status(info->server_object, info->time_object);
-    SAH_TRACEZ_INFO(ME, "Successfully changed intf object %s state to %d", info->obj->name, info->state);
+    SAH_TRACEZ_INFO(ME, "Successfully changed server object %s state to %d", info->obj->name, info->state);
 exit:
     when_failed_trace(status, exit, ERROR, "Failed to update the state for object");
 }
@@ -202,10 +172,10 @@ exit:
     amxc_string_clean(&buf);
     return network;
 }
-static void interface_ip_cb(UNUSED const char* sig_name,
-                            const amxc_var_t* data,
-                            UNUSED void* priv) {
-    intf_info_t* info = (intf_info_t*) priv;
+static void server_ip_cb(UNUSED const char* sig_name,
+                         const amxc_var_t* data,
+                         UNUSED void* priv) {
+    server_info_t* info = (server_info_t*) priv;
     amxc_var_t* var = NULL;
     const char* intf_addr = NULL;
     char* interface = NULL;
@@ -224,18 +194,18 @@ static void interface_ip_cb(UNUSED const char* sig_name,
     info->intf_interface = interface;
     interface = NULL;
 
-    status = time_server_intf_refresh(info->obj);
+    status = time_server_refresh(info->obj);
     when_failed_trace(status, exit, ERROR, "Failed to update the interface object");
 exit:
     free(interface);
     return;
 }
 
-static void open_interface_nm_queries(cstring_t ip_path, intf_info_t* info) {
+static void open_server_nm_queries(cstring_t ip_path, server_info_t* info) {
     info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this,
-                                          interface_changed_state_cb, (void*) info);
+                                          server_changed_state_cb, (void*) info);
     info->addr_query = netmodel_openQuery_getAddrs(ip_path, "time-manager", "ipv4", netmodel_traverse_down,
-                                                   interface_ip_cb, (void*) info);
+                                                   server_ip_cb, (void*) info);
 }
 //todo change callback
 static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
@@ -243,7 +213,7 @@ static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
                                           client_changed_state_cb, (void*) info);
 }
 
-static void close_interface_nm_queries(intf_info_t* info) {
+static void close_server_nm_queries(server_info_t* info) {
     if(info->query != NULL) {
         netmodel_closeQuery(info->query);
         info->query = NULL;
@@ -285,9 +255,8 @@ amxd_status_t create_client_info(amxd_object_t* obj) {
         SAH_TRACEZ_ERROR(ME, "Failed to add a query from netmodel");
         clear_client_info((client_info_t*) obj->priv);
         status = amxd_status_unknown_error;
-        //put client in error and update the time status accordingly (if needed)
-
     }
+
 exit:
     return status;
 }
@@ -323,65 +292,60 @@ exit:
     return status;
 }
 
-amxd_status_t create_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object) {
-    intf_info_t* info = NULL;
+amxd_status_t create_server_info(amxd_object_t* obj) {
+    server_info_t* info = NULL;
     cstring_t ip_path = NULL;
     amxd_status_t status = amxd_status_object_not_found;
 
     when_null_trace(obj, exit, ERROR, "Failed to subscribe on netmodel, object was not found");
     when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel, priv was not null. For object: %s", obj->name);
 
-    info = (intf_info_t*) calloc(1, sizeof(intf_info_t));
+    info = (server_info_t*) calloc(1, sizeof(server_info_t));
     obj->priv = info;
     info->obj = obj;
-    info->server_object = server_object;
-    info->time_object = time_object;
 
     ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    open_interface_nm_queries(ip_path, info);
+    open_server_nm_queries(ip_path, info);
     free(ip_path);
     if((info->query != NULL) && (info->addr_query != NULL)) {
         status = amxd_status_ok;
         SAH_TRACEZ_INFO(ME, "Successfully added a query from netmodel for intf %s", obj->name);
     } else {
         SAH_TRACEZ_ERROR(ME, "Failed to add a query from netmodel");
-        clear_intf_info((intf_info_t*) obj->priv);
+        clear_server_info((server_info_t*) obj->priv);
+        obj->priv = NULL;
         status = amxd_status_unknown_error;
 
-        time_server_intf_refresh(obj);
+        time_server_refresh(obj);
     }
 exit:
-
     return status;
 }
 
-amxd_status_t update_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object) {
-    intf_info_t* info = NULL;
+amxd_status_t update_server_info(amxd_object_t* obj) {
+    server_info_t* info = NULL;
     amxd_status_t status = amxd_status_object_not_found;
     cstring_t ip_path = NULL;
 
     when_null(obj, exit);
-    when_null(server_object, exit);
-    when_null(time_object, exit);
 
     if(obj->priv == NULL) {
-        status = create_intf_info(obj, server_object, time_object);
+        status = create_server_info(obj);
     } else {
-        info = (intf_info_t*) obj->priv;
-        close_interface_nm_queries(info);
+        info = (server_info_t*) obj->priv;
+        close_server_nm_queries(info);
 
         ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-        open_interface_nm_queries(ip_path, info);
+        open_server_nm_queries(ip_path, info);
         free(ip_path);
         if((info->query != NULL) && (info->addr_query != NULL)) {
             status = amxd_status_ok;
             SAH_TRACEZ_INFO(ME, "Successfully updated a query from netmodel for intf %s", obj->name);
         } else {
             SAH_TRACEZ_ERROR(ME, "Failed to update a query from netmodel");
-            clear_intf_info((intf_info_t*) info);
+            clear_server_info((server_info_t*) info);
             status = amxd_status_unknown_error;
-
-            when_failed(time_server_intf_refresh(obj), exit);
+            when_failed(time_server_refresh(obj), exit);
         }
     }
 exit:
@@ -404,10 +368,10 @@ exit:
     return;
 }
 
-void clear_intf_info(intf_info_t* info) {
+void clear_server_info(server_info_t* info) {
     when_null(info, exit);
 
-    close_interface_nm_queries(info);
+    close_server_nm_queries(info);
     free(info->intf_interface);
     info->intf_interface = NULL;
 
@@ -415,8 +379,6 @@ void clear_intf_info(intf_info_t* info) {
         info->obj->priv = NULL;
         info->obj = NULL;
     }
-    info->server_object = NULL;
-    info->time_object = NULL;
     free(info);
 exit:
     return;
@@ -430,7 +392,7 @@ exit:
     return ret;
 }
 
-bool PRIVATE get_state_intf(intf_info_t* info) {
+bool get_state_server(server_info_t* info) {
     bool ret = false;
     when_null(info, exit);
     ret = info->state;
@@ -439,23 +401,8 @@ exit:
 }
 
 void time_netmodel_init(void) {
-    amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
-    const char* prefix = time_get_prefix();
-    amxc_string_t server_path;
-
-    when_failed(amxc_string_init(&server_path, 128), exit);
-    when_null(time_object, exit);
-    amxd_object_t* server_object = NULL;
-
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    when_null(server_object, exit);
-
     netmodel_initialize();
-    subscribe_all_netmodel(server_object, time_object);
-exit:
-    amxc_string_clean(&server_path);
-    return;
+    subscribe_all_netmodel();
 }
 
 void time_netmodel_cleanup(void) {

@@ -67,7 +67,8 @@
 #include <amxd/amxd_action.h>
 #include "dm_time-manager.h"
 #include "client/time-manager_client.h"
-#include "server/time_server.h"
+#include "server/time-manager_server.h"
+#include "server/firewall.h"
 #include "client/ntp_state.h"
 #include "client/ntp_object.h"
 #include "ntp_daemon/service.h"
@@ -79,43 +80,35 @@
 void _time_toggle(const char* const event_name UNUSED,
                   const amxc_var_t* const event_data,
                   UNUSED void* const priv) {
-    const char* prefix = time_get_prefix();
     amxd_object_t* time_object = NULL;
     amxd_object_t* server_object = NULL;
-    amxc_string_t server_path;
     bool enabled = false;
 
-    amxc_string_init(&server_path, 128);
     time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
     when_null(time_object, exit);
     update_time_config_enable(time_object);
 
-    //refresh servers (HOP-1900)
-    when_failed(amxc_string_setf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
+    server_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
     when_null(server_object, exit);
-
-    if(time_server_refresh(server_object, time_object) != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
+    amxd_object_for_each(instance, it, server_object) {
+        amxd_object_t* server = amxc_container_of(it, amxd_object_t, it);
+        time_server_refresh(server);
     }
 
     enabled = time_dm_get_enable(time_object);
     if(!enabled) {
         ntp_service_terminate();
+        firewall_close_ntp_port();
     }
 
     update_time_and_clients_status(time_object);
 exit:
-    amxc_string_clean(&server_path);
     return;
 }
 
 void _update_local_timezone(UNUSED const char* const event_name,
                             const amxc_var_t* const event_data,
                             UNUSED void* const priv) {
-
     amxd_object_t* time_object = NULL;
     time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
     time_config_update(time_object);
@@ -184,3 +177,12 @@ exit:
                                   priv);
 
 }
+
+void _count_changed(const char* const event_name UNUSED,
+                    UNUSED const amxc_var_t* const event_data,
+                    UNUSED void* const priv) {
+    amxd_object_t* time_object = NULL;
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    time_config_update(time_object);
+}
+

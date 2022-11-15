@@ -75,15 +75,19 @@
 static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data) {
     const char* timezone = NULL;
     uint32_t clients = 0;
+    uint32_t servers = 0;
     bool enable = false;
     when_null(time, exit);
     timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "LocalTimeZone"));
     clients = amxd_object_get_value(uint32_t, time, "ClientNumberOfEntries", NULL);
+    servers = amxd_object_get_value(uint32_t, time, "ServerNumberOfEntries", NULL);
     enable = time_dm_get_enable(time);
+
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(bool, data, "enable", enable);
     amxc_var_add_key(cstring_t, data, "timezone", timezone);
     amxc_var_add_key(uint32_t, data, "clients", clients);
+    amxc_var_add_key(uint32_t, data, "servers", servers);
 
 exit:
     return;
@@ -100,8 +104,6 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
     const amxc_var_t* servers = NULL;
     amxc_string_t client_name;
 
-    amxc_var_new(&client_data);
-    amxc_var_set_type(client_data, AMXC_VAR_ID_HTABLE);
     enable = time_dm_get_enable(client);
     servers = amxd_object_get_param_value(client, "Servers");
     amxc_var_init(&lservers);
@@ -115,18 +117,38 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
     amxc_string_init(&client_name, 0);
     when_failed(amxc_string_setf(&client_name, "%s%d", "client", index), exit);
 
+    client_data = amxc_var_add_key(amxc_htable_t, data, amxc_string_get(&client_name, 0), NULL);
     amxc_var_add_key(bool, client_data, "enable", enable);
     amxc_var_add_key(amxc_llist_t, client_data, "servers", amxc_var_constcast(amxc_llist_t, &lservers));
     amxc_var_add_key(uint32_t, client_data, "poll", poll);
     amxc_var_add_key(uint32_t, client_data, "maxpoll", maxpoll);
     amxc_var_add_key(uint32_t, client_data, "minpoll", minpoll);
     amxc_var_add_key(bool, client_data, "iburst", iburst);
-    amxc_var_add_key(amxc_htable_t, data, amxc_string_get(&client_name, 0), amxc_var_constcast(amxc_htable_t, client_data));
 
 exit:
     amxc_string_clean(&client_name);
     amxc_var_clean(&lservers);
-    amxc_var_delete(&client_data);
+}
+
+static void mod_time_append_server(amxd_object_t* server, amxc_var_t* data, uint32_t index) {
+    bool enable = false;
+    server_info_t* info = NULL;
+    amxc_var_t* server_data = NULL;
+    amxc_string_t server_name;
+
+    enable = time_dm_get_enable(server);
+
+    info = (server_info_t*) server->priv;
+
+    amxc_string_init(&server_name, 0);
+    when_failed(amxc_string_setf(&server_name, "%s%d", "server", index), exit);
+
+    server_data = amxc_var_add_key(amxc_htable_t, data, amxc_string_get(&server_name, 0), NULL);
+    amxc_var_add_key(bool, server_data, "enable", enable);
+    amxc_var_add_key(cstring_t, server_data, "interface", info->intf_interface);
+
+exit:
+    amxc_string_clean(&server_name);
 }
 
 static void mod_time_build_clients_structure(amxd_object_t* time, amxc_var_t* data) {
@@ -155,15 +177,40 @@ exit:
     return;
 }
 
-//todo: add server variant in HOP-1900
-void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* interfaces_variant) {
+static void mod_time_build_servers_structure(amxd_object_t* time, amxc_var_t* data) {
+    uint32_t index = 0;
+    amxd_object_t* servers = NULL;
+
+    when_null(time, exit);
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    servers = amxd_object_get_child(time, "Server");
+
+    if((NULL != servers) && (0u != amxd_object_get_instance_count(servers))) {
+        amxc_llist_for_each(iter, &servers->instances) {
+            amxd_object_t* server = amxc_llist_it_get_data(iter, amxd_object_t, it);
+            server_info_t* info = (server_info_t*) server->priv;
+            when_null(info, next);
+            if(info->state) {
+                index += 1;
+                mod_time_append_server(server, data, index);
+            }
+next:
+            continue;
+        }
+    }
+exit:
+    return;
+}
+
+void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* server_data) {
     when_null(time, exit);
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     mod_time_build_time_structure(time, time_data);
     mod_time_build_clients_structure(time, client_data);
+    mod_time_build_servers_structure(time, server_data);
     amxc_var_add_key(amxc_htable_t, data, "Time", amxc_var_constcast(amxc_htable_t, time_data));
     amxc_var_add_key(amxc_htable_t, data, "Clients", amxc_var_constcast(amxc_htable_t, client_data));
-    amxc_var_add_key(amxc_llist_t, data, "Interfaces", amxc_var_constcast(amxc_llist_t, interfaces_variant));
+    amxc_var_add_key(amxc_htable_t, data, "Servers", amxc_var_constcast(amxc_htable_t, server_data));
 
 exit:
     return;

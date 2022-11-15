@@ -70,47 +70,27 @@
 #include "time-manager.h"
 #include "time-manager_soc_utils.h"
 #include "ntp_daemon/service.h"
-#include "server/time_server.h"
+#include "server/time-manager_server.h"
 
 static bool align_config_with_tr_181(amxd_object_t* time_object) {
     bool mismatched = true;
-    const char* prefix = time_get_prefix();
     amxd_object_t* server_object = NULL;
     amxc_string_t server_path;
     amxc_string_init(&server_path, 0);
     amxc_var_t* data = NULL;
     amxc_var_t* client_data = NULL;
     amxc_var_t* time_data = NULL;
-    amxc_var_t* interfaces_variant = NULL;
-    amxc_llist_t* interfaces = NULL;
+    amxc_var_t* server_data = NULL;
 
     amxc_var_new(&data);
     amxc_var_new(&client_data);
     amxc_var_new(&time_data);
-    amxc_var_new(&interfaces_variant);
-    amxc_llist_init(interfaces);
+    amxc_var_new(&server_data);
 
     when_null(time_object, exit);
     const char* module = time_get_time_ctrl(time_object);
 
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-
-//here retrieve the correct ntp needed parameters this needs to be moved to the soc utils file like the client data (HOP-1900)
-
-    interfaces = time_server_get_allowed_interfaces(server_object);
-
-    amxc_var_set_type(interfaces_variant, AMXC_VAR_ID_LIST);
-
-    amxc_llist_for_each(iter, interfaces) {
-        amxc_string_t* intf = amxc_llist_it_get_data(iter, amxc_string_t, it);
-        if(NULL != intf) {
-            const char* interface = amxc_string_get(intf, 0);
-            amxc_var_add(cstring_t, interfaces_variant, interface);
-        }
-    }
-//
-    time_create_variant(time_object, data, client_data, time_data, interfaces_variant);
+    time_create_variant(time_object, data, client_data, time_data, server_data);
 
     mod_time_execute_function("set-timezone", module, data);
     mod_time_execute_function("align-with-tr181", module, data);
@@ -126,10 +106,7 @@ exit:
     amxc_var_delete(&data);
     amxc_var_delete(&client_data);
     amxc_var_delete(&time_data);
-    amxc_string_clean(&server_path);
-    amxc_string_clean(&server_path);
-    amxc_var_delete(&interfaces_variant);
-    amxc_llist_delete(&interfaces, amxc_string_list_it_free);
+    amxc_var_delete(&server_data);
     return mismatched;
 }
 static void update_ntp_config(void) {

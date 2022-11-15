@@ -67,7 +67,7 @@
 #include <amxd/amxd_action.h>
 #include "client/dm_time-manager_client.h"
 #include "client/time-manager_client.h"
-#include "server/time_server.h"
+#include "server/time-manager_server.h"
 #include "server/netmodel.h"
 #include "timezone.h"
 #include "configuration/time_configuration.h"

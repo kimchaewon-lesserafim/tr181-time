@@ -4,7 +4,7 @@
 
 include "../../odl/time-manager_definition.odl";
 include "../../odl/time-manager_client_definition.odl";
-include "../../odl/time-manager_prpl_timeserver_definition.odl";
+include "../../odl/time-manager_server_definition.odl";
 
 %populate {
     object Time {
@@ -15,12 +15,10 @@ include "../../odl/time-manager_prpl_timeserver_definition.odl";
     object 'Time.Client.' {
         instance add(1, "test_client1"){
             parameter Enable = true;
+            parameter Interface = "Device.IP.Interface.2.";
         }
     }
-    object 'Time.${prefix_}TimeServer' {
-        parameter Enable = false;
-    }
-    object 'Time.${prefix_}TimeServer.Intf'{
+    object 'Time.Server.'{
         instance add(1, "test_interface"){
             parameter Enable = false;
             parameter Interface = "Device.IP.Interface.3.";

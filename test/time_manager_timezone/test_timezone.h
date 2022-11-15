@@ -58,12 +58,10 @@
 **
 ****************************************************************************/
 
-#ifndef __TR181_TIME_TEST_START_STOP_H__
-#define __TR181_TIME_TEST_START_STOP_H__
-
-int test_timezone_setup(void** state);
-int test_timezone_teardown(void** state);
+#ifndef __TR181_TIME_TEST_TIMEZONE_H__
+#define __TR181_TIME_TEST_TIMEZONE_H__
 
 void test_is_posix_timezone(void** state);
+void test_timezone_update(void** state);
 
-#endif //TR181_TIME_TEST_START_STOP_H
+#endif //TR181_TIME_TEST_TIMEZONE_H

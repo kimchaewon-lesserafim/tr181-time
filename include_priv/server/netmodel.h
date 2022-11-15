@@ -80,15 +80,13 @@ extern "C"
 * Type definitions
 **********************************************************/
 
-typedef struct intf_info {
+typedef struct server_info {
     netmodel_query_t* query;
     netmodel_query_t* addr_query;
     bool state;
     char* intf_interface;
     amxd_object_t* obj;
-    amxd_object_t* server_object;
-    amxd_object_t* time_object;
-} intf_info_t;
+} server_info_t;
 
 typedef struct client_info {
     netmodel_query_t* query;
@@ -100,21 +98,20 @@ typedef struct client_info {
 * Function Prototypes
 **********************************************************/
 
-amxd_status_t PRIVATE create_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object);
-amxd_status_t PRIVATE update_intf_info(amxd_object_t* obj, amxd_object_t* server_object, amxd_object_t* time_object);
+amxd_status_t PRIVATE create_server_info(amxd_object_t* obj);
+amxd_status_t PRIVATE update_server_info(amxd_object_t* obj);
+void PRIVATE clear_server_info(server_info_t* info);
 
 amxd_status_t PRIVATE create_client_info(amxd_object_t* obj);
 amxd_status_t PRIVATE update_client_info(amxd_object_t* obj);
-
-void PRIVATE clear_intf_info(intf_info_t* info);
 void PRIVATE clear_client_info(client_info_t* info);
 
 void PRIVATE time_netmodel_init(void);
 
 void PRIVATE time_netmodel_cleanup(void);
 
-bool PRIVATE get_state_intf(intf_info_t* info);
-bool get_state_client(client_info_t* client);
+bool PRIVATE get_state_server(server_info_t* info);
+bool PRIVATE get_state_client(client_info_t* client);
 
 #ifdef __cplusplus
 }

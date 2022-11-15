@@ -31,7 +31,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_prpl_timeserver_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_prpl_timeserver_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_server_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_server_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
 	$(INSTALL) -D -p -m 0644 config/timezone.dat $(DEST)/etc/amx/$(COMPONENT)/timezone.dat
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -45,7 +45,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_prpl_timeserver_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_prpl_timeserver_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_server_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_server_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
 	$(INSTALL) -D -p -m 0644 config/timezone.dat $(PKGDIR)/etc/amx/$(COMPONENT)/timezone.dat
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -64,7 +64,7 @@ doc:
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_client_definition.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_prpl_timeserver_definition.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_server_definition.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_defaults.odl)
 
 	mkdir -p output/xml

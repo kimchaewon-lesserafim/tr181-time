@@ -139,31 +139,6 @@ void test_update_time_and_clients_status(UNUSED void** state) {
     update_time_and_clients_status(time);
 }
 
-void test_ntp_set_enable(UNUSED void** state) {
-    amxd_object_t* time = NULL;
-    amxc_var_t params;
-
-    time = time_dm_get_object("Time");
-    amxc_var_init(&params);
-    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, &params, "Enable", false);
-    amxd_object_send_changed(time, &params, false);
-    amxc_var_clean(&params);
-
-    handle_events();
-
-    assert_true(ntp_set_enable(time));
-
-    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, &params, "Enable", true);
-    amxd_object_send_changed(time, &params, false);
-    amxc_var_clean(&params);
-
-    handle_events();
-
-    assert_true(ntp_set_enable(time));
-}
-
 void test_ntp_service_start(UNUSED void** state) {
     assert_false(ntp_service_start());
     //todo: check with other module as dummy

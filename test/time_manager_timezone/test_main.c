@@ -63,13 +63,14 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "timezone.h"
+#include "test_utils.h"
 #include "test_timezone.h"
 
 
 int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_is_posix_timezone)
+    const struct CMUnitTest tests_tz[] = {
+        cmocka_unit_test(test_is_posix_timezone),
+        cmocka_unit_test(test_timezone_update)
     };
-    return cmocka_run_group_tests(tests, test_timezone_setup, test_timezone_teardown);
+    return cmocka_run_group_tests(tests_tz, test_time_plugin_setup, test_time_plugin_teardown);
 }

@@ -1,8 +1,6 @@
 /****************************************************************************
 **
-** SPDX-License-Identifier: BSD-2-Clause-Patent
-**
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,50 +58,11 @@
 **
 ****************************************************************************/
 
-#if !defined(__TIME_SERVER_H__)
-#define __TIME_SERVER_H__
+#ifndef __TR181_TIME_TEST_CLIENT_H__
+#define __TR181_TIME_TEST_CLIENT_H__
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+void test_client_enable(void** state);
+void test_client_interface_changed(void** state);
+void test_client_add_delete(void** state);
 
-#include <stdbool.h>
-#include <stdint.h>
-
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
-
-typedef enum {
-    TimeServer_Disabled,
-    TimeServer_Enabled,
-    TimeServer_Error
-} time_server_status_t;
-
-const char* time_server_status_to_string(time_server_status_t);
-
-time_server_status_t time_server_status_from_string(const char*);
-
-bool time_server_init(void);
-
-void time_server_cleanup(void);
-
-void time_server_remove_interface(amxd_object_t* server_object, amxd_object_t* time_object);
-void time_server_update_status(amxd_object_t* server_object, amxd_object_t* time_object);
-amxd_status_t PRIVATE time_server_refresh(amxd_object_t* server_object, amxd_object_t* time_object);
-
-amxc_llist_t* time_server_get_allowed_interfaces(amxd_object_t* server_object);
-
-static inline bool time_server_is_enable(amxd_object_t* server_object) {
-    return server_object == NULL ? false : amxd_object_get_value(bool, server_object, "Enable", NULL);
-}
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif // __TIME_PLUGIN_CLIENT_H__
-
+#endif //__TR181_TIME_TEST_CLIENT_H__

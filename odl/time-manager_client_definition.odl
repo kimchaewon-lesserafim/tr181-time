@@ -227,8 +227,6 @@
         filter 'path matches "Time\.Client\.[0-9]+\." && contains("parameters.Interface")';
     on event "dm:object-changed" call dm_client_changed
         filter 'path matches "Time\.Client\.[0-9]+\." && !contains("parameters.Status")';
-    on event "dm:object-changed" call dm_client_changed
-        filter 'path matches "Time\." && contains("parameters.ClientNumberOfEntries")';
     on event "dm:instance-added" call dm_client_added
         filter 'object == "Time.Client."';
     //on event "*" call print_event;

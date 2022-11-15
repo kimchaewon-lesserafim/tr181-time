@@ -64,6 +64,5 @@
 void test_ntp_toggle(void** state);
 void test_ntp_server_changed(void** state);
 void test_update_time_and_clients_status(void** state);
-void test_ntp_set_enable(void** state);
 void test_ntp_service_start(void** state);
 #endif //__TR181_TIME_TEST_DATAMODEL_H__

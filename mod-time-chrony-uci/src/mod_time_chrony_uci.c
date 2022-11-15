@@ -87,15 +87,24 @@ static int set_enable(UNUSED const char* function_name,
     return retval;
 }
 
-//the set server enable function still works, even though the variant
-//names the key Time.enable, the enable flag comes from the server
-//part. This function will be changed by HOP 1900
 static int set_server_enable(UNUSED const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
     int retval = 0;
     when_null(args, exit);
-    bool enable = GETP_BOOL(args, "Time.enable");
+    bool enable = false;
+    uint32_t servers = GETP_UINT32(args, "Time.servers");
+    char* server_enable_path = NULL;
+    uint32_t id = 0;
+
+    for(uint32_t i = 0; i < servers; i++) {
+        id = i + 1;
+        server_enable_path = get_server_parameter_path("enable", id);
+        if(GETP_BOOL(args, server_enable_path)) {
+            enable = true;
+        }
+        free(server_enable_path);
+    }
 
     if(enable != uci_enable_get(true, ret)) {
         retval = uci_enable_set(true, enable, ret);

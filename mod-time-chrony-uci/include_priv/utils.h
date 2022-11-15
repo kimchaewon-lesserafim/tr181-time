@@ -63,6 +63,6 @@
 #define __MOD_TIME_UTILS_H__
 
 char* get_client_parameter_path(const char* parameter, uint32_t index);
-
+char* get_server_parameter_path(const char* parameter, uint32_t index);
 
 #endif //__MOD_TIME_UTILS_H__

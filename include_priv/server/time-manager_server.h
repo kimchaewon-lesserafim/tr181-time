@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -66,50 +68,34 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <amxc/amxc.h>
-#include <amxd/amxd_object.h>
+#include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
 
-#include "utils.h"
+#include <server/netmodel.h>
 
-void server_init(time_app_t* time_app);
+typedef enum {
+    TimeServer_Disabled,
+    TimeServer_Enabled,
+    TimeServer_Error
+} time_server_status_t;
 
-void server_cleanup(void);
+void time_server_init(void);
 
-void _server_toggle(const char* const event_name,
-                    const amxc_var_t* const event_data,
-                    void* const priv);
+void time_server_cleanup(void);
 
-void _interface_added(const char* const event_name,
-                      const amxc_var_t* const event_data,
-                      void* const priv);
+amxd_status_t PRIVATE time_server_refresh(amxd_object_t* server_object);
 
-amxd_status_t _del_interface(amxd_object_t* object,
-                             amxd_param_t* param,
-                             amxd_action_t reason,
-                             const amxc_var_t* const args,
-                             amxc_var_t* const retval,
-                             void* priv);
-
-void _interface_removed(const char* const event_name,
-                        const amxc_var_t* const event_data,
-                        void* const priv);
-
-void _interface_toggle(const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
-
-void _interface_update(const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
-
-
-void _interface_status_change(const char* const event_name,
-                              const amxc_var_t* const event_data,
-                              void* const priv);
+amxc_llist_t* time_server_get_allowed_interfaces(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __TIME_MANAGER_SERVER_H__
+#endif // __TIME_MAMANGER_SERVER_H__
+

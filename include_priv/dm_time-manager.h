@@ -103,6 +103,9 @@ amxd_status_t _read_current_local_time(amxd_object_t* object,
                                        amxc_var_t* const retval,
                                        void* priv);
 
+void _count_changed(const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    void* const priv);
 #ifdef __cplusplus
 }
 #endif

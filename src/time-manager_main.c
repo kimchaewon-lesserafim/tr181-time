@@ -66,7 +66,7 @@
 
 #include "time-manager.h"
 #include "client/time-manager_client.h"
-#include "server/time-manager_server.h"
+#include "server/dm_time-manager_server.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 #include <amxm/amxm.h>
@@ -97,11 +97,6 @@ amxo_parser_t* PRIVATE time_get_parser(void) {
 
 amxd_object_t* PRIVATE time_dm_get_object(const char* dm_object) {
     return amxd_dm_findf(time_get_dm(), "%s", dm_object);
-}
-
-const char* PRIVATE time_get_prefix(void) {
-    const char* retval = amxc_var_constcast(cstring_t, amxo_parser_get_config(time_get_parser(), "prefix_"));
-    return retval;
 }
 
 static int time_mngr_load_time_controllers(void) {

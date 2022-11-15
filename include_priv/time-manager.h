@@ -103,8 +103,6 @@ amxd_object_t* PRIVATE time_dm_get_object(const char* dm_object);
 
 amxd_status_t update_time_dm_status_parameter(const char*);
 
-const char* PRIVATE time_get_prefix(void);
-
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   void* const priv);

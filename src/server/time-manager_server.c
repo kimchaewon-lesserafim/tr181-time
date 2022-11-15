@@ -64,173 +64,128 @@
 #include <stdlib.h>
 
 #include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
 
 #include "time-manager.h"
-#include "server/time-manager_server.h"
-#include "server/time_server.h"
-#include "server/time_server_interface.h"
-#include "server/netmodel.h"
-#include "time-manager_soc_utils.h"
+#include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
-#include "client/time-manager_client.h"
-#include "utils.h"
 #include "ntp_daemon/service.h"
+#include "server/time-manager_server.h"
+#include "server/firewall.h"
+#include "server/netmodel.h"
+#include "utils.h"
+#include "netmodel/common_api.h"
 
-static time_app_t* app = NULL;
+static const char* time_server_status_string[] = {
+    "Disabled",
+    "Enabled",
+    "Error"
+};
 
-void server_init(time_app_t* time_app) {
-    if(NULL != time_app) {
-        app = time_app;
-        (void) time_server_init();
-        time_netmodel_init();
-    }
+static const char* time_server_status_to_string(time_server_status_t status) {
+    return TimeServer_Disabled <= status && TimeServer_Error >= status ? time_server_status_string[status] : "Unsupported";
 }
 
-void server_cleanup(void) {
-    if(NULL != app) {
-        time_server_cleanup();
-        app = NULL;
-        time_netmodel_cleanup();
-    }
-}
-
-void _server_toggle(UNUSED const char* const event_name,
-                    const amxc_var_t* const event_data,
-                    UNUSED void* const priv) {
-    amxd_object_t* time_object = NULL;
-    amxd_object_t* server_object = NULL;
-
-    server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    when_null(server_object, exit);
-
-    time_object = amxd_object_get_parent(server_object);
-    when_null(time_object, exit);
-
-    time_config_update(time_object);
-    time_server_update_status(server_object, time_object);
-
-    if(time_server_refresh(server_object, time_object) != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update all the time server interfaces");
-    } else {
-        SAH_TRACEZ_INFO(ME, "Successfully updated all the time server interfaces");
-    }
-
-exit:
-    return;
-}
-
-void _interface_added(UNUSED const char* const event_name,
-                      const amxc_var_t* const event_data,
-                      UNUSED void* const priv) {
-    amxd_object_t* intf_object = NULL;
-    amxd_object_t* intf_instance = NULL;
-    int instance_index = 0;
-    amxd_object_t* server_object = NULL;
-    amxd_object_t* time_object = NULL;
-    const char* prefix = time_get_prefix();
-    amxc_string_t server_path;
-    when_failed(amxc_string_init(&server_path, 128), exit);
-
-    time_object = amxd_dm_findf(time_get_dm(), "Time.");
-    when_null(time_object, exit);
-
-
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-
-    when_null(server_object, exit);
-    when_null(event_data, exit);
-
-    intf_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    when_null(intf_object, exit);
-    instance_index = GET_UINT32(event_data, "index");
-
-    intf_instance = amxd_object_get_instance(intf_object, NULL, instance_index);
-    when_null(intf_instance, exit);
-
-    (void) create_intf_info(intf_instance, server_object, time_object);
-
-exit:
-    amxc_string_clean(&server_path);
-    return;
-}
-
-void _interface_removed(UNUSED const char* const event_name,
-                        UNUSED const amxc_var_t* const event_data,
-                        UNUSED void* const priv) {
-    amxd_object_t* server_object = NULL;
-    amxd_object_t* time_object = NULL;
-    const char* prefix = time_get_prefix();
-
-    amxc_string_t server_path;
-    when_failed(amxc_string_init(&server_path, 128), exit);
-    time_object = amxd_dm_findf(time_get_dm(), "Time.");
-    when_null(time_object, exit);
-
-
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-
-    when_null(server_object, exit);
-
-    time_server_remove_interface(server_object, time_object);
-exit:
-    amxc_string_clean(&server_path);
-    return;
-}
-
-amxd_status_t _del_interface(amxd_object_t* object,
-                             amxd_param_t* param,
-                             amxd_action_t reason,
-                             const amxc_var_t* const args,
-                             amxc_var_t* const retval,
-                             void* priv) {
-    if(object != NULL) {
-        clear_intf_info((intf_info_t*) object->priv);
-    }
-
-    return amxd_action_object_destroy(object, param, reason, args, retval, priv);
-}
-
-void _interface_toggle(UNUSED const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       UNUSED void* const priv) {
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
-
-    if(NULL != interface) {
-        amxd_status_t ret = time_server_intf_refresh(interface);
-        if(ret != amxd_status_ok) {
-            SAH_TRACEZ_ERROR(ME, "Failed to update time server interface");
-        } else {
-            SAH_TRACEZ_INFO(ME, "Successfully updated time server interface");
+static time_server_status_t time_server_status_from_string(const char* status_str) {
+    time_server_status_t status = TimeServer_Disabled;
+    if(NULL != status_str) {
+        for(int i = Disabled; i <= Error; ++i) {
+            if(strcmp(status_str, time_server_status_string[i]) == 0) {
+                status = (time_server_status_t) i;
+                break;
+            }
         }
     }
+    return status;
 }
 
-void _interface_update(UNUSED const char* const event_name,
-                       const amxc_var_t* const event_data,
-                       UNUSED void* const priv) {
-    amxd_object_t* server_object = NULL;
+static time_server_status_t time_server_current_status(amxd_object_t* server) {
+    time_server_status_t status = TimeServer_Error;
+    char* status_str = NULL;
+    status_str = amxd_object_get_value(cstring_t, server, "Status", NULL);
+    when_null(status_str, exit);
+    status = time_server_status_from_string(status_str);
+
+exit:
+    free(status_str);
+    return status;
+}
+
+
+static amxd_status_t update_dm_time_server_status_parameter(amxd_object_t* server_instance, time_server_status_t status) {
+    amxd_trans_t transaction;
+    amxd_status_t rc = amxd_status_unknown_error;
+
+    when_null(server_instance, exit);
+
+    amxd_trans_init(&transaction);
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&transaction, server_instance);
+    amxd_trans_set_value(cstring_t, &transaction, "Status", time_server_status_to_string(status));
+
+    rc = amxd_trans_apply(&transaction, time_get_dm());
+    amxd_trans_clean(&transaction);
+
+exit:
+    return rc;
+}
+
+
+void time_server_init(void) {
+    //todo: fill init function
+}
+
+void time_server_cleanup(void) {
+    firewall_close_ntp_port();
+}
+
+amxd_status_t time_server_refresh(amxd_object_t* server) {
+    amxd_status_t ret = amxd_status_parameter_not_found;
+    const time_server_status_t current_status = time_server_current_status(server);
+    time_server_status_t status = TimeServer_Error;
+    server_info_t* info = NULL;
     amxd_object_t* time_object = NULL;
-    const char* prefix = time_get_prefix();
-    amxc_string_t server_path;
-    amxc_string_init(&server_path, 0);
+    amxd_object_t* servers_object = NULL;
+    bool is_enabled = false;
+    bool time_enabled = false;
+
+    when_null(server, exit);
+    info = (server_info_t*) server->priv;
 
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
+    time_enabled = time_dm_get_enable(time_object);
 
-    when_failed(amxc_string_appendf(&server_path, "%s%s", prefix, "TimeServer"), exit);
-    server_object = amxd_object_get_child(time_object, amxc_string_get(&server_path, 0));
-    when_null(server_object, exit);
+    is_enabled = time_dm_get_enable(server);
 
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    amxd_object_t* interface = amxd_dm_findf(time_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
-
-    if(NULL != interface) {
-        (void) update_intf_info(interface, server_object, time_object);
+    if((false == time_enabled) || (false == is_enabled)) {
+        status = TimeServer_Disabled;
+    } else {
+        if(NULL == info) {
+            status = TimeServer_Error;
+        } else {
+            status = (get_state_server(info) ? TimeServer_Enabled : TimeServer_Error);
+        }
     }
+
+    if(current_status != status) {
+        firewall_close_ntp_port();
+        servers_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
+        when_null(servers_object, exit);
+        amxd_object_for_all(servers_object, "[Enable == true].", firewall_open_ntp_port, NULL);
+        ret = update_dm_time_server_status_parameter(server, status);
+        when_failed_trace(ret, exit, ERROR, "Failed to apply a transaction to time_server_intf");
+    }
+
+    time_config_update(time_object);
+
+    ret = amxd_status_ok;
+
 exit:
-    amxc_string_clean(&server_path);
-    return;
+    return ret;
 }

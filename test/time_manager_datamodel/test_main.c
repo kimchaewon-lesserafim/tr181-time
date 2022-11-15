@@ -73,7 +73,6 @@ int main(void) {
         cmocka_unit_test(test_ntp_toggle),
         cmocka_unit_test(test_ntp_server_changed),
         cmocka_unit_test(test_update_time_and_clients_status),
-        cmocka_unit_test(test_ntp_set_enable),
         cmocka_unit_test(test_ntp_service_start)
     };
 

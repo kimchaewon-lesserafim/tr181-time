@@ -65,18 +65,11 @@
 #include <cmocka.h>
 #include <string.h>
 
-#include "timezone.h"
 #include "utils.h"
+#include "timezone.h"
 #include "test_timezone.h"
+#include "test_utils.h"
 
-
-int test_timezone_setup(UNUSED void** state) {
-    return 0;
-}
-
-int test_timezone_teardown(UNUSED void** state) {
-    return 0;
-}
 
 void test_is_posix_timezone(UNUSED void** state) {
     assert_true(is_posix_timezone("GMT0"));
@@ -85,3 +78,22 @@ void test_is_posix_timezone(UNUSED void** state) {
     assert_true(is_posix_timezone("EST-10EST,M10.1.0,M4.1.0/3"));
 }
 
+void test_timezone_update(UNUSED void** state) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* time = amxd_dm_findf(dm, "Time.");
+    char* timezone = NULL;
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+
+    amxd_trans_select_pathf(&transaction, "Time.");
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_set_value(cstring_t, &transaction, "LocalTimeZone", "EST-10EST,M10.1.0,M4.1.0/3");
+
+    amxd_trans_apply(&transaction, dm);
+    test_time_handle_events();
+    timezone = amxd_object_get_value(cstring_t, time, "LocalTimeZone", NULL);
+
+    assert_string_equal(timezone, "EST-10EST,M10.1.0,M4.1.0/3");
+    free(timezone);
+    amxd_trans_clean(&transaction);
+}

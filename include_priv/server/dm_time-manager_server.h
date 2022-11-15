@@ -1,8 +1,6 @@
 /****************************************************************************
 **
-** SPDX-License-Identifier: BSD-2-Clause-Patent
-**
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,42 +58,48 @@
 **
 ****************************************************************************/
 
-#if !defined(__TIME_SERVER_INTERFACE_H__)
-#define __TIME_SERVER_INTERFACE_H__
+#if !defined(__DM_TIME_MANAGER_SERVER_H__)
+#define __DM_TIME_MANAGER_SERVER_H__
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include <stdbool.h>
-#include <stdint.h>
-
 #include <amxc/amxc.h>
-#include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_dm.h>
 
-typedef enum {
-    Interface_Disabled,
-    Interface_Enabled,
-    Interface_Error
-} time_server_intf_status_t;
+#include "utils.h"
 
-const char* time_server_intf_status_to_string(time_server_intf_status_t);
+void server_init(time_app_t* time_app);
 
-time_server_intf_status_t time_server_intf_status_from_string(const char*);
+void server_cleanup(void);
 
-bool time_server_intf_enabled(amxd_object_t* intf);
+void _server_toggle(const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    void* const priv);
 
-char* time_server_intf_value(amxd_object_t* intf);
+void _server_added(const char* const event_name,
+                   const amxc_var_t* const event_data,
+                   void* const priv);
 
-amxd_status_t update_dm_time_server_intf_status_parameter(amxd_object_t* intf, time_server_intf_status_t status);
+amxd_status_t _del_server(amxd_object_t* object,
+                          amxd_param_t* param,
+                          amxd_action_t reason,
+                          const amxc_var_t* const args,
+                          amxc_var_t* const retval,
+                          void* priv);
 
-amxd_status_t PRIVATE time_server_intf_refresh(amxd_object_t* intf);
+void _server_interface_changed(const char* const event_name,
+                               const amxc_var_t* const event_data,
+                               void* const priv);
 
+void _server_changed(const char* const event_name,
+                     const amxc_var_t* const event_data,
+                     void* const priv);
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __TIME_SERVER_INTERFACE_H__
+#endif // __DM_TIME_MANAGER_SERVER_H__

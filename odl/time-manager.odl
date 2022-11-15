@@ -60,9 +60,7 @@
 
 %config {
     name = "time-manager";
-    import-dbg = true;
-
-    prefix_ = "X_PRPL-COM_";
+    import-dbg = false;
 
     // SAHTRACE
     sahtrace = {
@@ -76,9 +74,9 @@
     // main files
     definition_file = "${name}_definition.odl";
     time_client_definition = "${name}_client_definition.odl";
-    time_server_definition = "${name}_prpl_timeserver_definition.odl";
+    time_server_definition = "${name}_server_definition.odl";
     defaults_file = "${name}_defaults.odl";
-    save_file = "${rw_data_path}/${name}/odl/${name}.odl";
+
     storage-path = "${rw_data_path}/${name}";
 
     odl = {

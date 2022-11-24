@@ -75,7 +75,8 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxp_signal_t* signal_handler = NULL;
 
-static const char* odl_defs = "../test_utils/time-manager_test.odl";
+static const char* test_odl_defs = "../test_utils/time-manager_test.odl";
+static const char* odl_defs = "../../odl/time-manager_definition.odl";
 
 amxd_dm_t* test_get_dm(void) {
     return &dm;
@@ -123,6 +124,7 @@ int test_time_plugin_setup(UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(&parser, "server_interface_changed", AMXO_FUNC(_server_interface_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "count_changed", AMXO_FUNC(_count_changed)), 0);
 
+    assert_int_equal(amxo_parser_parse_file(&parser, test_odl_defs, root_obj), 0);
     assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
     amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
 

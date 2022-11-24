@@ -71,17 +71,13 @@
         "time-main" = 200
     };
 
+    dm-eventing-enabled = true;
+
     // main files
     definition_file = "${name}_definition.odl";
-    time_client_definition = "${name}_client_definition.odl";
-    time_server_definition = "${name}_server_definition.odl";
-    defaults_file = "${name}_defaults.odl";
+    storage-path = "${rw_data_path}/${name}/";
 
-    storage-path = "${rw_data_path}/${name}";
-
-    odl = {
-        load-dm-events = true,
-        dm-load = true,
+    %global odl = {
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
@@ -100,9 +96,6 @@ import "mod-dmext.so";
 import "${name}.so" as "${name}";
 
 include "${definition_file}";
-include "${time_client_definition}";
-include "${time_server_definition}";
-include "${defaults_file}";
 
 requires "NetModel.Intf.";
 requires "Firewall.";

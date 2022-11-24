@@ -209,7 +209,7 @@ static void open_server_nm_queries(cstring_t ip_path, server_info_t* info) {
 }
 //todo change callback
 static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
-    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_this,
+    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_down,
                                           client_changed_state_cb, (void*) info);
 }
 

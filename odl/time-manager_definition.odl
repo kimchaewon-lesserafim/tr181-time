@@ -80,6 +80,9 @@
     }
 }
 
+include "time-manager_client_definition.odl";
+include "time-manager_server_definition.odl";
+
 %populate {
     on event "dm:object-changed" call time_toggle
         filter 'path == "Time." && contains("parameters.Enable")';

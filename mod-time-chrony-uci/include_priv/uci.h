@@ -83,9 +83,7 @@ int uci_call(const char* method, amxc_var_t* args, amxc_var_t* ret);
 int uci_enable_set(bool server, bool enable, amxc_var_t* ret);
 int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret);
 bool uci_enable_get(bool server, amxc_var_t* ret);
-const char* uci_timezone_get(amxc_var_t* ret);
 int uci_timezone_set(const char* timezone, amxc_var_t* ret);
-const char* uci_servers_get(amxc_var_t* ret);
 int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret);
 int uci_apply_chorny_config(void);
 

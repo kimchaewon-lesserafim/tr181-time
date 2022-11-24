@@ -1,27 +1,5 @@
-%config{
-    prefix_ = "X_PRPL-COM_";
-}
-
-include "../../odl/time-manager_definition.odl";
-include "../../odl/time-manager_client_definition.odl";
-include "../../odl/time-manager_server_definition.odl";
-
-%populate {
-    object Time {
-        parameter Enable = true;
-        parameter TimeController = "mod-time-dummy";
-        parameter SupportedTimeControllers  = "mod-time-dummy, mod-config-invalid";
-    }
-    object 'Time.Client.' {
-        instance add(1, "test_client1"){
-            parameter Enable = true;
-            parameter Interface = "Device.IP.Interface.2.";
-        }
-    }
-    object 'Time.Server.'{
-        instance add(1, "test_interface"){
-            parameter Enable = false;
-            parameter Interface = "Device.IP.Interface.3.";
-        }
-    }
+%config {
+    %global odl = {
+        dm-defaults = "../test_utils/time-manager_test_defaults.odl"
+    };
 }

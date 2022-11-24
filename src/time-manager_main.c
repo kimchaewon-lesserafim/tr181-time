@@ -139,6 +139,8 @@ int _time_main(int reason,
 
         app.dm = dm;
         app.parser = parser;
+        amxo_parser_parse_string(parser, "?include '${odl.directory}/${name}.odl':'${odl.dm-defaults}';",
+                                 amxd_dm_get_root(dm));
         time_mngr_load_time_controllers();
         time_config_init();
         ntp_init();

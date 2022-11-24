@@ -215,24 +215,6 @@ bool uci_enable_get(bool server, amxc_var_t* ret) {
     return is_enabled;
 }
 
-const char* uci_timezone_get(amxc_var_t* ret) {
-    const char* timezone = NULL;
-
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "system");
-    when_failed(uci_call("get", &uci_args, ret), exit);
-
-
-    timezone = GETP_CHAR(ret, "0.values.0.timezone");
-
-exit:
-    return timezone;
-}
-
 int uci_timezone_set(const char* timezone, amxc_var_t* ret) {
     bool retval = 0;
     amxc_var_t uci_args;
@@ -255,23 +237,6 @@ int uci_timezone_set(const char* timezone, amxc_var_t* ret) {
 
 exit:
     return retval;
-}
-
-const char* uci_servers_get(amxc_var_t* ret) {
-    const char* servers = NULL;
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "timeserver");
-    when_failed(uci_call("get", &uci_args, ret), exit);
-
-    servers = GETP_CHAR(ret, "0.values.ntp.server");
-
-exit:
-    return servers;
-
 }
 
 static int delete_chrony_pools(amxc_var_t* ret) {
@@ -567,13 +532,18 @@ int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = 0;
     amxc_var_t uci_args;
     amxc_var_init(&uci_args);
+    uint32_t try_removal = 0;
+    uint32_t max_removal = 100;
 
     retval = delete_chrony_pools(ret);
-    while(retval == 0) {
+    while(retval == 0 && max_removal > try_removal) {
+        try_removal += 1;
         retval = delete_chrony_pools(ret);
     }
+    try_removal = 0;
     retval = delete_chrony_allow(ret);
-    while(retval == 0) {
+    while(retval == 0 && max_removal > try_removal) {
+        try_removal += 1;
         retval = delete_chrony_allow(ret);
     }
 

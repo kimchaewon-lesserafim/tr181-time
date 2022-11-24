@@ -1,3 +1,9 @@
+time-manager (2.1.7) unstable; urgency=medium
+
+  * [tr181-time] create unit tests for uci-chrony module
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 24 Nov 2022 11:13:47 +0000
+
 time-manager (2.1.6) unstable; urgency=medium
 
   * [tr181-time] BBF Time Manager Datamodel Evolutions: Time.Server.

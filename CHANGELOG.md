@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.7 - 2022-11-24(11:13:46 +0000)
+
+### Changes
+
+- [tr181-time] create unit tests for uci-chrony module
+
 ## Release v2.1.6 - 2022-11-15(14:01:47 +0000)
 
 ### Changes

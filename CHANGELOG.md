@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.8 - 2022-12-02(12:44:08 +0000)
+
+### Changes
+
+- [prpl][Timeplugin] The timeserver must not start until the Time client has synced the time correctly.
+
 ## Release v2.1.7 - 2022-11-24(11:13:46 +0000)
 
 ### Changes

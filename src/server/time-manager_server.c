@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -153,6 +153,7 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
     amxd_object_t* servers_object = NULL;
     bool is_enabled = false;
     bool time_enabled = false;
+    bool time_initialized = false;
 
     when_null(server, exit);
     info = (server_info_t*) server->priv;
@@ -160,6 +161,7 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
     time_enabled = time_dm_get_enable(time_object);
+    time_initialized = is_initialized(time_object);
 
     is_enabled = time_dm_get_enable(server);
 
@@ -171,6 +173,10 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
         } else {
             status = (get_state_server(info) ? TimeServer_Enabled : TimeServer_Error);
         }
+    }
+
+    if(!time_initialized && is_enabled) {
+        status = TimeServer_Error;
     }
 
     if(current_status != status) {

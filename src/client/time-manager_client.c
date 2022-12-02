@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -102,17 +102,19 @@ static amxd_status_t time_disable_all(amxd_object_t* time_object) {
 
     update_time_dm_status_parameter(status);
     clients = amxd_object_get_child(time_object, "Client");
+    when_null(clients, exit);
 
-    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
-        amxc_llist_for_each(iter, &clients->instances) {
-            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
-            changed = ntp_sync_state(&state, time_object, client);
-            const char* client_status = sync_state_to_string(state);
-            if(changed) {
-                update_client_dm_status_parameter(client_status, client);
-            }
+    amxd_object_for_each(instance, iter, clients) {
+        amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(client, next);
+        ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
+        changed = ntp_sync_state(&state, time_object, client);
+        const char* client_status = sync_state_to_string(state);
+        if(changed) {
+            update_client_dm_status_parameter(client_status, client);
         }
+next:
+        continue;
     }
 exit:
     return ret;
@@ -125,6 +127,7 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     bool clients_enabled = false;
     bool clients_synchronized = false;
     bool clients_unsynchronized = false;
+    bool clients_failed = false;
     bool changed = false;
     amxd_object_t* clients = NULL;
     const char* status = NULL;
@@ -136,26 +139,32 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     }
 
     clients = amxd_object_get_child(time_object, "Client");
-    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
-        amxc_llist_for_each(iter, &clients->instances) {
-            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
-            changed = ntp_sync_state(&state, time_object, client);
-            const char* client_status = sync_state_to_string(state);
+    when_null(clients, exit);
 
-            if(state == Synchronized) {
-                clients_synchronized = true;
-            }
-            if(state == Unsynchronized) {
-                clients_unsynchronized = true;
-            }
-            if(changed) {
-                update_client_dm_status_parameter(client_status, client);
-            }
-            if(time_dm_get_enable(client)) {
-                clients_enabled = true;
-            }
+    amxd_object_for_each(instance, iter, clients) {
+        amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(client, next);
+        ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
+        changed = ntp_sync_state(&state, time_object, client);
+        const char* client_status = sync_state_to_string(state);
+
+        if(state == Synchronized) {
+            clients_synchronized = true;
         }
+        if(state == Unsynchronized) {
+            clients_unsynchronized = true;
+        }
+        if(state == Error_FailedToSynchronize) {
+            clients_failed = true;
+        }
+        if(changed) {
+            update_client_dm_status_parameter(client_status, client);
+        }
+        if(time_dm_get_enable(client)) {
+            clients_enabled = true;
+        }
+next:
+        continue;
     }
     if(!clients_enabled) {
         status = "Disabled";
@@ -170,14 +179,17 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     if(clients_unsynchronized) {
         status = "Unsynchronized";
         update_time_dm_status_parameter(status);
+        goto exit;
+    }
+    if(clients_failed) {
+        status = "Error_FailedToSynchronize";
+        update_time_dm_status_parameter(status);
     } else {
         status = "Error";
         update_time_dm_status_parameter(status);
     }
 
-
 exit:
     return;
-
 }
 

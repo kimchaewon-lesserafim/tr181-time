@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -207,7 +207,7 @@ static void open_server_nm_queries(cstring_t ip_path, server_info_t* info) {
     info->addr_query = netmodel_openQuery_getAddrs(ip_path, "time-manager", "ipv4", netmodel_traverse_down,
                                                    server_ip_cb, (void*) info);
 }
-//todo change callback
+
 static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
     info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_down,
                                           client_changed_state_cb, (void*) info);
@@ -243,6 +243,7 @@ amxd_status_t create_client_info(amxd_object_t* obj) {
     obj->priv = info;
     info->obj = obj;
     info->state = false;
+    info->initial_sync = false;
 
     ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
     open_client_nm_queries(ip_path, info);

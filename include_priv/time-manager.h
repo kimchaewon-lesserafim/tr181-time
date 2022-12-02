@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -94,6 +96,8 @@ int _time_main(int reason,
 void time_init(time_app_t* time_app);
 void time_cleanup(void);
 void update_time_config_enable(amxd_object_t* time_object);
+bool is_initialized(amxd_object_t* time_object);
+void set_initialized(amxd_object_t* client_object);
 
 amxd_dm_t* PRIVATE time_get_dm(void);
 

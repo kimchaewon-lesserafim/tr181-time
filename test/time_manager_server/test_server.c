@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -103,8 +105,9 @@ void test_server_enable(UNUSED void** state) {
 
     status = amxd_object_get_value(cstring_t, server, "Status", NULL);
 
+    //this needs to be error until the init is complete
     assert_non_null(status);
-    assert_string_equal("Enabled", status);
+    assert_string_equal("Error", status);
     free(status);
 
     test_time_server_set_enable(false, 1);

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -69,6 +69,8 @@
 #include "client/ntp_object.h"
 #include "client/time-manager_client.h"
 #include "configuration/time_configuration.h"
+#include "server/netmodel.h"
+#include "server/time-manager_server.h"
 
 static time_app_t* app = NULL;
 
@@ -135,4 +137,54 @@ amxd_status_t update_time_dm_status_parameter(const char* value) {
 
 exit:
     return rc;
+}
+
+bool is_initialized(amxd_object_t* time_object) {
+    bool client_enable = false;
+    bool initialized = false;
+    amxd_object_t* clients = NULL;
+    when_null(time_object, exit);
+    clients = amxd_object_get_child(time_object, "Client");
+    when_null(clients, exit);
+
+    amxd_object_for_each(instance, iter, clients) {
+        amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(client, next);
+        client_info_t* info = (client_info_t*) client->priv;
+        when_null(info, next);
+        client_enable = time_dm_get_enable(client);
+        when_false(client_enable, next);
+        if(info->initial_sync) {
+            initialized = true;
+        }
+next:
+        continue;
+    }
+
+exit:
+    return initialized;
+}
+
+void set_initialized(amxd_object_t* client) {
+    when_null(client, exit);
+    amxd_object_t* servers = NULL;
+    amxd_object_t* time = NULL;
+    client_info_t* info = (client_info_t*) client->priv;
+    when_null(info, exit);
+    info->initial_sync = true;
+
+    time = amxd_dm_get_object(time_get_dm(), "Time");
+    when_null(time, exit);
+    servers = amxd_object_get_child(time, "Server");
+    when_null(servers, exit);
+
+    amxd_object_for_each(instance, iter, servers) {
+        amxd_object_t* server = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(server, next);
+        time_server_refresh(server);
+next:
+        continue;
+    }
+exit:
+    return;
 }

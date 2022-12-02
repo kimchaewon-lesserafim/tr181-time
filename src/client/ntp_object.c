@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -125,11 +127,17 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     current_status_str = amxd_object_get_value(cstring_t, client_object, "Status", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
 
-
     if(true == is_time_enabled) {
         if(true == is_client_enabled) {
             if(ntp_service_running()) {
                 *state = mod_time_execute_function("service-state", module, &data);
+                if((*state != Synchronized) && !is_initialized(time_object)) {
+                    *state = Error_FailedToSynchronize;
+                } else {
+                    if(current_state == Error_FailedToSynchronize) {
+                        set_initialized(client_object);
+                    }
+                }
             } else {
                 *state = Error;
             }

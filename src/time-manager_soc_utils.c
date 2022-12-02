@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -158,19 +158,19 @@ static void mod_time_build_clients_structure(amxd_object_t* time, amxc_var_t* da
     when_null(time, exit);
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     clients = amxd_object_get_child(time, "Client");
+    when_null(clients, exit);
 
-    if((NULL != clients) && (0u != amxd_object_get_instance_count(clients))) {
-        amxc_llist_for_each(iter, &clients->instances) {
-            amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            client_info_t* info = (client_info_t*) client->priv;
-            when_null(info, next);
-            if(info->state) {
-                index += 1;
-                mod_time_append_client(client, data, index);
-            }
-next:
-            continue;
+    amxd_object_for_each(instance, iter, clients) {
+        amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(client, next);
+        client_info_t* info = (client_info_t*) client->priv;
+        when_null(info, next);
+        if(info->state) {
+            index += 1;
+            mod_time_append_client(client, data, index);
         }
+next:
+        continue;
     }
 
 exit:
@@ -179,25 +179,29 @@ exit:
 
 static void mod_time_build_servers_structure(amxd_object_t* time, amxc_var_t* data) {
     uint32_t index = 0;
+    bool time_initialized = false;
     amxd_object_t* servers = NULL;
 
     when_null(time, exit);
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    time_initialized = is_initialized(time);
+    when_false(time_initialized, exit);
     servers = amxd_object_get_child(time, "Server");
+    when_null(servers, exit);
 
-    if((NULL != servers) && (0u != amxd_object_get_instance_count(servers))) {
-        amxc_llist_for_each(iter, &servers->instances) {
-            amxd_object_t* server = amxc_llist_it_get_data(iter, amxd_object_t, it);
-            server_info_t* info = (server_info_t*) server->priv;
-            when_null(info, next);
-            if(info->state) {
-                index += 1;
-                mod_time_append_server(server, data, index);
-            }
-next:
-            continue;
+    amxd_object_for_each(instance, iter, servers) {
+        amxd_object_t* server = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        when_null(server, next);
+        server_info_t* info = (server_info_t*) server->priv;
+        when_null(info, next);
+        if(info->state) {
+            index += 1;
+            mod_time_append_server(server, data, index);
         }
+next:
+        continue;
     }
+
 exit:
     return;
 }

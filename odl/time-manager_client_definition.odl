@@ -28,7 +28,7 @@
             */
             %read-only string Status {
                 constraint enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
-                default "Unsynchronized";
+                default "Error_FailedToSynchronize";
             }
             /**
              * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference. \n

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -91,6 +91,7 @@ typedef struct server_info {
 typedef struct client_info {
     netmodel_query_t* query;
     bool state;
+    bool initial_sync;
     amxd_object_t* obj;
 } client_info_t;
 

@@ -1,3 +1,9 @@
+time-manager (2.1.9) unstable; urgency=medium
+
+  * [Config] coredump generation should be configurable
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 09 Dec 2022 09:31:47 +0000
+
 time-manager (2.1.8) unstable; urgency=medium
 
   * [prpl][Timeplugin] The timeserver must not start until the Time client has synced the time correctly.

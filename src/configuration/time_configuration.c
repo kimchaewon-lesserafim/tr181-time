@@ -173,7 +173,10 @@ void ntp_service_restart(void) {
     when_null(time, exit);
     module = time_get_time_ctrl(time);
 
-    mod_time_execute_function("service-restart", module, data);
+    if(time_is_initialized()) {
+        SAH_TRACEZ_INFO(ME, "Restarting chronyd");
+        mod_time_execute_function("service-restart", module, data);
+    }
 
 exit:
     amxc_var_delete(&data);

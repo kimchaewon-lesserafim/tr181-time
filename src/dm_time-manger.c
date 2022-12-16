@@ -101,6 +101,8 @@ void _time_toggle(const char* const event_name UNUSED,
         firewall_close_ntp_port();
     }
 
+    time_config_update(time_object);
+
     update_time_and_clients_status(time_object);
 exit:
     return;
@@ -111,7 +113,10 @@ void _update_local_timezone(UNUSED const char* const event_name,
                             UNUSED void* const priv) {
     amxd_object_t* time_object = NULL;
     time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    when_null(time_object, exit);
     time_config_update(time_object);
+exit:
+    return;
 }
 
 
@@ -183,6 +188,10 @@ void _count_changed(const char* const event_name UNUSED,
                     UNUSED void* const priv) {
     amxd_object_t* time_object = NULL;
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
     time_config_update(time_object);
+
+exit:
+    return;
 }
 

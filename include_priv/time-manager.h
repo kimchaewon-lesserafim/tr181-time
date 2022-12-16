@@ -87,6 +87,7 @@ typedef struct _time_app {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxp_timer_t* timer;
+    bool init_done;
 } time_app_t;
 
 int _time_main(int reason,
@@ -98,6 +99,7 @@ void time_cleanup(void);
 void update_time_config_enable(amxd_object_t* time_object);
 bool is_initialized(amxd_object_t* time_object);
 void set_initialized(amxd_object_t* client_object);
+bool time_is_initialized(void);
 
 amxd_dm_t* PRIVATE time_get_dm(void);
 

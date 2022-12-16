@@ -185,10 +185,8 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
         when_null(servers_object, exit);
         amxd_object_for_all(servers_object, "[Enable == true].", firewall_open_ntp_port, NULL);
         ret = update_dm_time_server_status_parameter(server, status);
-        when_failed_trace(ret, exit, ERROR, "Failed to apply a transaction to time_server_intf");
+        when_failed_trace(ret, exit, ERROR, "Failed to update server status");
     }
-
-    time_config_update(time_object);
 
     ret = amxd_status_ok;
 

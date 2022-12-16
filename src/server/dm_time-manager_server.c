@@ -97,10 +97,15 @@ void _server_added(UNUSED const char* const event_name,
                    const amxc_var_t* const event_data,
                    UNUSED void* const priv) {
     amxd_object_t* server_object = NULL;
+    amxd_object_t* instance = NULL;
     server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
-    when_null(server_object, exit);
+    when_null_trace(server_object, exit, ERROR, "Could not get template object");
 
-    create_server_info(server_object);
+    instance = amxd_object_get_instance(server_object, NULL, GET_UINT32(event_data, "index"));
+    when_null_trace(instance, exit, ERROR, "Could not get the added instance");
+
+    SAH_TRACEZ_INFO(ME, "Going to create server info");
+    create_server_info(instance);
 
 exit:
     return;
@@ -112,12 +117,17 @@ amxd_status_t _del_server(amxd_object_t* object,
                           const amxc_var_t* const args,
                           amxc_var_t* const retval,
                           void* priv) {
+    amxd_object_t* time_object = NULL;
     if(object != NULL) {
         clear_server_info((server_info_t*) object->priv);
     }
 
     time_server_refresh(object);
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+    time_config_update(time_object);
 
+exit:
     return amxd_action_object_destroy(object, param, reason, args, retval, priv);
 }
 
@@ -138,9 +148,13 @@ void _server_changed(UNUSED const char* const event_name,
                      UNUSED void* const priv) {
 
     amxd_object_t* server_object = NULL;
+    amxd_object_t* time_object = NULL;
     server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(server_object, exit);
     time_server_refresh(server_object);
+    when_null(time_object, exit);
+    time_config_update(time_object);
 exit:
     return;
 }

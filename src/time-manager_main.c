@@ -77,14 +77,12 @@ void _print_event(UNUSED const char* const sig_name,
                   UNUSED const amxc_var_t* const data,
                   UNUSED void* const priv) {
 
-#ifdef DM_TRACING
     printf("event received - %s\n", sig_name);
     if(data != NULL) {
         printf("Event data = \n");
         fflush(stdout);
         amxc_var_dump(data, STDOUT_FILENO);
     }
-#endif
 }
 
 amxd_dm_t* PRIVATE time_get_dm(void) {
@@ -131,23 +129,42 @@ exit:
     return retval;
 }
 
+bool time_is_initialized(void) {
+    return app.init_done;
+}
+
 int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser) {
+
+    amxc_var_t* eventing = NULL;
+    bool orig_eventing = false;
+
     switch(reason) {
     case 0:                             // START
 
         app.dm = dm;
         app.parser = parser;
+        app.init_done = false; // Do not allow the actual ntp implementation to start
+
+        eventing = GET_ARG(&parser->config, "dm-eventing-enabled");
+        orig_eventing = GET_BOOL(eventing, NULL);
+        amxc_var_set(bool, eventing, false);
+        amxp_sigmngr_enable(&dm->sigmngr, false); // Disable events while loading odl
         amxo_parser_parse_string(parser, "?include '${odl.directory}/${name}.odl':'${odl.dm-defaults}';",
                                  amxd_dm_get_root(dm));
+        amxp_sigmngr_enable(&dm->sigmngr, true); // Enable events again
+        amxc_var_set(bool, eventing, orig_eventing);
+
         time_mngr_load_time_controllers();
-        time_config_init();
         ntp_init();
         time_init(&app);
         server_init(&app);
+
+        app.init_done = true; // Allow the implementation to start
+        time_config_init();   // Check all parameters and start the sync if necessary
         break;
-    case 1:                             // STOP
+    case 1:                   // STOP
         time_cleanup();
         server_cleanup();
         time_config_cleanup();

@@ -127,7 +127,7 @@
                  *
                  * @version 1.0
                 */
-                uint32 PacketsSetnt;
+                uint32 PacketsSent;
                 /**
                  * [StatsCounter32] Specifies the number of failed sent packets that the NTP server tried to sent.
                  *

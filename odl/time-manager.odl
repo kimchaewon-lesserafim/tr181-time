@@ -11,8 +11,6 @@
         "time-main" = 200
     };
 
-    dm-eventing-enabled = true;
-
     // main files
     definition_file = "${name}_definition.odl";
     storage-path = "${rw_data_path}/${name}/";

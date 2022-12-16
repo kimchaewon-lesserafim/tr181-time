@@ -76,25 +76,29 @@
 #include "configuration/time_configuration.h"
 
 static void subscribe_all_netmodel(void) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* server_object = NULL;
     amxd_object_t* client_object = NULL;
     amxd_object_t* server = NULL;
     amxd_object_t* client = NULL;
 
     server_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
-    when_null(server_object, exit);
+    when_null_trace(server_object, exit, WARNING, "No Server object found");
     client_object = amxd_dm_findf(time_get_dm(), "Time.Client");
-    when_null(client_object, exit);
+    when_null_trace(client_object, exit, WARNING, "No Client object found");
 
     amxd_object_for_each(instance, it, server_object) {
+        SAH_TRACEZ_INFO(ME, "Creating server info");
         server = amxc_container_of(it, amxd_object_t, it);
         create_server_info(server);
     }
     amxd_object_for_each(instance, it, client_object) {
+        SAH_TRACEZ_INFO(ME, "Creating client info");
         client = amxc_container_of(it, amxd_object_t, it);
         create_client_info(client);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
@@ -124,19 +128,37 @@ static void server_changed_state_cb(UNUSED const char* const sig_name,
                                     void* const priv) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = (server_info_t*) priv;
+    amxd_object_t* time_object = NULL;
 
     when_null(info, exit);
     when_null(info->obj, exit);
     when_null(data, exit);
 
+    // Check if query is opened correctly
+    if(amxc_var_is_null(data)) {
+        if(strcmp(sig_name, "Resolver") == 0) {
+            SAH_TRACEZ_INFO(ME, "Query interface path is still being resolved");
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Query is closed in NetModel, closing local query");
+            netmodel_closeQuery(info->query);
+            info->query = NULL;
+        }
+        goto exit;
+    }
+
     info->state = amxc_var_dyncast(bool, data);
 
     status = time_server_refresh(info->obj);
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+    time_config_update(time_object);
+
     when_failed(status, exit);
 
     SAH_TRACEZ_INFO(ME, "Successfully changed server object %s state to %d", info->obj->name, info->state);
-exit:
     when_failed_trace(status, exit, ERROR, "Failed to update the state for object");
+exit:
+    return;
 }
 
 static void client_changed_state_cb(UNUSED const char* const sig_name,
@@ -147,6 +169,18 @@ static void client_changed_state_cb(UNUSED const char* const sig_name,
 
     when_null(info, exit);
     when_null(info->obj, exit);
+
+    // Check if query is opened correctly
+    if(amxc_var_is_null(data)) {
+        if(strcmp(sig_name, "Resolver") == 0) {
+            SAH_TRACEZ_INFO(ME, "Query interface path is still being resolved");
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Query is closed in NetModel, closing local query");
+            netmodel_closeQuery(info->query);
+            info->query = NULL;
+        }
+        goto exit;
+    }
 
     info->state = amxc_var_dyncast(bool, data);
 
@@ -180,8 +214,21 @@ static void server_ip_cb(UNUSED const char* sig_name,
     const char* intf_addr = NULL;
     char* interface = NULL;
     uint32_t intf_prefix;
+    amxd_object_t* time_object = NULL;
     amxd_status_t status = amxd_status_unknown_error;
     var = GETI_ARG(data, 0);
+
+    // Check if query is opened correctly
+    if(amxc_var_is_null(data)) {
+        if(strcmp(sig_name, "Resolver") == 0) {
+            SAH_TRACEZ_INFO(ME, "Query interface path is still being resolved");
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Query is closed in NetModel, closing local query");
+            netmodel_closeQuery(info->query);
+            info->query = NULL;
+        }
+        goto exit;
+    }
 
     intf_addr = GETP_CHAR(var, "Address");
     intf_prefix = GETP_UINT32(var, "PrefixLen");
@@ -195,6 +242,9 @@ static void server_ip_cb(UNUSED const char* sig_name,
     interface = NULL;
 
     status = time_server_refresh(info->obj);
+    time_object = amxd_dm_findf(time_get_dm(), "Time.");
+    when_null(time_object, exit);
+    time_config_update(time_object);
     when_failed_trace(status, exit, ERROR, "Failed to update the interface object");
 exit:
     free(interface);
@@ -277,6 +327,7 @@ amxd_status_t update_client_info(amxd_object_t* obj) {
         info->state = false;
 
         ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+        SAH_TRACEZ_INFO(ME, "Open client queries for Interface \"%s\", object name = \"%s\"", ip_path, obj->name);
         open_client_nm_queries(ip_path, info);
         free(ip_path);
 
@@ -297,6 +348,7 @@ amxd_status_t create_server_info(amxd_object_t* obj) {
     server_info_t* info = NULL;
     cstring_t ip_path = NULL;
     amxd_status_t status = amxd_status_object_not_found;
+    amxd_object_t* time_object = NULL;
 
     when_null_trace(obj, exit, ERROR, "Failed to subscribe on netmodel, object was not found");
     when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel, priv was not null. For object: %s", obj->name);
@@ -306,6 +358,7 @@ amxd_status_t create_server_info(amxd_object_t* obj) {
     info->obj = obj;
 
     ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+    SAH_TRACEZ_INFO(ME, "Open server queries for Interface \"%s\", object name = \"%s\"", ip_path, obj->name);
     open_server_nm_queries(ip_path, info);
     free(ip_path);
     if((info->query != NULL) && (info->addr_query != NULL)) {
@@ -318,6 +371,9 @@ amxd_status_t create_server_info(amxd_object_t* obj) {
         status = amxd_status_unknown_error;
 
         time_server_refresh(obj);
+        time_object = amxd_dm_findf(time_get_dm(), "Time.");
+        when_null(time_object, exit);
+        time_config_update(time_object);
     }
 exit:
     return status;
@@ -327,16 +383,19 @@ amxd_status_t update_server_info(amxd_object_t* obj) {
     server_info_t* info = NULL;
     amxd_status_t status = amxd_status_object_not_found;
     cstring_t ip_path = NULL;
+    amxd_object_t* time_object = NULL;
 
     when_null(obj, exit);
 
     if(obj->priv == NULL) {
+        SAH_TRACEZ_INFO(ME, "Going to create server info");
         status = create_server_info(obj);
     } else {
         info = (server_info_t*) obj->priv;
         close_server_nm_queries(info);
 
         ip_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+        SAH_TRACEZ_INFO(ME, "Open server queries for Interface \"%s\", object name = \"%s\"", ip_path, obj->name);
         open_server_nm_queries(ip_path, info);
         free(ip_path);
         if((info->query != NULL) && (info->addr_query != NULL)) {
@@ -347,6 +406,9 @@ amxd_status_t update_server_info(amxd_object_t* obj) {
             clear_server_info((server_info_t*) info);
             status = amxd_status_unknown_error;
             when_failed(time_server_refresh(obj), exit);
+            time_object = amxd_dm_findf(time_get_dm(), "Time.");
+            when_null(time_object, exit);
+            time_config_update(time_object);
         }
     }
 exit:

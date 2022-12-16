@@ -103,6 +103,7 @@ void time_init(time_app_t* time_app) {
         ntp_sync_state_register_timer(app->timer);
         if(NULL != instance) {
             update_time_config_enable(instance);
+            time_config_update(instance);
         }
     }
 }
@@ -116,7 +117,6 @@ void time_cleanup(void) {
 }
 
 void update_time_config_enable(amxd_object_t* time_object) {
-    time_config_update(time_object);
     toggle_ntp_daemon_state(time_object);
 }
 
@@ -140,7 +140,6 @@ exit:
 }
 
 bool is_initialized(amxd_object_t* time_object) {
-    bool client_enable = false;
     bool initialized = false;
     amxd_object_t* clients = NULL;
     when_null(time_object, exit);
@@ -152,8 +151,6 @@ bool is_initialized(amxd_object_t* time_object) {
         when_null(client, next);
         client_info_t* info = (client_info_t*) client->priv;
         when_null(info, next);
-        client_enable = time_dm_get_enable(client);
-        when_false(client_enable, next);
         if(info->initial_sync) {
             initialized = true;
         }
@@ -185,6 +182,7 @@ void set_initialized(amxd_object_t* client) {
 next:
         continue;
     }
+    time_config_update(time);
 exit:
     return;
 }

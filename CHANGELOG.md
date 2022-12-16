@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.10 - 2022-12-16(08:12:05 +0000)
+
+### Changes
+
+- Excessive chronyd restarts
+
 ## Release v2.1.9 - 2022-12-09(09:31:47 +0000)
 
 ### Fixes

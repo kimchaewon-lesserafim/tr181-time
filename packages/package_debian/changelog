@@ -1,3 +1,9 @@
+time-manager (2.1.10) unstable; urgency=medium
+
+  * Excessive chronyd restarts
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 16 Dec 2022 08:12:05 +0000
+
 time-manager (2.1.9) unstable; urgency=medium
 
   * [Config] coredump generation should be configurable

@@ -139,7 +139,7 @@
                  *
                  * @version 1.0
                 */
-                uint32 PacketsRecieved;
+                uint32 PacketsReceived;
                 /**
                  * [StatsCounter32] Specifies the number of dropped packets.
                  *

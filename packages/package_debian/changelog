@@ -1,3 +1,9 @@
+time-manager (2.1.12) unstable; urgency=medium
+
+  * avoidable copies of strings, htables and lists
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 13:48:38 +0000
+
 time-manager (2.1.11) unstable; urgency=medium
 
   * Fix typos in odl ...

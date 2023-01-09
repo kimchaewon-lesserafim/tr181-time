@@ -1,3 +1,10 @@
+time-manager (2.1.11) unstable; urgency=medium
+
+  * Fix typos in odl ...
+  * init without clean on local variables
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 09:26:33 +0000
+
 time-manager (2.1.10) unstable; urgency=medium
 
   * Excessive chronyd restarts

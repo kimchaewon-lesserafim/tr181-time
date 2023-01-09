@@ -530,8 +530,6 @@ static void configure_chrony_pool(amxc_var_t* args) {
 
 int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = 0;
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
     uint32_t try_removal = 0;
     uint32_t max_removal = 100;
 

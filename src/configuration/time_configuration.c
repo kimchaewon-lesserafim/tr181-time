@@ -77,8 +77,6 @@
 static bool align_config_with_tr_181(amxd_object_t* time_object) {
     bool mismatched = true;
     amxd_object_t* server_object = NULL;
-    amxc_string_t server_path;
-    amxc_string_init(&server_path, 0);
     amxc_var_t* data = NULL;
     amxc_var_t* client_data = NULL;
     amxc_var_t* time_data = NULL;

@@ -81,7 +81,7 @@ extern "C"
 static inline const char* time_get_time_ctrl(amxd_object_t* time) {
     return time == NULL ? NULL : amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "TimeController"));
 }
-void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* interfaces_variant);
+void time_create_variant(amxd_object_t* time, amxc_var_t* data);
 int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data);
 int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret);
 int mod_time_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data, amxd_object_t* time);

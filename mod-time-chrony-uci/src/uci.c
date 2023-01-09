@@ -439,7 +439,6 @@ static void configure_chrony_allow(amxc_var_t* args) {
     char* server_interface_path = NULL;
     char* server_enable_path = NULL;
     bool server_enable = false;
-    amxc_string_t allow;
     uint32_t number = 0;
 
     for(uint32_t i = 0; i < servers; i++) {
@@ -449,12 +448,15 @@ static void configure_chrony_allow(amxc_var_t* args) {
         server_enable = GETP_BOOL(args, server_enable_path);
 
         if(server_enable) {
+            amxc_string_t allow;
+            amxc_var_t* tmp = NULL;
             amxc_var_init(&uci_args);
             amxc_string_init(&allow, 0);
             amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
             amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-            amxc_string_setf(&allow, "%s%d%s", "@allow[", number, "]");
-            amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&allow, 0));
+            amxc_string_setf(&allow, "@allow[%d]", number);
+            tmp = amxc_var_add_new_key(&uci_args, "section");
+            amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&allow));
             values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
             amxc_var_add_key(cstring_t, values, "interface", GETP_CHAR(args, server_interface_path));
 
@@ -472,22 +474,18 @@ static void configure_chrony_allow(amxc_var_t* args) {
 
 static void configure_chrony_pool(amxc_var_t* args) {
     uint32_t clients = GETP_UINT32(args, "Time.clients");
-    uint32_t id = 0;
-    uint32_t maxpoll = 0;
-    bool client_enable = false;
-    const char* iburst = NULL;
-    char* client_servers_path = NULL;
-    char* client_enable_path = NULL;
-    char* client_iburst_path = NULL;
-    char* client_maxpoll_path = NULL;
-    amxc_var_t uci_args;
-    amxc_var_t* values = NULL;
-    amxc_var_t* ret = NULL;
-    amxc_string_t pool;
-    amxc_var_t* server = NULL;
-
     int number = 0;
+
     for(uint32_t i = 0; i < clients; i++) {
+        char* client_servers_path = NULL;
+        char* client_enable_path = NULL;
+        char* client_iburst_path = NULL;
+        char* client_maxpoll_path = NULL;
+        bool client_enable = false;
+        const char* iburst = NULL;
+        uint32_t id = 0;
+        uint32_t maxpoll = 0;
+
         id = i + 1;
         client_servers_path = get_client_parameter_path("servers", id);
         client_enable_path = get_client_parameter_path("enable", id);
@@ -497,29 +495,30 @@ static void configure_chrony_pool(amxc_var_t* args) {
         iburst = (GETP_BOOL(args, client_iburst_path) ? "yes" : "no");
         maxpoll = GETP_UINT32(args, client_maxpoll_path);
         if(client_enable) {
-            amxc_llist_t* tmp = amxc_var_dyncast(amxc_llist_t, GETP_ARG(args, client_servers_path));
-            amxc_llist_for_each(iter, tmp) {
-                server = amxc_llist_it_get_data(iter, amxc_var_t, lit);
+            amxc_var_for_each(server, GETP_ARG(args, client_servers_path)) {
+                amxc_string_t pool;
+                amxc_var_t uci_args;
+                amxc_var_t* values = NULL;
+                amxc_var_t* tmp = NULL;
                 amxc_var_init(&uci_args);
                 amxc_string_init(&pool, 0);
                 amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
                 amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
                 amxc_string_setf(&pool, "%s%d%s", "@pool[", number, "]");
-                amxc_var_add_key(cstring_t, &uci_args, "section", amxc_string_get(&pool, 0));
+                tmp = amxc_var_add_new_key(&uci_args, "section");
+                amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&pool));
 
                 values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
                 amxc_var_add_key(cstring_t, values, "iburst", iburst);
                 amxc_var_add_key(uint32_t, values, "maxpoll", maxpoll);
                 amxc_var_add_key(cstring_t, values, "hostname", GETP_CHAR(server, NULL));
 
-                uci_call("set", &uci_args, ret);
+                uci_call("set", &uci_args, NULL);
                 number += 1;
 
                 amxc_var_clean(&uci_args);
                 amxc_string_clean(&pool);
             }
-
-            amxc_llist_delete(&tmp, variant_list_it_free);
         }
         free(client_iburst_path);
         free(client_servers_path);
@@ -532,6 +531,7 @@ int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = 0;
     uint32_t try_removal = 0;
     uint32_t max_removal = 100;
+    int count = 0;
 
     retval = delete_chrony_pools(ret);
     while(retval == 0 && max_removal > try_removal) {
@@ -550,10 +550,13 @@ int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
 
     create_chrony_dhcp_ntp_server();
     create_chrony_makestep();
-    for(int i = 0; i < count_chrony_ntp_servers(args); i++) {
+
+    count = count_chrony_ntp_servers(args);
+    for(int i = 0; i < count; i++) {
         create_chrony_pool();
     }
-    for(int i = 0; i < count_allowed(args); i++) {
+    count = count_allowed(args);
+    for(int i = 0; i < count; i++) {
         create_chrony_allow();
     }
 

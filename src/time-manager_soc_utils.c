@@ -96,7 +96,7 @@ exit:
 static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint32_t index) {
     bool enable = false;
     amxc_var_t* client_data = NULL;
-    amxc_var_t lservers;
+    amxc_var_t* lservers = NULL;
     uint32_t poll;
     uint32_t maxpoll;
     uint32_t minpoll;
@@ -106,8 +106,6 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
 
     enable = time_dm_get_enable(client);
     servers = amxd_object_get_param_value(client, "Servers");
-    amxc_var_init(&lservers);
-    amxc_var_convert(&lservers, servers, AMXC_VAR_ID_LIST);
 
     poll = amxd_object_get_value(uint32_t, client, "Poll", NULL);
     maxpoll = amxd_object_get_value(uint32_t, client, "MaxPoll", NULL);
@@ -119,7 +117,8 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
 
     client_data = amxc_var_add_key(amxc_htable_t, data, amxc_string_get(&client_name, 0), NULL);
     amxc_var_add_key(bool, client_data, "enable", enable);
-    amxc_var_add_key(amxc_llist_t, client_data, "servers", amxc_var_constcast(amxc_llist_t, &lservers));
+    lservers = amxc_var_add_key(amxc_llist_t, client_data, "servers", NULL);
+    amxc_var_convert(lservers, servers, AMXC_VAR_ID_LIST);
     amxc_var_add_key(uint32_t, client_data, "poll", poll);
     amxc_var_add_key(uint32_t, client_data, "maxpoll", maxpoll);
     amxc_var_add_key(uint32_t, client_data, "minpoll", minpoll);
@@ -127,7 +126,6 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
 
 exit:
     amxc_string_clean(&client_name);
-    amxc_var_clean(&lservers);
 }
 
 static void mod_time_append_server(amxd_object_t* server, amxc_var_t* data, uint32_t index) {
@@ -206,15 +204,16 @@ exit:
     return;
 }
 
-void time_create_variant(amxd_object_t* time, amxc_var_t* data, amxc_var_t* client_data, amxc_var_t* time_data, amxc_var_t* server_data) {
+void time_create_variant(amxd_object_t* time, amxc_var_t* data) {
+    amxc_var_t* tmp = NULL;
     when_null(time, exit);
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-    mod_time_build_time_structure(time, time_data);
-    mod_time_build_clients_structure(time, client_data);
-    mod_time_build_servers_structure(time, server_data);
-    amxc_var_add_key(amxc_htable_t, data, "Time", amxc_var_constcast(amxc_htable_t, time_data));
-    amxc_var_add_key(amxc_htable_t, data, "Clients", amxc_var_constcast(amxc_htable_t, client_data));
-    amxc_var_add_key(amxc_htable_t, data, "Servers", amxc_var_constcast(amxc_htable_t, server_data));
+    tmp = amxc_var_add_key(amxc_htable_t, data, "Time", NULL);
+    mod_time_build_time_structure(time, tmp);
+    tmp = amxc_var_add_key(amxc_htable_t, data, "Clients", NULL);
+    mod_time_build_clients_structure(time, tmp);
+    tmp = amxc_var_add_key(amxc_htable_t, data, "Servers", NULL);
+    mod_time_build_servers_structure(time, tmp);
 
 exit:
     return;

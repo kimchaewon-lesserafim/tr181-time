@@ -77,36 +77,28 @@
 static bool align_config_with_tr_181(amxd_object_t* time_object) {
     bool mismatched = true;
     amxd_object_t* server_object = NULL;
-    amxc_var_t* data = NULL;
-    amxc_var_t* client_data = NULL;
-    amxc_var_t* time_data = NULL;
-    amxc_var_t* server_data = NULL;
+    amxc_var_t data;
+    const char* module = NULL;
 
-    amxc_var_new(&data);
-    amxc_var_new(&client_data);
-    amxc_var_new(&time_data);
-    amxc_var_new(&server_data);
+    amxc_var_init(&data);
 
     when_null(time_object, exit);
-    const char* module = time_get_time_ctrl(time_object);
+    module = time_get_time_ctrl(time_object);
 
-    time_create_variant(time_object, data, client_data, time_data, server_data);
+    time_create_variant(time_object, &data);
 
-    mod_time_execute_function("set-timezone", module, data);
-    mod_time_execute_function("align-with-tr181", module, data);
-    mod_time_execute_function("set-enable", module, data);
-    mod_time_execute_function("set-server-enable", module, data);
-    mod_time_execute_function("write-ntp-config-file", module, data);
+    mod_time_execute_function("set-timezone", module, &data);
+    mod_time_execute_function("align-with-tr181", module, &data);
+    mod_time_execute_function("set-enable", module, &data);
+    mod_time_execute_function("set-server-enable", module, &data);
+    mod_time_execute_function("write-ntp-config-file", module, &data);
 
     when_null(server_object, exit);
 
     mismatched = false;
 
 exit:
-    amxc_var_delete(&data);
-    amxc_var_delete(&client_data);
-    amxc_var_delete(&time_data);
-    amxc_var_delete(&server_data);
+    amxc_var_clean(&data);
     return mismatched;
 }
 static void update_ntp_config(void) {

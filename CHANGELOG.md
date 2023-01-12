@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.13 - 2023-01-12(10:01:33 +0000)
+
+### Changes
+
+- [time-manager] Excessive chronyd restarts
+
 ## Release v2.1.12 - 2023-01-09(13:48:37 +0000)
 
 ### Fixes

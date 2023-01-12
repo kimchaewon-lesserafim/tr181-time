@@ -1,3 +1,9 @@
+time-manager (2.1.13) unstable; urgency=medium
+
+  * [time-manager] Excessive chronyd restarts
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 12 Jan 2023 10:01:38 +0000
+
 time-manager (2.1.12) unstable; urgency=medium
 
   * avoidable copies of strings, htables and lists

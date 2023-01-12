@@ -74,26 +74,27 @@
 #include "ntp_daemon/service.h"
 #include "server/time-manager_server.h"
 
-static bool align_config_with_tr_181(amxd_object_t* time_object) {
+static bool update_ntp_config(amxd_object_t* time_object) {
     bool mismatched = true;
-    amxd_object_t* server_object = NULL;
+    bool enable = false;
     amxc_var_t data;
     const char* module = NULL;
 
     amxc_var_init(&data);
 
     when_null(time_object, exit);
+    enable = time_dm_get_enable(time_object);
     module = time_get_time_ctrl(time_object);
 
     time_create_variant(time_object, &data);
 
-    mod_time_execute_function("set-timezone", module, &data);
-    mod_time_execute_function("align-with-tr181", module, &data);
-    mod_time_execute_function("set-enable", module, &data);
-    mod_time_execute_function("set-server-enable", module, &data);
-    mod_time_execute_function("write-ntp-config-file", module, &data);
+    when_false(mod_time_execute_function("update-ntp-config", module, &data), exit);
 
-    when_null(server_object, exit);
+    if(!enable) {
+        if(ntp_service_running()) {
+            ntp_service_terminate();
+        }
+    }
 
     mismatched = false;
 
@@ -101,25 +102,12 @@ exit:
     amxc_var_clean(&data);
     return mismatched;
 }
-static void update_ntp_config(void) {
-    amxd_object_t* time = time_dm_get_object("Time");
-    bool enable = false;
-
-    enable = time_dm_get_enable(time);
-    if(enable) {
-        ntp_service_restart();
-    } else {
-        if(ntp_service_running()) {
-            ntp_service_terminate();
-        }
-    }
-
-}
 
 void time_config_update(amxd_object_t* time_object) {
     when_null(time_object, exit);
-    align_config_with_tr_181(time_object);
-    update_ntp_config();
+    if(time_is_initialized()) {
+        update_ntp_config(time_object);
+    }
 exit:
     return;
 }
@@ -152,23 +140,4 @@ exit:
     amxc_var_delete(&data);
     return retval;
 
-}
-
-void ntp_service_restart(void) {
-    amxd_object_t* time = time_dm_get_object("Time");
-    amxc_var_t* data;
-    const char* module = NULL;
-
-    amxc_var_new(&data);
-    when_null(time, exit);
-    module = time_get_time_ctrl(time);
-
-    if(time_is_initialized()) {
-        SAH_TRACEZ_INFO(ME, "Restarting chronyd");
-        mod_time_execute_function("service-restart", module, data);
-    }
-
-exit:
-    amxc_var_delete(&data);
-    return;
 }

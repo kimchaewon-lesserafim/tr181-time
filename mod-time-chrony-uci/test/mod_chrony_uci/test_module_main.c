@@ -70,15 +70,8 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_can_load_module),
-        cmocka_unit_test(test_set_enable),
-        cmocka_unit_test(test_set_server_enable),
-        cmocka_unit_test(test_set_timezone),
-        cmocka_unit_test(test_align_with_tr181),
-        cmocka_unit_test(test_write_chrony_config),
-        cmocka_unit_test(test_apply_chrony_config),
+        cmocka_unit_test(test_update_ntp_config),
         cmocka_unit_test(test_init_daemon),
-        cmocka_unit_test(test_service_start),
-        cmocka_unit_test(test_service_restart),
         cmocka_unit_test(test_service_running),
         cmocka_unit_test(test_service_terminate),
         cmocka_unit_test(test_service_state),

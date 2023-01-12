@@ -97,8 +97,10 @@ int _time_main(int reason,
 void time_init(time_app_t* time_app);
 void time_cleanup(void);
 void update_time_config_enable(amxd_object_t* time_object);
+//the is_initialized and set initialized functions are there to check if the time manager has been synchronized at least once
 bool is_initialized(amxd_object_t* time_object);
 void set_initialized(amxd_object_t* client_object);
+//this function checks the startup routine and will return true after initialization of the plugin
 bool time_is_initialized(void);
 
 amxd_dm_t* PRIVATE time_get_dm(void);

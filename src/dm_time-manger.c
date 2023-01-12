@@ -137,7 +137,6 @@ amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,
                                                   const amxc_var_t* const args,
                                                   UNUSED amxc_var_t* const retval,
                                                   UNUSED void* priv) {
-
     amxd_status_t status = amxd_status_invalid_value;
 
     const char* current_value = amxc_var_constcast(cstring_t, &param->value);
@@ -160,7 +159,6 @@ amxd_status_t _read_current_local_time(UNUSED amxd_object_t* object,
                                        UNUSED const amxc_var_t* const args,
                                        UNUSED amxc_var_t* const retval,
                                        UNUSED void* priv) {
-
     amxc_ts_t now;
     amxc_ts_now(&now);
 

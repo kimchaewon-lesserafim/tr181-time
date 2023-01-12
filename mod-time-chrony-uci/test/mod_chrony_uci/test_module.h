@@ -64,18 +64,10 @@
 #define __TEST_MODULE_H__
 
 void test_can_load_module(void** state);
-void test_set_enable(void** state);
-void test_set_server_enable(void** state);
-void test_set_timezone(void** state);
-void test_align_with_tr181(void** state);
-void test_write_chrony_config(void** state);
-void test_apply_chrony_config(void** state);
 void test_init_daemon(void** state);
-void test_service_start(void** state);
-void test_service_restart(void** state);
 void test_service_state(void** state);
 void test_service_running(void** state);
 void test_service_terminate(void** state);
-
+void test_update_ntp_config(void** state);
 
 #endif // __TEST_MODULE_H__

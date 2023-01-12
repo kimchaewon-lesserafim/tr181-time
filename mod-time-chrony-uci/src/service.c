@@ -64,7 +64,7 @@
 #include "mod_time_chrony.h"
 #include "service.h"
 
-#define TERMINATE_TIMEOUT_MS (10)
+#define TERMINATE_TIMEOUT_MS (50)
 #define CRASH_THRESHOLD (5u)
 #define CLEANUP_INTERVAL (60000)
 #define PROCESS_STILL_RUNNING (1)

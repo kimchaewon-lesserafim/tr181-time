@@ -62,12 +62,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include "uci.h"
 #include "utils.h"
 #include "stdlib.h"
 
 #define ME "uci"
-#define CFG_RELOAD_TIMEOUT (200)
+#define CFG_RELOAD_TIMEOUT (400)
 #include <amxp/amxp.h>
 #include <amxd/amxd_types.h>
 #include <amxb/amxb.h>
@@ -102,14 +103,13 @@ static bool uci_service_reload(const char* service, const char* command) {
     }
     break;
     }
-
     amxp_subproc_delete(&reload_config);
 
 exit:
     return rc;
 }
 
-int uci_commit_time(amxb_bus_ctx_t* ctx) {
+static int uci_commit_time(amxb_bus_ctx_t* ctx) {
     int retval = 0;
 
     amxc_var_t args;
@@ -135,13 +135,13 @@ int uci_commit_time(amxb_bus_ctx_t* ctx) {
     return retval;
 }
 
-int uci_call(const char* method, amxc_var_t* args, amxc_var_t* ret) {
+static int uci_call(const char* method, amxc_var_t* args, amxc_var_t* ret) {
     int rv = 0;
     amxb_bus_ctx_t* ctx = amxb_be_who_has("uci.");
 
     rv = amxb_call(ctx, "uci.", method, args, ret, 5);
     if(rv != AMXB_STATUS_OK) {
-        SAH_TRACEZ_ERROR(ME, "failed to call UCI %s, function returned %d", method, rv);
+        SAH_TRACEZ_INFO(ME, "failed to call UCI %s, function returned %d", method, rv);
         goto exit;
     }
 
@@ -151,7 +151,30 @@ exit:
     return rv;
 }
 
-int uci_enable_set(bool server, bool enable, amxc_var_t* ret) {
+static int uci_timezone_set(const char* timezone, amxc_var_t* ret) {
+    bool retval = 0;
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
+    amxc_var_add_key(cstring_t, &uci_args, "type", "system");
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(cstring_t, values, "timezone", timezone);
+
+    retval = uci_call("set", &uci_args, ret);
+    amxc_var_clean(&uci_args);
+
+    when_failed(retval, exit);
+    retval = uci_service_reload("/etc/init.d/system", "reload");
+
+exit:
+    return retval;
+}
+
+static int uci_enable_set(bool server, bool enable, amxc_var_t* ret) {
     int retval = -1;
     amxc_var_t uci_args;
     amxc_var_init(&uci_args);
@@ -176,7 +199,7 @@ int uci_enable_set(bool server, bool enable, amxc_var_t* ret) {
 
 }
 
-int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
+static int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
     int retval = -1;
     amxc_var_t uci_args;
     amxc_var_init(&uci_args);
@@ -195,45 +218,72 @@ int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
 
 }
 
-bool uci_enable_get(bool server, amxc_var_t* ret) {
-    bool is_enabled = 0;
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
+static bool get_server_enable(amxc_var_t* args) {
+    bool enable = false;
+    uint32_t servers = GETP_UINT32(args, "Time.servers");
+    char* server_enable_path = NULL;
+    uint32_t id = 0;
+    when_null(args, exit);
 
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "timeserver");
-
-    uci_call("get", &uci_args, ret);
-    if(server) {
-        is_enabled = GETP_BOOL(ret, "0.values.ntp.enable_server");
-    } else {
-        is_enabled = GETP_BOOL(ret, "0.values.ntp.enabled");
+    for(uint32_t i = 0; i < servers; i++) {
+        id = i + 1;
+        server_enable_path = get_server_parameter_path("enable", id);
+        if(GETP_BOOL(args, server_enable_path)) {
+            enable = true;
+        }
+        free(server_enable_path);
     }
 
-    amxc_var_clean(&uci_args);
-    return is_enabled;
+exit:
+    return enable;
 }
 
-int uci_timezone_set(const char* timezone, amxc_var_t* ret) {
-    bool retval = 0;
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* values = NULL;
+static int align_with_tr181(amxc_var_t* args,
+                            amxc_var_t* ret) {
+    int retval = -1;
+    when_null(args, exit);
+    bool enable = GETP_BOOL(args, "Time.enable");
+    bool client_enable = false;
+    const char* timezone = GETP_CHAR(args, "Time.timezone");
+    uint32_t clients = GETP_UINT32(args, "Time.clients");
+    uint32_t id = 0;
+    char* client_servers = NULL;
+    char* client_enable_path = NULL;
+    amxc_string_t servers;
+    amxc_var_t* server;
+    amxc_string_init(&servers, 0);
+    amxc_var_new(&server);
+    amxc_llist_t* servers_list = NULL;
+    amxc_llist_new(&servers_list);
 
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "system");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "system");
+    amxc_string_appendf(&servers, " ");
 
-    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
-    amxc_var_add_key(cstring_t, values, "timezone", timezone);
+    for(uint32_t i = 0; i < clients; i++) {
+        id = i + 1;
+        client_servers = get_client_parameter_path("servers", id);
+        client_enable_path = get_client_parameter_path("enable", id);
+        client_enable = GETP_BOOL(args, client_enable_path);
+        if(client_enable) {
+            amxc_llist_t* tmp = amxc_var_dyncast(amxc_llist_t, GETP_ARG(args, client_servers));
+            amxc_llist_move(servers_list, tmp);
+            amxc_llist_delete(&tmp, amxc_string_list_it_free);
+        }
+        free(client_servers);
+        free(client_enable_path);
+    }
 
-    retval = uci_call("set", &uci_args, ret);
-    amxc_var_clean(&uci_args);
+    uci_enable_set(false, enable, ret);
+    uci_enable_set(true, get_server_enable(args), ret);
+    uci_timezone_set(timezone, ret);
 
-    when_failed(retval, exit);
-
-    retval = uci_service_reload("/etc/init.d/system", "reload");
+    amxc_llist_for_each(iter, servers_list) {
+        server = amxc_llist_it_get_data(iter, amxc_var_t, lit);
+        amxc_string_appendf(&servers, "%s ", GETP_CHAR(server, NULL));
+    }
+    retval = uci_servers_set(&servers, ret);
+    amxc_string_clean(&servers);
+    amxc_var_delete(&server);
+    amxc_llist_delete(&servers_list, variant_list_it_free);
 
 exit:
     return retval;
@@ -527,7 +577,11 @@ static void configure_chrony_pool(amxc_var_t* args) {
     }
 }
 
-int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
+static int uci_apply_chrony_config(void) {
+    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload") ? 0 : -1;
+}
+
+static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = 0;
     uint32_t try_removal = 0;
     uint32_t max_removal = 100;
@@ -564,14 +618,16 @@ int uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     configure_chrony_makestep();
     configure_chrony_pool(args);
     configure_chrony_allow(args);
-
-    retval = uci_apply_chorny_config();
-
-    return retval;
-
 }
 
+int align_config(amxc_var_t* args, amxc_var_t* ret) {
+    int retval = -1;
+    when_failed_trace(align_with_tr181(args, ret), next, ERROR, "Failed to align config, this could mean a mismatch between some parameters");
+next:
+    uci_write_chrony_config(args, ret);
+    when_failed_trace(uci_apply_chrony_config(), exit, ERROR, "Failed to write chrony config to file");
+    retval = 0;
 
-int uci_apply_chorny_config(void) {
-    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload") ? 0 : -1;
+exit:
+    return retval;
 }

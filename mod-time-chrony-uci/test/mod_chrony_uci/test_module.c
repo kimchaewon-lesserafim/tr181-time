@@ -74,103 +74,6 @@ void test_can_load_module(UNUSED void** state) {
     handle_events();
 }
 
-void test_set_enable(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "set-enable", data, &ret), 0);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-}
-
-void test_set_server_enable(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "set-server-enable", data, &ret), 0);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-
-}
-
-void test_set_timezone(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "set-timezone", data, &ret), 1);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-}
-
-void test_align_with_tr181(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-//this return value is still incorrect, should be correct once the variant is ok
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "align-with-tr181", data, &ret), 0);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-}
-
-
-void test_write_chrony_config(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "write-ntp-config-file", data, &ret), 0);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-}
-
-void test_apply_chrony_config(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "apply-ntp-config", data, &ret), 0);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-
-}
-
 void test_init_daemon(UNUSED void** state) {
     amxc_var_t ret;
     amxc_var_t* data;
@@ -185,36 +88,6 @@ void test_init_daemon(UNUSED void** state) {
     amxc_var_delete(&data);
     amxc_var_clean(&ret);
 
-}
-
-void test_service_start(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-start", data, &ret), -1);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
-}
-
-void test_service_restart(UNUSED void** state) {
-    amxc_var_t ret;
-    amxc_var_t* data;
-    amxc_var_init(&ret);
-    amxc_var_new(&data);
-
-    time_create_dummy_variant(data);
-
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-restart", data, &ret), -1);
-    handle_events();
-
-    amxc_var_delete(&data);
-    amxc_var_clean(&ret);
 }
 
 void test_service_running(UNUSED void** state) {
@@ -262,4 +135,17 @@ void test_service_state(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
+void test_update_ntp_config(UNUSED void** state) {
+    amxc_var_t ret;
+    amxc_var_t* data;
+    amxc_var_init(&ret);
+    amxc_var_new(&data);
+
+    time_create_dummy_variant(data);
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "update-ntp-config", data, &ret), 0);
+    handle_events();
+
+    amxc_var_delete(&data);
+    amxc_var_clean(&ret);
+}
 

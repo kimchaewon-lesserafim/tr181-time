@@ -85,8 +85,6 @@ typedef enum {
     TimeServer_Error
 } time_server_status_t;
 
-void time_server_init(void);
-
 void time_server_cleanup(void);
 
 amxd_status_t PRIVATE time_server_refresh(amxd_object_t* server_object);

@@ -68,146 +68,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include "mod_time_chrony.h"
 #include "mod_time_uci.h"
 #include "chrony.h"
 #include "service.h"
 #include "utils.h"
-
-static int set_enable(UNUSED const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret) {
-
-    int retval = 0;
-    bool enable = GETP_BOOL(args, "Time.enable");
-
-    if(enable != uci_enable_get(false, ret)) {
-        retval = uci_enable_set(false, enable, ret);
-    }
-    return retval;
-}
-
-static int set_server_enable(UNUSED const char* function_name,
-                             amxc_var_t* args,
-                             amxc_var_t* ret) {
-    int retval = 0;
-    when_null(args, exit);
-    bool enable = false;
-    uint32_t servers = GETP_UINT32(args, "Time.servers");
-    char* server_enable_path = NULL;
-    uint32_t id = 0;
-
-    for(uint32_t i = 0; i < servers; i++) {
-        id = i + 1;
-        server_enable_path = get_server_parameter_path("enable", id);
-        if(GETP_BOOL(args, server_enable_path)) {
-            enable = true;
-        }
-        free(server_enable_path);
-    }
-
-    if(enable != uci_enable_get(true, ret)) {
-        retval = uci_enable_set(true, enable, ret);
-    }
-
-exit:
-    return retval;
-}
-
-
-static int set_timezone(UNUSED const char* function_name,
-                        amxc_var_t* args,
-                        amxc_var_t* ret) {
-    int retval = -1;
-    when_null(args, exit);
-    const char* timezone = GETP_CHAR(args, "Time.timezone");
-    when_str_empty(timezone, exit);
-
-    retval = uci_timezone_set(timezone, ret);
-
-exit:
-    return retval;
-}
-
-static int align_with_tr181(UNUSED const char* function_name,
-                            amxc_var_t* args,
-                            amxc_var_t* ret) {
-    int retval = -1;
-    when_null(args, exit);
-    bool enable = GETP_BOOL(args, "Time.enable");
-    bool client_enable = false;
-    const char* timezone = GETP_CHAR(args, "Time.timezone");
-    uint32_t clients = GETP_UINT32(args, "Time.clients");
-    uint32_t id = 0;
-    char* client_servers = NULL;
-    char* client_enable_path = NULL;
-    amxc_string_t servers;
-    amxc_var_t* server;
-    amxc_string_init(&servers, 0);
-    amxc_var_new(&server);
-    amxc_llist_t* servers_list = NULL;
-    amxc_llist_new(&servers_list);
-
-    amxc_string_appendf(&servers, " ");
-
-    for(uint32_t i = 0; i < clients; i++) {
-        id = i + 1;
-        client_servers = get_client_parameter_path("servers", id);
-        client_enable_path = get_client_parameter_path("enable", id);
-        client_enable = GETP_BOOL(args, client_enable_path);
-        if(client_enable) {
-            amxc_llist_t* tmp = amxc_var_dyncast(amxc_llist_t, GETP_ARG(args, client_servers));
-            amxc_llist_move(servers_list, tmp);
-            amxc_llist_delete(&tmp, amxc_string_list_it_free);
-        }
-        free(client_servers);
-        free(client_enable_path);
-    }
-
-    uci_timezone_set(timezone, ret);
-    if(enable != uci_enable_get(false, ret)) {
-        uci_enable_set(false, enable, ret);
-    }
-    amxc_llist_for_each(iter, servers_list) {
-        server = amxc_llist_it_get_data(iter, amxc_var_t, lit);
-        amxc_string_appendf(&servers, "%s ", GETP_CHAR(server, NULL));
-    }
-    retval = uci_servers_set(&servers, ret);
-    amxc_string_clean(&servers);
-    amxc_var_delete(&server);
-    amxc_llist_delete(&servers_list, variant_list_it_free);
-exit:
-    return retval;
-
-}
-
-static int write_chrony_config(UNUSED const char* function_name,
-                               amxc_var_t* args,
-                               amxc_var_t* ret) {
-    int retval = -1;
-    when_null(args, exit);
-    retval = uci_write_chrony_config(args, ret);
-exit:
-    return retval;
-}
-
-static int apply_chrony_config(UNUSED const char* function_name,
-                               UNUSED amxc_var_t* args,
-                               UNUSED amxc_var_t* ret) {
-    return uci_apply_chorny_config();
-}
-
-static int service_start(UNUSED const char* function_name,
-                         UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    return start_chrony() ? 0 : -1;
-}
-
-static int service_restart(UNUSED const char* function_name,
-                           UNUSED amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-    return ntp_daemon_service_restart() ? 0 : -1;
-}
 
 static int service_terminate(UNUSED const char* function_name,
                              UNUSED amxc_var_t* args,
@@ -233,22 +99,27 @@ static int service_running(UNUSED const char* function_name,
     return ntp_daemon_service_running() ? 0 : -1;
 }
 
+static int update_ntp_config(UNUSED const char* function_name,
+                             amxc_var_t* args,
+                             amxc_var_t* ret) {
+    int retval = -1;
+    when_failed_trace(align_config(args, ret), exit, ERROR, "align chrony config failed");
+    apply_config(GETP_BOOL(args, "Time.enable"));
+    retval = 0;
+
+exit:
+    return retval;
+}
+
 
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
 
     amxm_module_register(&mod, so, MOD_TIME_CTRL);
-    amxm_module_add_function(mod, "set-enable", set_enable);
-    amxm_module_add_function(mod, "set-server-enable", set_server_enable);
-    amxm_module_add_function(mod, "set-timezone", set_timezone);
-    amxm_module_add_function(mod, "align-with-tr181", align_with_tr181);
-    amxm_module_add_function(mod, "write-ntp-config-file", write_chrony_config);
-    amxm_module_add_function(mod, "apply-ntp-config", apply_chrony_config);
+    amxm_module_add_function(mod, "update-ntp-config", update_ntp_config);
     amxm_module_add_function(mod, "init-daemon", daemon_init);
     amxm_module_add_function(mod, "service-running", service_running);
-    amxm_module_add_function(mod, "service-restart", service_restart);
-    amxm_module_add_function(mod, "service-start", service_start);
     amxm_module_add_function(mod, "service-terminate", service_terminate);
     amxm_module_add_function(mod, "service-state", service_state);
 

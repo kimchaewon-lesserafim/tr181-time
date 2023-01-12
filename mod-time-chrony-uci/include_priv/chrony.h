@@ -81,7 +81,7 @@ extern "C"
 
 int chrony_init(void);
 void init_chrony(amxp_slot_fn_t callback);
-bool start_chrony(void);
+bool apply_config(bool enabled);
 #ifdef __cplusplus
 }
 #endif

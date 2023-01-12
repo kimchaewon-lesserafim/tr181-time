@@ -136,10 +136,6 @@ exit:
 }
 
 
-void time_server_init(void) {
-    //todo: fill init function
-}
-
 void time_server_cleanup(void) {
     firewall_close_ntp_port();
 }

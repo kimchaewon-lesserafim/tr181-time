@@ -76,7 +76,6 @@ static time_app_t app;
 void _print_event(UNUSED const char* const sig_name,
                   UNUSED const amxc_var_t* const data,
                   UNUSED void* const priv) {
-
     printf("event received - %s\n", sig_name);
     if(data != NULL) {
         printf("Event data = \n");
@@ -141,12 +140,11 @@ int _time_main(int reason,
     bool orig_eventing = false;
 
     switch(reason) {
-    case 0:                             // START
+    case 0:                              // START
 
         app.dm = dm;
         app.parser = parser;
         app.init_done = false; // Do not allow the actual ntp implementation to start
-
         eventing = GET_ARG(&parser->config, "dm-eventing-enabled");
         orig_eventing = GET_BOOL(eventing, NULL);
         amxc_var_set(bool, eventing, false);
@@ -160,7 +158,6 @@ int _time_main(int reason,
         ntp_init();
         time_init(&app);
         server_init(&app);
-
         app.init_done = true; // Allow the implementation to start
         time_config_init();   // Check all parameters and start the sync if necessary
         break;

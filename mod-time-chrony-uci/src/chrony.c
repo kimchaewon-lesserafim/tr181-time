@@ -91,8 +91,14 @@ int chrony_init(void) {
     return retval;
 }
 
-bool start_chrony(void) {
+bool apply_config(bool enabled) {
     bool started = false;
-    started = ntp_daemon_service_start(instance.daemon_termination_event);
+    if(enabled) {
+        if(!ntp_daemon_service_running()) {
+            started = ntp_daemon_service_start(instance.daemon_termination_event);
+        } else {
+            started = ntp_daemon_service_restart();
+        }
+    }
     return started;
 }

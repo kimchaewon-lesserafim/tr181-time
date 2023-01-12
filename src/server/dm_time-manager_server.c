@@ -80,7 +80,6 @@ static time_app_t* app = NULL;
 void server_init(time_app_t* time_app) {
     if(NULL != time_app) {
         app = time_app;
-        (void) time_server_init();
         time_netmodel_init();
     }
 }
@@ -134,7 +133,6 @@ exit:
 void _server_interface_changed(UNUSED const char* const event_name,
                                const amxc_var_t* const event_data,
                                UNUSED void* const priv) {
-
     amxd_object_t* server_object = NULL;
     server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
     when_null(server_object, exit);
@@ -146,7 +144,6 @@ exit:
 void _server_changed(UNUSED const char* const event_name,
                      const amxc_var_t* const event_data,
                      UNUSED void* const priv) {
-
     amxd_object_t* server_object = NULL;
     amxd_object_t* time_object = NULL;
     server_object = amxd_dm_signal_get_object(time_get_dm(), event_data);

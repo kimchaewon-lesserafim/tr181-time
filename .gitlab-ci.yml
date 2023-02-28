@@ -1,5 +1,6 @@
 variables:
-  BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo sah-lib-sahtrace-dev libyajl-dev libnetmodel libamxm
+  PC_PACKAGE_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo sah-lib-sahtrace-dev libyajl-dev libnetmodel libamxm
+  PC_DOC_CHECK: "on"
   BUILD_TARGET: time-manager
 
 include:

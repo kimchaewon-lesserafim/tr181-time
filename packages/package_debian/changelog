@@ -1,3 +1,10 @@
+time-manager (2.1.14) unstable; urgency=medium
+
+  * Add missing runtime dependency on rpcd
+  * [Config] enable configurable coredump generation
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 09 Mar 2023 12:01:16 +0000
+
 time-manager (2.1.13) unstable; urgency=medium
 
   * [time-manager] Excessive chronyd restarts

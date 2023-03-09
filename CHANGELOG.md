@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.14 - 2023-03-09(12:01:16 +0000)
+
+### Other
+
+- Add missing runtime dependency on rpcd
+- [Config] enable configurable coredump generation
+
 ## Release v2.1.13 - 2023-01-12(10:01:33 +0000)
 
 ### Changes

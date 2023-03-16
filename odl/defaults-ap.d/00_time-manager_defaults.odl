@@ -1,0 +1,12 @@
+%populate {
+    object 'Time' {
+        object 'Client' {
+            instance add(Alias="cpe-client-1") {
+                parameter Servers = "192.168.1.1";
+                parameter IBurst = true;
+                parameter MaxPoll = 12;
+                parameter Interface = "Device.IP.Interface.2.";
+            }
+        }
+    }
+}

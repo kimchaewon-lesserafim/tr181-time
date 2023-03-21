@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.17 - 2023-03-21(14:02:08 +0000)
+
+### Fixes
+
+- [tr181-dhcpv4][tr181-ppp][tr181-time] unit test code lines are counted in coverage report
+
 ## Release v2.1.16 - 2023-03-17(18:39:58 +0000)
 
 ### Other

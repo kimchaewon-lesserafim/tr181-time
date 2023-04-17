@@ -21,7 +21,7 @@
               * @version 1.0
               */
             %read-only string Status {
-                constraint enum ["Enabled", "Disabled", "Error"];
+                on action validate call check_enum ["Enabled", "Disabled", "Error"];
                 default "Disabled";
             }
             /**
@@ -38,7 +38,7 @@
              *@version 1.0
              */
             %persistent string Mode {
-                constraint enum ["Unicast", "Broadcast", "Multicast", "Manycast"];
+                on action validate call check_enum ["Unicast", "Broadcast", "Multicast", "Manycast"];
                 default "Unicast";
             }
             /**

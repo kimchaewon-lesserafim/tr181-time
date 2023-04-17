@@ -27,7 +27,7 @@
              * @version 1.0
             */
             %read-only string Status {
-                constraint enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
+                on action validate call check_enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
                 default "Error_FailedToSynchronize";
             }
             /**
@@ -52,7 +52,7 @@
              * @version 1.0
             */
             %persistent string Mode {
-                constraint enum ["Unicast", "Broadcast", "Multicast", "Manycast"];
+                on action validate call check_enum ["Unicast", "Broadcast", "Multicast", "Manycast"];
                 default "Manycast";
             }
             /**

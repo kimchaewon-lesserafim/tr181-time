@@ -1,3 +1,9 @@
+time-manager (2.1.18) unstable; urgency=medium
+
+  * [odl]Remove deprecated odl keywords
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Apr 2023 11:29:56 +0000
+
 time-manager (2.1.17) unstable; urgency=medium
 
   * [tr181-dhcpv4][tr181-ppp][tr181-time] unit test code lines are counted in coverage report

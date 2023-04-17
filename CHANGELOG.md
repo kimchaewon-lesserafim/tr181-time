@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.18 - 2023-04-17(11:29:56 +0000)
+
+### Fixes
+
+- [odl]Remove deprecated odl keywords
+
 ## Release v2.1.17 - 2023-03-21(14:02:08 +0000)
 
 ### Fixes

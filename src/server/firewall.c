@@ -64,15 +64,7 @@
 
 #define FIREWALL_OBJECT "Firewall."
 
-static amxb_bus_ctx_t* bus = NULL;
 static amxc_var_t* services = NULL;  // database for key value pairs: interface (key) / Firewall.X_Prpl_Service.Alias
-
-static amxb_bus_ctx_t* get_bus(void) {
-    if(bus == NULL) {
-        bus = amxb_be_who_has(FIREWALL_OBJECT);
-    }
-    return bus;
-}
 
 int firewall_open_ntp_port(UNUSED amxd_object_t* templ, amxd_object_t* instance, UNUSED void* priv) {
     amxc_var_t args;
@@ -106,11 +98,11 @@ int firewall_open_ntp_port(UNUSED amxd_object_t* templ, amxd_object_t* instance,
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "alias", alias);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
-    amxc_var_add_key(cstring_t, &args, "protocol", "UDP,TCP");
+    amxc_var_add_key(cstring_t, &args, "protocol", "17,6");
     amxc_var_add_key(uint32_t, &args, "destinationPort", 123);
     amxc_var_add_key(bool, &args, "enable", true);
 
-    if(AMXB_STATUS_OK != amxb_call(get_bus(), FIREWALL_OBJECT, "setService", &args, &ret, 5)) {
+    if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "setService", &args, &ret, 5)) {
         SAH_TRACEZ_ERROR(ME, "failed to open firewall port on interface[%s]", interface);
         goto cleanup;
     }
@@ -140,7 +132,7 @@ bool firewall_close_ntp_port(void) {
         amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
         amxc_var_add_key(cstring_t, &args, "alias", alias);
 
-        if(AMXB_STATUS_OK != amxb_call(get_bus(), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
+        if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
             SAH_TRACEZ_ERROR(ME, "failed to remove firewall service[%s]", alias);
             continue;
         }

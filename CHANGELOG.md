@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.20 - 2023-05-25(10:01:51 +0000)
+
+### Other
+
+- - [HTTPManager][WebUI] Create plugin's ACLs permissions
+
 ## Release v2.1.19 - 2023-04-20(15:09:30 +0000)
 
 ### Fixes

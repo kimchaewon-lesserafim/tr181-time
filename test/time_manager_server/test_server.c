@@ -98,7 +98,7 @@ void test_server_enable(UNUSED void** state) {
     status = amxd_object_get_value(cstring_t, server, "Status", NULL);
 
     assert_non_null(status);
-    assert_string_equal("Disabled", status);
+    assert_string_equal("Down", status);
     free(status);
 
     test_time_server_set_enable(true, 1);
@@ -115,7 +115,7 @@ void test_server_enable(UNUSED void** state) {
     status = amxd_object_get_value(cstring_t, server, "Status", NULL);
 
     assert_non_null(status);
-    assert_string_equal("Disabled", status);
+    assert_string_equal("Down", status);
     free(status);
 
 }

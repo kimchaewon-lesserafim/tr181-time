@@ -82,8 +82,8 @@
 #include "netmodel/common_api.h"
 
 static const char* time_server_status_string[] = {
-    "Disabled",
-    "Enabled",
+    "Down",
+    "Up",
     "Error"
 };
 

@@ -16,13 +16,13 @@
                default false;
             }
             /**
-              * Describes the status of the NTP server for this IP address, one of : "Enabled", "Disabled", "Error"
+              * Describes the status of the NTP server for this IP address, one of : "Up", "Down", "Error"
               *
               * @version 1.0
               */
             %read-only string Status {
-                on action validate call check_enum ["Enabled", "Disabled", "Error"];
-                default "Disabled";
+                on action validate call check_enum ["Up", "Down", "Error"];
+                default "Down";
             }
             /**
              * A non-volatile unique key used to reference this instance.

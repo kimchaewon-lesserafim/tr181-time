@@ -2,20 +2,24 @@
     object 'Time' {
         object 'Client' {
             instance add(Alias="cpe-client-1") {
+                parameter BindType = "Device";
                 parameter Servers = "0.europe.pool.ntp.org, 1.europe.pool.ntp.org";
                 parameter IBurst = true;
                 parameter MaxPoll = 12;
-                parameter Interface = "Device.IP.Interface.2.";
+                parameter Mode = "Unicast";
+                parameter Interface = "Device.Logical.Interface.1.";
             }
         }
     }
     object 'Time.Server' {
         instance add(Alias="cpe-br-lan") {
-            parameter Interface = "Device.IP.Interface.3.";
+            parameter BindType = "Device";
+            parameter Interface = "Device.Logical.Interface.2.";
             parameter Enable = true;
         }
         instance add(Alias="cpe-br-guest") {
-            parameter Interface = "Device.IP.Interface.4.";
+            parameter BindType = "Device";
+            parameter Interface = "Device.Logical.Interface.3.";
             parameter Enable = true;
         }
     }

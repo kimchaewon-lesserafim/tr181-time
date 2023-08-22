@@ -1,3 +1,9 @@
+time-manager (2.2.2) unstable; urgency=medium
+
+  * - [TR181-Time] Device.Time is miss configured
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 22 Aug 2023 07:02:11 +0000
+
 time-manager (2.2.1) unstable; urgency=medium
 
   * Init script has no shutdown function

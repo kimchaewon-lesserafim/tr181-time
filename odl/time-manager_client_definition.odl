@@ -79,6 +79,7 @@
             */
             %persistent csv_string Servers {
                 on action validate call check_maximum_length 256;
+                userflags %upc;
             }
             /**
              * When this option is enabled the NTP client must resolve the multiple addresses associated with the host name(s) that are specified in the Servers field.

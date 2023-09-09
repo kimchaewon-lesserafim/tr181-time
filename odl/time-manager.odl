@@ -26,6 +26,9 @@
 
     system-signals = [ 17 ]; // enable SIGCHILD
 
+    pcm_svc_config = {
+    	"Objects" = "Time"
+    };
 }
 
 import "mod-dmext.so";
@@ -41,3 +44,5 @@ requires "Firewall.";
 %define {
     entry-point time-manager.time_main;
 }
+
+#include "mod_pcm_svc.odl";

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.0 - 2023-09-09(06:26:28 +0000)
+
+### New
+
+- [Time][Upgrade Persistent] The Time Server parameter needs to be made upgrade persistent
+
 ## Release v2.2.2 - 2023-08-22(07:02:10 +0000)
 
 ### Fixes

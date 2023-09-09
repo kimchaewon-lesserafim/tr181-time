@@ -1,3 +1,9 @@
+time-manager (2.3.0) unstable; urgency=medium
+
+  * [Time][Upgrade Persistent] The Time Server parameter needs to be made upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 09 Sep 2023 06:26:28 +0000
+
 time-manager (2.2.2) unstable; urgency=medium
 
   * - [TR181-Time] Device.Time is miss configured

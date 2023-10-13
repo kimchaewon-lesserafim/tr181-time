@@ -1,3 +1,5 @@
+#include "mod_sahtrace.odl";
+
 %config {
     name = "time-manager";
     import-dbg = false;
@@ -5,10 +7,10 @@
     // SAHTRACE
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
     trace-zones = {
-        "time-main" = 200
+        "time-main" = "${default_trace_zone_level}"
     };
 
     // main files
@@ -32,7 +34,6 @@
 }
 
 import "mod-dmext.so";
-#include "mod_sahtrace.odl";
 
 import "${name}.so" as "${name}";
 

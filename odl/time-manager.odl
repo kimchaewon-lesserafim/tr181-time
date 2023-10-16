@@ -26,6 +26,10 @@
 
     };
 
+    privileges = {
+        keep-all = true
+    };
+
     system-signals = [ 17 ]; // enable SIGCHILD
 
     pcm_svc_config = {

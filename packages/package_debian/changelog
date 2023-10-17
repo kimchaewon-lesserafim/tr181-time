@@ -1,3 +1,9 @@
+time-manager (2.4.1) unstable; urgency=medium
+
+  * [Time][DHCPOption] Add the functionality to configure the NTPServers based on the DHCP option
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 17 Oct 2023 11:00:49 +0000
+
 time-manager (2.4.0) unstable; urgency=medium
 
   * [amxrt][no-root-user][capability drop] All amx plugins must be adapted to run as non-root and lmited capabilities

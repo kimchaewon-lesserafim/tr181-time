@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.4.1 - 2023-10-17(11:00:49 +0000)
+
+### Other
+
+- [Time][DHCPOption] Add the functionality to configure the NTPServers based on the DHCP option
+
 ## Release v2.4.0 - 2023-10-16(10:27:27 +0000)
 
 ### New

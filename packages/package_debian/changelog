@@ -1,3 +1,9 @@
+time-manager (2.4.3) unstable; urgency=medium
+
+  * Issue: HOP-5031 - NTP TimeZone is not upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Sun, 19 Nov 2023 12:22:19 +0000
+
 time-manager (2.4.2) unstable; urgency=medium
 
   * Issue: HOP-4818 CLONE - Include extensions directory in ODL

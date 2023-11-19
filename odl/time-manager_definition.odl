@@ -55,6 +55,7 @@
          %persistent string LocalTimeZone {
               default "GMT0";
               on action validate call check_local_timezone;
+              userflags %upc;
          }
 
          /**

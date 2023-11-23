@@ -76,11 +76,17 @@ static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data)
     const char* timezone = NULL;
     uint32_t clients = 0;
     uint32_t servers = 0;
+    bool sequential_mode = false;
+    uint32_t ntp_sync_interval = 0;
+    uint32_t ntp_retry_interval = 0;
     bool enable = false;
     when_null(time, exit);
     timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "LocalTimeZone"));
     clients = amxd_object_get_value(uint32_t, time, "ClientNumberOfEntries", NULL);
     servers = amxd_object_get_value(uint32_t, time, "ServerNumberOfEntries", NULL);
+    sequential_mode = amxd_object_get_value(bool, time, "SequentialMode", NULL);
+    ntp_sync_interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
+    ntp_retry_interval = amxd_object_get_value(uint32_t, time, "NTPRetryInterval", NULL);
     enable = time_dm_get_enable(time);
 
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
@@ -88,6 +94,9 @@ static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data)
     amxc_var_add_key(cstring_t, data, "timezone", timezone);
     amxc_var_add_key(uint32_t, data, "clients", clients);
     amxc_var_add_key(uint32_t, data, "servers", servers);
+    amxc_var_add_key(bool, data, "sequential_mode", sequential_mode);
+    amxc_var_add_key(uint32_t, data, "ntp_sync_interval", ntp_sync_interval);
+    amxc_var_add_key(uint32_t, data, "ntp_retry_interval", ntp_retry_interval);
 
 exit:
     return;

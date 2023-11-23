@@ -63,6 +63,7 @@
 
 #include "mod_time_chrony.h"
 #include "service.h"
+#include "sequential.h"
 
 #define TERMINATE_TIMEOUT_MS (50)
 #define CRASH_THRESHOLD (5u)
@@ -125,12 +126,15 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
 
     rc = (0 == amxp_subproc_vstart(chronyd.proc, (char**) args));
 
+    sequential_start();
+
 exit:
     return rc;
 
 }
 
 void ntp_daemon_service_terminate(void) {
+    sequential_stop();
     if(NULL != chronyd.proc) {
         amxp_slot_disconnect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", crash_handler);
         chronyd.termination_callback = NULL;
@@ -159,6 +163,7 @@ static void crash_handler(const char* const sig_name,
                           void* const priv) {
     int exit_code = amxp_subproc_get_exitstatus(chronyd.proc);
     SAH_TRACEZ_ERROR(ME, "Chronyd unexpectedly terminated. Exit code %d", exit_code);
+    sequential_stop();
     if(0 == exit_code) {
         ntp_daemon_service_start(chronyd.termination_callback);
     } else {

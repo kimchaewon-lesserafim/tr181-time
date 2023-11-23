@@ -2,6 +2,7 @@ variables:
   PC_PACKAGE_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo sah-lib-sahtrace-dev libyajl-dev libnetmodel libamxm
   PC_DOC_CHECK: "on"
   BUILD_TARGET: time-manager
+  TEST_DEPS: "libamxut amxb-dummy"
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'

@@ -5,6 +5,41 @@
      * @version 1.0
      */
     %persistent object Time {
+
+        /**
+        * Enable/Disable Sequential Mode
+        *
+        * Sequential mode ensures that only one NTP source from the list of available sources is utilized during NTP synchronization.
+        * The sources are used sequentially starting with the first one on the list.
+        *
+        * The next source on the list is used for NTP synchronization when the previous one could not be used due to a failure
+        * e.g. no response, unknown response, or DNS resolution failure, etc.
+        *
+        * If all the sources could not be used due to failure, the NTP synchronization will resume using the first source on the list after a period of time.
+        *
+        * @version 1.0
+        */
+        %persistent %protected bool SequentialMode;
+
+        /**
+        * The interval after which a NTP Synchronisation will be triggered.
+        * Value in seconds
+        * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072
+        * @version 1.0
+        */
+        %protected uint32 NTPSyncInterval {
+            on action validate call check_enum [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+            default 64;
+        }
+
+        /**
+        * The interval used when NTP Synchronizations using all servers fail.
+        * After this interval, a NTP Synchronization retry will start using the first server.
+        * Value in seconds
+        * @version 1.0
+        */
+        %protected uint32 NTPRetryInterval = 30;
+
          /**
          * Enables or disables all the NTP or SNTP time clients and servers.
          *

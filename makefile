@@ -117,6 +117,8 @@ endif
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C mod-time-chrony-uci/test run
+	$(MAKE) -C mod-time-chrony-uci/sequential_tests run
 	$(MAKE) -C test coverage
+	$(MAKE) -C mod-time-chrony-uci/sequential_tests coverage
 
 .PHONY: all clean changelog install package doc test

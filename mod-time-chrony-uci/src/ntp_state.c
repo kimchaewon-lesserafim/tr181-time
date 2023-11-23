@@ -66,48 +66,25 @@
 #include <arpa/inet.h>
 
 #include "mod_time_chrony.h"
-#include "socket.h"
-#include "control_msg.h"
+#include "chronyc.h"
 
 #define LEAP_INDICATOR_UNSYNC (0x3u)
 
 ntp_sync_state_t get_sync_state(void) {
     ntp_sync_state_t state = Error;
+    amxc_var_t result;
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
 
-    int sock = chrony_def_socket();
-    chrony_trac_req_t request;
-    chrony_trac_rep_t resp;
-    int n = 0;
+    if(!chronyc_cmd_tracking(&result)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get tracking command reply");
+        goto exit;
+    }
 
-    when_false(-1 != sock, exit);
-
-    memset(&request, 0, sizeof(chrony_trac_req_t));
-    memset(&resp, 0, sizeof(chrony_trac_rep_t));
-
-    request.pkt_type = CMD_REQUEST;
-    request.command = htons(REQ_TRACKING);
-    request.res1 = 0;
-    request.res2 = 0;
-    request.pad1 = 0;
-    request.pad2 = 0;
-    request.sequence = 1;
-    request.attempt = htons(1);
-    request.version = PROTO_VERSION_NUMBER;
-    n = send(sock, &request, sizeof(request), 0);
-    when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
-
-    n = wait_for_response(sock);
-    when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
-
-    n = recv(sock, &resp, sizeof(resp), 0);
-    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon");
-
-    state = is_leap_indicator_unsynchronized(resp.data.leap_status) ? Unsynchronized : Synchronized;
-
-clean_up:
-    close(sock);
+    state = is_leap_indicator_unsynchronized(amxc_var_dyncast(uint16_t, &result)) ? Unsynchronized : Synchronized;
 
 exit:
+    amxc_var_clean(&result);
     return state;
 }
 

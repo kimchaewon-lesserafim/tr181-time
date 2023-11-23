@@ -73,6 +73,8 @@
 #include <amxd/amxd_types.h>
 #include <amxb/amxb.h>
 
+#include "sequential.h"
+
 static bool uci_service_reload(const char* service, const char* command) {
     bool rc = false;
     amxp_subproc_t* reload_config = NULL;
@@ -577,8 +579,8 @@ static void configure_chrony_pool(amxc_var_t* args) {
     }
 }
 
-static int uci_apply_chrony_config(void) {
-    return uci_service_reload("/usr/bin/time-manager_uci", "chronyd_uci_reload") ? 0 : -1;
+static int uci_apply_chrony_config(bool sequential) {
+    return uci_service_reload("/usr/bin/time-manager_uci", (sequential == true) ? "chronyd_uci_seq_reload" : "chronyd_uci_reload") ? 0 : -1;
 }
 
 static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
@@ -625,7 +627,9 @@ int align_config(amxc_var_t* args, amxc_var_t* ret) {
     when_failed_trace(align_with_tr181(args, ret), next, ERROR, "Failed to align config, this could mean a mismatch between some parameters");
 next:
     uci_write_chrony_config(args, ret);
-    when_failed_trace(uci_apply_chrony_config(), exit, ERROR, "Failed to write chrony config to file");
+    sequential_stop();
+    sequential_configure(args);
+    when_failed_trace(uci_apply_chrony_config(GETP_BOOL(args, "Time.sequential_mode")), exit, ERROR, "Failed to write chrony config to file");
     retval = 0;
 
 exit:

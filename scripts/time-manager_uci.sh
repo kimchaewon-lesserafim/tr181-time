@@ -4,6 +4,9 @@
 
 CONFIGFILE=/var/etc/chrony.conf
 INCLUDEFILE=/etc/chrony/chrony.conf
+SOURCEDIR=/var/chrony/source
+
+SEQUENTIAL_MODE=0
 
 handle_source() {
 	local cfg=$1 sourcetype=$2 hostname minpoll maxpoll iburst
@@ -56,9 +59,12 @@ reload_uci_config() {
 
 	(
 		echo include $INCLUDEFILE
-		config_foreach handle_source server server
-		config_foreach handle_source pool pool
-		config_foreach handle_source peer peer
+		echo sourcedir $SOURCEDIR
+		if [ $SEQUENTIAL_MODE -eq 0 ]; then
+			config_foreach handle_source server server
+			config_foreach handle_source pool pool
+			config_foreach handle_source peer peer
+		fi
 		config_foreach handle_allow allow
 		config_foreach handle_makestep makestep
 	) > $CONFIGFILE
@@ -66,11 +72,17 @@ reload_uci_config() {
 
 
 case $1 in
+    chronyd_uci_seq_reload)
+        SEQUENTIAL_MODE=1
+        mkdir -p $SOURCEDIR
+        reload_uci_config
+        ;;
+
     chronyd_uci_reload)
         reload_uci_config
         ;;
 
     *)
-        echo "Usage : $0 [chronyd_uci_reload]"
+        echo "Usage : $0 [chronyd_uci_reload|chronyd_uci_seq_reload]"
         ;;
 esac

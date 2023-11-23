@@ -74,6 +74,7 @@
 #include "chrony.h"
 #include "service.h"
 #include "utils.h"
+#include "sequential.h"
 
 static int service_terminate(UNUSED const char* function_name,
                              UNUSED amxc_var_t* args,
@@ -123,9 +124,11 @@ static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_module_add_function(mod, "service-terminate", service_terminate);
     amxm_module_add_function(mod, "service-state", service_state);
 
+    sequential_init();
     return 0;
 }
 
 static AMXM_DESTRUCTOR chrony_uci_module_stop(void) {
+    sequential_exit();
     return 0;
 }

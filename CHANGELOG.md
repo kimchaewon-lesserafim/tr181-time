@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.4.4 - 2023-11-23(14:10:14 +0000)
+
+### Other
+
+- support sequential syncing with NTP servers
+
 ## Release v2.4.3 - 2023-11-19(12:22:19 +0000)
 
 ### Fixes

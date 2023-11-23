@@ -1,3 +1,9 @@
+time-manager (2.4.4) unstable; urgency=medium
+
+  * Issue: HOP-4408 support sequential syncing with NTP servers
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 23 Nov 2023 14:10:14 +0000
+
 time-manager (2.4.3) unstable; urgency=medium
 
   * Issue: HOP-5031 - NTP TimeZone is not upgrade persistent

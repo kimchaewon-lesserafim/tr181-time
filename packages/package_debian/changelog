@@ -1,3 +1,9 @@
+time-manager (2.4.5) unstable; urgency=medium
+
+  * [tr181-time] Status keeps synchronized when not synchronized
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Dec 2023 09:57:40 +0000
+
 time-manager (2.4.4) unstable; urgency=medium
 
   * support sequential syncing with NTP servers

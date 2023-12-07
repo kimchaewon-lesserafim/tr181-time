@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.4.5 - 2023-12-07(09:57:39 +0000)
+
+### Other
+
+- [tr181-time] Status keeps synchronized when not synchronized
+
 ## Release v2.4.4 - 2023-11-23(14:10:14 +0000)
 
 ### Other

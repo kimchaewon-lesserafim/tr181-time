@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.5.0 - 2023-12-07(10:13:41 +0000)
+
+### New
+
+- [TR181-Time] Add Function to set custom time
+
 ## Release v2.4.5 - 2023-12-07(09:57:39 +0000)
 
 ### Other

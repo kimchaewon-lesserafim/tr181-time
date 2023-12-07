@@ -53,6 +53,7 @@
 ****************************************************************************/
 #include "sequential.h"
 #include "test_sequential.h"
+#include "mock.h"
 
 int test_sequential_setup(UNUSED void** state) {
     sequential_init();
@@ -82,7 +83,7 @@ void test_01(UNUSED void** state) {
 
     sequential_start();
     /* sequential mode disabled, source shouldn't exit */
-    uti_assert_source_not_exiting();
+    uti_assert_source_doesnt_exist();
 }
 
 void test_02(UNUSED void** state) {
@@ -105,7 +106,7 @@ void test_02(UNUSED void** state) {
     /* first reload */
     amxut_timer_go_to_future_ms(5000);
     /* sequential mode enabled but there is no client's servers, source shouldn't exit */
-    uti_assert_source_not_exiting();
+    uti_assert_source_doesnt_exist();
 }
 
 void test_03(UNUSED void** state) {
@@ -249,7 +250,7 @@ void test_05(UNUSED void** state) {
 
     /* sync check */
     amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_not_exiting();
+    uti_assert_source_doesnt_exist();
 
     /* all sources aren't ok, retry with the first source in the list */
     amxut_timer_go_to_future_ms(30000);

@@ -60,10 +60,12 @@
 **
 ****************************************************************************/
 #include <stdio.h>
+#include <string.h>
+
 #include <debug/sahtrace.h>
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
-#include <string.h>
+
 #include "utils.h"
 
 static char* compose_variable_path(const char* name, uint32_t index, const char* parameter) {
@@ -79,14 +81,10 @@ static char* compose_variable_path(const char* name, uint32_t index, const char*
 
 char* get_client_parameter_path(const char* parameter, uint32_t index) {
     const char* client = "Clients.client";
-    char* path = compose_variable_path(client, index, parameter);
-
-    return path;
+    return compose_variable_path(client, index, parameter);
 }
 
 char* get_server_parameter_path(const char* parameter, uint32_t index) {
     const char* server = "Servers.server";
-    char* path = compose_variable_path(server, index, parameter);
-
-    return path;
+    return compose_variable_path(server, index, parameter);
 }

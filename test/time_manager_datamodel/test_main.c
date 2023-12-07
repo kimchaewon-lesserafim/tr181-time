@@ -75,7 +75,9 @@ int main(void) {
         cmocka_unit_test(test_ntp_toggle),
         cmocka_unit_test(test_ntp_server_changed),
         cmocka_unit_test(test_update_time_and_clients_status),
-        cmocka_unit_test(test_ntp_service_start)
+        cmocka_unit_test(test_ntp_service_start),
+        cmocka_unit_test(test_ntp_set_time),
+        cmocka_unit_test(test_ntp_set_time_and_timezone)
     };
 
     failed_test += cmocka_run_group_tests(time_datamodel, test_time_plugin_setup, test_time_plugin_teardown);

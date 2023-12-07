@@ -70,7 +70,7 @@
 
 void test_can_load_module(UNUSED void** state) {
     amxm_shared_object_t* so = NULL;
-    assert_int_equal(amxm_so_open(&so, "target_module", "../modules_under_test/target_module.so"), 0);
+    assert_int_equal(amxm_so_open(&so, "target_module", "../modules_under_test/test_module.so"), 0);
     handle_events();
 }
 

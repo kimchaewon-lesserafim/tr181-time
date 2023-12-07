@@ -4,13 +4,17 @@
     name = "time-manager";
     import-dbg = false;
 
+    prefix_ = "X_PRPL-COM_";
+
     // SAHTRACE
     sahtrace = {
         type = "syslog",
         level = "${default_log_level}"
     };
     trace-zones = {
-        "time-main" = "${default_trace_zone_level}"
+        "time-main" = "${default_trace_zone_level}",
+        "uci" = "${default_trace_zone_level}",
+        "mod-chrony-ntpd" = "${default_trace_zone_level}"
     };
 
     // main files

@@ -59,12 +59,18 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
-#include <amxc/amxc_macros.h>
-#include "mock_amxp_uci.h"
+#include "mock_time.h"
 
-int __wrap_amxp_subproc_vstart_wait(amxp_subproc_t* subproc, UNUSED int timeout_msec, char** cmd) {
-    assert_non_null(subproc);
-    assert_non_null(cmd);
+int __wrap_clock_settime (clockid_t __clock_id, const struct timespec* __tp) {
+    __time_t sec = __tp->tv_sec;
+    assert_int_equal(__clock_id, CLOCK_REALTIME);
+    check_expected(sec);
     return 0;
 }

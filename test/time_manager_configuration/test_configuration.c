@@ -94,6 +94,6 @@ void test_time_config_update(UNUSED void** state) {
 }
 
 void test_ntp_service_running(UNUSED void** state) {
-    assert_false(ntp_service_running());
+    assert_true(ntp_service_running());
 }
 

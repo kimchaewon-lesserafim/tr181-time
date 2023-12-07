@@ -1,0 +1,18 @@
+%define {
+    /**
+     * Extra contains all odl code that as a result of prefixing
+     * cannot be loaded as is by the testing framework
+     */
+
+    select Time {
+        /**
+         * Set the current time (and optionally the timezone)
+         *
+         * @param Time The time to be set as current (e.g., "2023-11-27T14:38:33.080816332Z")
+         * @param TimeZone The timezone to be set (e.g., "GMT0")
+         *
+         * @version 1.0
+         */
+        void '${prefix_}SetTime'(%in %mandatory datetime Time, %in string TimeZone)<!import:${name}:_SetTime!>;
+    }
+}

@@ -69,7 +69,9 @@
 #include <amxp/amxp_subproc.h>
 #include <amxc/amxc_macros.h>
 
-#include "../include_priv/chronyc.h"
+#include "sequential.h"
+
+#include "../../include_priv/chronyc.h"
 
 typedef enum {
     LEAP_Normal = 0,
@@ -78,24 +80,13 @@ typedef enum {
     LEAP_Unsynchronised = 3
 } NTP_Leap;
 
-FILE* __wrap_fopen(const char* pathname, const char* mode);
-FILE* __real_fopen(const char* pathname, const char* mode);
-
 ssize_t __wrap_recv(int sockfd, void* buf, size_t len, int flags);
 
 ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags);
 ssize_t __real_send(int sockfd, const void* buf, UNUSED size_t len, UNUSED int flags);
 
-int __wrap_remove(const char* pathname);
-int __real_remove(const char* pathname);
-
-int __wrap_amxp_subproc_new(amxp_subproc_t** subproc);
-int __wrap_amxp_subproc_start_wait(amxp_subproc_t* subproc, int timeout_msec, char* cmd, ...);
-int __wrap_amxp_subproc_get_exitstatus(amxp_subproc_t* subproc);
-int __wrap_amxp_subproc_delete(amxp_subproc_t** subproc);
-
 void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout);
 void uti_assert_source_correct(const char* source);
-void uti_assert_source_not_exiting(void);
+void uti_assert_source_doesnt_exist(void);
 
 #endif // __COMMON_MOCK_H__

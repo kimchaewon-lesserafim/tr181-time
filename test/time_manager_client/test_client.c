@@ -99,7 +99,7 @@ void test_client_enable(UNUSED void** state) {
     status = amxd_object_get_value(cstring_t, client, "Status", NULL);
 
     assert_non_null(status);
-    assert_string_equal("Error", status);
+    assert_string_equal("Error_FailedToSynchronize", status);
     free(status);
 
     test_time_set_enable(false);
@@ -127,12 +127,12 @@ void test_client_enable(UNUSED void** state) {
 
     status = amxd_object_get_value(cstring_t, client, "Status", NULL);
     assert_non_null(status);
-    assert_string_equal("Error", status);
+    assert_string_equal("Error_FailedToSynchronize", status);
     free(status);
 
     status = amxd_object_get_value(cstring_t, time, "Status", NULL);
     assert_non_null(status);
-    assert_string_equal("Error", status);
+    assert_string_equal("Error_FailedToSynchronize", status);
     free(status);
 
 }

@@ -60,7 +60,6 @@
 #define POLL_MINVALUE 64
 #define POLL_MAXVALUE 131072
 #define UNSYNCHRONISED 3
-#define ACTIVE_SOURCES_FILE "/var/chrony/source/active.sources"
 
 typedef struct _ntp_sync_interval_t {
     uint32_t value;

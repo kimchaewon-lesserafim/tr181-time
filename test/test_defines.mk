@@ -16,11 +16,13 @@ SERVER_OBJECTS = $(addprefix $(OBJDIR)/server/,$(notdir $(SERVER_SOURCES:.c=.o))
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
           --std=gnu99 -g3 -Wmissing-declarations \
-		  $(addprefix -I ,$(INCDIR)) -I$(OBJDIR)/.. \
-		  -fkeep-inline-functions -fkeep-static-functions \
-		   -Wno-format-nonliteral \
-		  $(shell pkg-config --cflags cmocka) -pthread -DUNIT_TEST \
-		   -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
+          $(addprefix -I ,$(INCDIR)) -I$(OBJDIR)/.. \
+          -fkeep-inline-functions -fkeep-static-functions \
+          -Wno-format-nonliteral \
+          $(shell pkg-config --cflags cmocka) -pthread -DUNIT_TEST \
+          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
-		   $(shell pkg-config --libs cmocka) -lamxb -lamxc -lamxp -lamxd -lamxo -ldl -lsahtrace -lnetmodel -lamxm
+          $(shell pkg-config --libs cmocka) \
+          -lamxb -lamxc -lamxp -lamxd -lamxo -lamxm -lamxut \
+          -ldl -lsahtrace -lnetmodel

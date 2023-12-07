@@ -4,16 +4,18 @@ SUBDIRS := $(wildcard time_manager_* mock)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
-run: $(OBJDIR)/
-	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
+run: | $(OBJDIR)/
+	@$(MAKE) -C test_utils/mod-dummy all
+	@for dir in $(SUBDIRS); do $(MAKE) -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test_*
 
 clean:
 	rm -rf $(OBJDIR)
 	rm -rf $(OBJDIR)/$(COVERREPORT)
 	find .. -name "run_test" -delete
+	@$(MAKE) -C test_utils/mod-dummy clean
 
-coverage: $(OBJDIR)/$(COVERREPORT)/
+coverage: | $(OBJDIR)/$(COVERREPORT)/
 	@cd $(OBJDIR) && \
 	for i in $$(find . -type f -iname "*.o" ! -iname "lex.*.o" ! -name "*.tab.o"); do \
 		gcov -c -b -f --long-file-names --preserve-paths $$i > /dev/null; \
@@ -28,5 +30,5 @@ $(OBJDIR)/:
 $(OBJDIR)/$(COVERREPORT)/:
 	mkdir -p $@
 
-.PHONY: run clean coverage
+.PHONY: modules run clean coverage
 

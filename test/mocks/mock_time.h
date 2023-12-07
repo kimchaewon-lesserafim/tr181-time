@@ -59,32 +59,25 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#if !defined(__MOCK_AMXP_UCI_H__)
-#define __MOCK_AMXP_UCI_H__
+
+#if !defined(__MOCK_TIME_H__)
+#define __MOCK_TIME_H__
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include <stddef.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <stdbool.h>
-#include <cmocka.h>
+#include <time.h>
 
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_types.h>
-#include <amxb/amxb.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-
-int __wrap_amxp_subproc_vstart_wait(amxp_subproc_t* subproc, int timeout_msec, char** cmd);
-
+/**********************************************************
+* Function Prototypes
+**********************************************************/
+int __wrap_clock_settime(clockid_t __clock_id, const struct timespec* __tp);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __MOCK_AMXP_DNSMASQ_H__
+#endif // __MOCK_TIME_H__
+

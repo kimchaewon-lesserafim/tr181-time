@@ -92,15 +92,13 @@ exit:
     return rc;
 }
 
-static amxd_status_t time_disable_all(amxd_object_t* time_object) {
+static amxd_status_t time_disable_all_clients(amxd_object_t* time_object) {
     amxd_status_t ret = amxd_status_ok;
-    const char* status = "Disabled";
     bool changed = false;
     amxd_object_t* clients = NULL;
 
     when_null(time_object, exit);
 
-    update_time_dm_status_parameter(status);
     clients = amxd_object_get_child(time_object, "Client");
     when_null(clients, exit);
 
@@ -121,9 +119,9 @@ exit:
 }
 
 void update_time_and_clients_status(amxd_object_t* time_object) {
-    when_null(time_object, exit);
     amxd_status_t ret = amxd_status_ok;
-    bool time_enabled = time_dm_get_enable(time_object);
+    bool time_enabled = false;
+    bool time_manual = false;
     bool clients_enabled = false;
     bool clients_synchronized = false;
     bool clients_unsynchronized = false;
@@ -132,8 +130,12 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     amxd_object_t* clients = NULL;
     const char* status = NULL;
 
+    when_null(time_object, exit);
+    time_enabled = time_dm_get_enable(time_object);
+    time_manual = amxd_object_get_value(bool, time_object, "Manual", NULL);
+
     if(!time_enabled) {
-        ret = time_disable_all(time_object);
+        ret = time_disable_all_clients(time_object);
         when_failed_trace(ret, exit, ERROR, "Failed to update one or more clients");
         goto exit;
     }
@@ -166,30 +168,20 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
 next:
         continue;
     }
-    if(!clients_enabled) {
-        status = "Disabled";
-        update_time_dm_status_parameter(status);
-        goto exit;
-    }
-    if(clients_synchronized) {
-        status = "Synchronized";
-        update_time_dm_status_parameter(status);
-        goto exit;
-    }
-    if(clients_unsynchronized) {
-        status = "Unsynchronized";
-        update_time_dm_status_parameter(status);
-        goto exit;
-    }
-    if(clients_failed) {
-        status = "Error_FailedToSynchronize";
-        update_time_dm_status_parameter(status);
-    } else {
-        status = "Error";
-        update_time_dm_status_parameter(status);
-    }
 
 exit:
+    if(!time_enabled || !clients_enabled) {
+        status = time_manual ? "Synchronized" : "Disabled";
+    } else if(clients_synchronized) {
+        status = "Synchronized";
+    } else if(clients_unsynchronized) {
+        status = "Unsynchronized";
+    } else if(clients_failed) {
+        status = "Error_FailedToSynchronize";
+    } else {
+        status = "Error";
+    }
+    update_time_dm_status_parameter(status);
     return;
 }
 

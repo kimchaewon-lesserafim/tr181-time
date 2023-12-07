@@ -59,102 +59,28 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <setjmp.h>
-#include <stdarg.h>
-#include <stddef.h>
-#include <cmocka.h>
-#include <stdlib.h>
-#include <stdio.h>
-
 
 #include <amxc/amxc_macros.h>
+#include "mock_amxp_uci.h"
 
-#include "common.h"
-
-static amxd_dm_t dm;
-static amxo_parser_t parser;
-
-static void mod_time_build_dummy_time_structure(amxc_var_t* data) {
-    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, data, "enable", true);
-    amxc_var_add_key(cstring_t, data, "timezone", "GMT0");
-    amxc_var_add_key(uint32_t, data, "clients", 1);
-    amxc_var_add_key(uint32_t, data, "servers", 2);
-}
-
-static void mod_time_build_dummy_client_structure(amxc_var_t* data) {
-    amxc_var_t* client = NULL;
-    client = amxc_var_add_key(amxc_htable_t, data, "client1", NULL);
-
-    //todo: add servers list
-    amxc_var_add_key(uint32_t, client, "poll", 10);
-    amxc_var_add_key(uint32_t, client, "maxpoll", 12);
-    amxc_var_add_key(uint32_t, client, "minpoll", 4);
-    amxc_var_add_key(bool, client, "iburst", true);
-}
-
-static void mod_time_build_dummy_server_structure(amxc_var_t* data) {
-    amxc_var_t* server = NULL;
-    amxc_var_t* server2 = NULL;
-    server = amxc_var_add_key(amxc_htable_t, data, "server1", NULL);
-    amxc_var_add_key(bool, server, "enable", 1);
-    amxc_var_add_key(cstring_t, server, "interface", "192.168.1.0/24");
-
-    server2 = amxc_var_add_key(amxc_htable_t, data, "server2", NULL);
-    amxc_var_add_key(bool, server2, "enable", 1);
-    amxc_var_add_key(cstring_t, server2, "interface", "192.168.2.0/24");
-}
-
-void time_create_dummy_variant(amxc_var_t* data) {
-    when_null(time, exit);
-    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-    amxc_var_t* time_data;
-    amxc_var_t* client_data;
-    amxc_var_t* server_data;
-    amxc_var_new(&time_data);
-    amxc_var_new(&client_data);
-    amxc_var_new(&server_data);
-    amxc_var_set_type(client_data, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(server_data, AMXC_VAR_ID_HTABLE);
-    mod_time_build_dummy_time_structure(time_data);
-    mod_time_build_dummy_client_structure(client_data);
-    mod_time_build_dummy_server_structure(server_data);
-    amxc_var_add_key(amxc_htable_t, data, "Time", amxc_var_constcast(amxc_htable_t, time_data));
-    amxc_var_add_key(amxc_htable_t, data, "Clients", amxc_var_constcast(amxc_htable_t, client_data));
-    amxc_var_add_key(amxc_htable_t, data, "Servers", amxc_var_constcast(amxc_htable_t, server_data));
-
-    amxc_var_delete(&time_data);
-    amxc_var_delete(&client_data);
-    amxc_var_delete(&server_data);
-    amxc_var_dump(data, STDOUT_FILENO);
-exit:
-    return;
-}
-
-int test_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
-
-    handle_events();
+int __wrap_amxp_subproc_vstart_wait(amxp_subproc_t* subproc, UNUSED int timeout_msec, char** cmd) {
+    assert_non_null(subproc);
+    assert_non_null(cmd);
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    amxm_close_all();
-
-    amxo_resolver_import_close_all();
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-
+int __wrap_amxp_subproc_new(UNUSED amxp_subproc_t** subproc) {
     return 0;
 }
 
-void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
+int __wrap_amxp_subproc_start_wait(UNUSED amxp_subproc_t* subproc, UNUSED int timeout_msec, UNUSED char* cmd, ...) {
+    return 0;
+}
+
+int __wrap_amxp_subproc_get_exitstatus(UNUSED amxp_subproc_t* subproc) {
+    return 0;
+}
+
+int __wrap_amxp_subproc_delete(UNUSED amxp_subproc_t** subproc) {
+    return 0;
 }

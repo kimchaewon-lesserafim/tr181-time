@@ -3,6 +3,7 @@
         parameter Enable = true;
         parameter TimeController = "mod-time-dummy";
         parameter SupportedTimeControllers  = "mod-time-dummy, mod-config-invalid";
+        parameter mod-dir = "../test_utils/modules";
     }
     object 'Time.Client.' {
         instance add(1, "test_client1"){

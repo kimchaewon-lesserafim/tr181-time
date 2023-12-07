@@ -68,10 +68,6 @@ extern "C"
 {
 #endif
 
-#include <amxc/amxc_macros.h>
-#include <amxc/amxc.h>
-#include <amxm/amxm.h>
-
 // module names
 #define MOD_TIME_CTRL "time-ctrl"
 

@@ -118,7 +118,7 @@ static int time_mngr_load_time_controllers(void) {
         amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, name);
         SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-        when_failed_trace(retval, exit, ERROR, "failed to open module %s", name);
+        when_failed_trace(retval, exit, ERROR, "failed(%d) to open module %s", retval, name);
     }
 
 

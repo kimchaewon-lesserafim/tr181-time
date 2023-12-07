@@ -51,97 +51,22 @@
 ** USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include "mock.h"
+#ifndef __TEST_SEQUENTIAL_H__
+#define __TEST_SEQUENTIAL_H__
 
-#define ACTIVE_SOURCES_FILE "/var/chrony/source/active.sources"
-#define FAKE_ACTIVE_SOURCES_FILE "/tmp/active.sources"
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+#include <amxut/amxut_macros.h>
+#include <amxut/amxut_sahtrace.h>
+#include <amxut/amxut_timer.h>
 
-static NTP_Leap leap_status = LEAP_Normal;
-static uint32_t n_sources = 0;
-static uint16_t requested_cmd = 0;
-static uint16_t timeout_counter = 0;
-static IPAddr ip_addr = {.family = IPADDR_INET4, .addr.in4 = 2076745634}; /* 123.200.159.162 */
+int test_sequential_setup(void** state);
+int test_sequential_teardown(void** state);
 
-FILE* __wrap_fopen(const char* pathname, const char* mode) {
-    assert_string_equal(pathname, ACTIVE_SOURCES_FILE);
-    assert_string_equal(mode, "w");
-    return __real_fopen(FAKE_ACTIVE_SOURCES_FILE, mode);
-}
+void test_01(void** state);
+void test_02(void** state);
+void test_03(void** state);
+void test_04(void** state);
+void test_05(void** state);
 
-ssize_t __wrap_send(int sockfd, const void* buf, UNUSED size_t len, UNUSED int flags) {
-    CMD_Request* request = (CMD_Request*) buf;
-    requested_cmd = ntohs(request->command);
-    return __real_send(sockfd, buf, len, flags);
-}
-
-ssize_t __wrap_recv(UNUSED int sockfd, void* buf, UNUSED size_t len, UNUSED int flags) {
-    CMD_Reply* reply = (CMD_Reply*) buf;
-    if(requested_cmd == REQ_TRACKING) {
-        reply->reply = htons(RPY_TRACKING);
-        reply->data.tracking.leap_status = htons(leap_status);
-    } else if(requested_cmd == REQ_N_SOURCES) {
-        reply->reply = htons(RPY_N_SOURCES);
-        reply->data.n_sources.n_sources = htonl(n_sources);
-    } else if(requested_cmd == REQ_SOURCE_DATA) {
-        reply->reply = htons(RPY_SOURCE_DATA);
-        reply->data.source_data.ip_addr.family = htons(ip_addr.family);
-        reply->data.source_data.ip_addr.addr.in4 = htonl(ip_addr.addr.in4);
-        reply->data.source_data.timeout_counter = htons(timeout_counter);
-    }
-
-    return 1;
-}
-
-int __wrap_remove(const char* pathname) {
-    if(strcmp(pathname, ACTIVE_SOURCES_FILE) == 0) {
-        return __real_remove(FAKE_ACTIVE_SOURCES_FILE);
-    }
-
-    return __real_remove(pathname);
-}
-
-int __wrap_amxp_subproc_new(UNUSED amxp_subproc_t** subproc) {
-    return 0;
-}
-int __wrap_amxp_subproc_start_wait(UNUSED amxp_subproc_t* subproc, UNUSED int timeout_msec, UNUSED char* cmd, ...) {
-    return 0;
-}
-int __wrap_amxp_subproc_get_exitstatus(UNUSED amxp_subproc_t* subproc) {
-    return 0;
-}
-int __wrap_amxp_subproc_delete(UNUSED amxp_subproc_t** subproc) {
-    return 0;
-}
-
-
-void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout) {
-    leap_status = leap;
-    n_sources = n_src;
-    timeout_counter = timeout;
-}
-
-void uti_assert_source_correct(const char* source) {
-    char ch[1000];
-    FILE* fptr = __real_fopen(FAKE_ACTIVE_SOURCES_FILE, "r");
-
-    if(fptr != NULL) {
-        fscanf(fptr, "%[^\n]", ch);
-        fclose(fptr);
-
-        assert_string_equal(source, ch);
-    } else {
-        fail_msg("Error: %s does not exist", FAKE_ACTIVE_SOURCES_FILE);
-    }
-}
-
-void uti_assert_source_not_exiting(void) {
-    bool exit = false;
-    FILE* fptr = __real_fopen(FAKE_ACTIVE_SOURCES_FILE, "r");
-
-    if(fptr != NULL) {
-        exit = true;
-        fclose(fptr);
-    }
-
-    assert_false(exit);
-}
+#endif // __TEST_SEQUENTIAL_H__

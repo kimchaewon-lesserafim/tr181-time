@@ -64,6 +64,8 @@
 #if !defined(__MOD_TIME_UTILS_H__)
 #define __MOD_TIME_UTILS_H__
 
+#include <amxc/amxc.h>
+
 char* get_client_parameter_path(const char* parameter, uint32_t index);
 char* get_server_parameter_path(const char* parameter, uint32_t index);
 

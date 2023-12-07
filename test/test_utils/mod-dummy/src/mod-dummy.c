@@ -64,6 +64,10 @@
 #include <stdlib.h>
 #include "mod-dummy.h"
 
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc.h>
+#include <amxm/amxm.h>
+
 char* test = NULL;
 
 static int dummy_func(UNUSED const char* function_name,
@@ -84,15 +88,17 @@ static AMXM_CONSTRUCTOR dummy_module_start(void) {
     amxm_module_add_function(mod, "set-enable", dummy_func);
     amxm_module_add_function(mod, "set-server-enable", dummy_func);
     amxm_module_add_function(mod, "set-timezone", dummy_func);
+    amxm_module_add_function(mod, "set-time", dummy_func);
+    amxm_module_add_function(mod, "update-ntp-config", dummy_func);
     amxm_module_add_function(mod, "align-with-tr181", dummy_func);
     amxm_module_add_function(mod, "write-ntp-config-file", dummy_func);
     amxm_module_add_function(mod, "apply-ntp-config", dummy_func);
     amxm_module_add_function(mod, "init-daemon", dummy_func);
-    amxm_module_add_function(mod, "service-running", dummy_function);
-    amxm_module_add_function(mod, "service-restart", dummy_function);
-    amxm_module_add_function(mod, "service-start", dummy_function);
-    amxm_module_add_function(mod, "service-terminate", dummy_function);
-    amxm_module_add_function(mod, "service-state", dummy_function);
+    amxm_module_add_function(mod, "service-running", dummy_func);
+    amxm_module_add_function(mod, "service-restart", dummy_func);
+    amxm_module_add_function(mod, "service-start", dummy_func);
+    amxm_module_add_function(mod, "service-terminate", dummy_func);
+    amxm_module_add_function(mod, "service-state", dummy_func);
 
     return 0;
 }

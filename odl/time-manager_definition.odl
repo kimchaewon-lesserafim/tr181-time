@@ -47,6 +47,7 @@
          */
         %persistent bool Enable {
             default true;
+            userflags %usersetting;
         }
 
         /**
@@ -71,6 +72,15 @@
          * @version 1.0
          */
         string update_status();
+
+        /**
+         * Indicates whether time was set manually
+         *
+         * @version 1.0
+         */
+        %protected %read-only bool Manual {
+            default false;
+        }
 
         /**
          * Current date and time in CPE's local time zone.
@@ -118,6 +128,7 @@
 
 include "time-manager_client_definition.odl";
 include "time-manager_server_definition.odl";
+include "time-manager_extra.odl";
 
 %populate {
     on event "dm:object-changed" call time_toggle

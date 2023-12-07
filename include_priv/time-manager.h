@@ -103,6 +103,8 @@ void set_initialized(amxd_object_t* client_object);
 //this function checks the startup routine and will return true after initialization of the plugin
 bool time_is_initialized(void);
 
+int set_system_time(const amxc_ts_t* ts);
+
 amxd_dm_t* PRIVATE time_get_dm(void);
 
 amxo_parser_t* PRIVATE time_get_parser(void);

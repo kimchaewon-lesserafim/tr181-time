@@ -51,23 +51,58 @@
 ** USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __TEST_SEQUENTIAL_H__
-#define __TEST_SEQUENTIAL_H__
+#include "mock.h"
 
-#include <amxut/amxut_bus.h>
-#include <amxut/amxut_dm.h>
-#include <amxut/amxut_macros.h>
-#include <amxut/amxut_sahtrace.h>
-#include <amxut/amxut_timer.h>
+static NTP_Leap leap_status = LEAP_Normal;
+static uint32_t n_sources = 0;
+static uint16_t requested_cmd = 0;
+static uint16_t timeout_counter = 0;
+static IPAddr ip_addr = {.family = IPADDR_INET4, .addr.in4 = 0x7BC89FA2}; /* 123.200.159.162 */
 
-#include "../common/mock.h"
+ssize_t __wrap_send(int sockfd, const void* buf, UNUSED size_t len, UNUSED int flags) {
+    CMD_Request* request = (CMD_Request*) buf;
+    requested_cmd = ntohs(request->command);
+    return __real_send(sockfd, buf, len, flags);
+}
 
-int test_sequential_setup(void** state);
-int test_sequential_teardown(void** state);
+ssize_t __wrap_recv(UNUSED int sockfd, void* buf, UNUSED size_t len, UNUSED int flags) {
+    CMD_Reply* reply = (CMD_Reply*) buf;
+    if(requested_cmd == REQ_TRACKING) {
+        reply->reply = htons(RPY_TRACKING);
+        reply->data.tracking.leap_status = htons(leap_status);
+    } else if(requested_cmd == REQ_N_SOURCES) {
+        reply->reply = htons(RPY_N_SOURCES);
+        reply->data.n_sources.n_sources = htonl(n_sources);
+    } else if(requested_cmd == REQ_SOURCE_DATA) {
+        reply->reply = htons(RPY_SOURCE_DATA);
+        reply->data.source_data.ip_addr.family = htons(ip_addr.family);
+        reply->data.source_data.ip_addr.addr.in4 = htonl(ip_addr.addr.in4);
+        reply->data.source_data.timeout_counter = htons(timeout_counter);
+    }
 
-void test_01(void** state);
-void test_02(void** state);
-void test_03(void** state);
-void test_04(void** state);
-void test_05(void** state);
-#endif // __TEST_SEQUENTIAL_H__
+    return 1;
+}
+
+void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout) {
+    leap_status = leap;
+    n_sources = n_src;
+    timeout_counter = timeout;
+}
+
+void uti_assert_source_correct(const char* source) {
+    char ch[1000];
+    FILE* fptr = fopen(ACTIVE_SOURCES_FILE, "r");
+    if(fptr == NULL) {
+        fail_msg("Error: %s does not exist", ACTIVE_SOURCES_FILE);
+        return;
+    }
+
+    fscanf(fptr, "%[^\n]", ch);
+    fclose(fptr);
+
+    assert_string_equal(source, ch);
+}
+
+void uti_assert_source_doesnt_exist(void) {
+    assert_null(fopen(ACTIVE_SOURCES_FILE, "r"));
+}

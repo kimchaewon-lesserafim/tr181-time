@@ -73,9 +73,45 @@
 #include "client/ntp_object.h"
 #include "ntp_daemon/service.h"
 #include "timezone.h"
+#include "time-manager_soc_utils.h"
 #include "configuration/time_configuration.h"
 #include <amxd/amxd_action.h>
 #include <time.h>
+
+static amxd_status_t dm_time_set_local_timezone(amxd_object_t* object, const cstring_t tz) {
+    amxd_status_t rv;
+    amxd_trans_t trans;
+    amxd_trans_init(&trans);
+
+    rv = amxd_trans_select_object(&trans, object);
+    when_failed(rv, exit);
+
+    rv = amxd_trans_set_cstring_t(&trans, "LocalTimeZone", tz);
+    when_failed(rv, exit);
+
+    rv = amxd_trans_apply(&trans, time_get_dm());
+exit:
+    amxd_trans_clean(&trans);
+    return rv;
+}
+
+static amxd_status_t dm_time_set_manual(amxd_object_t* object, bool manual) {
+    amxd_status_t rv;
+    amxd_trans_t trans;
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    rv = amxd_trans_select_object(&trans, object);
+    when_failed(rv, exit);
+
+    rv = amxd_trans_set_bool(&trans, "Manual", manual);
+    when_failed(rv, exit);
+
+    rv = amxd_trans_apply(&trans, time_get_dm());
+exit:
+    amxd_trans_clean(&trans);
+    return rv;
+}
 
 void _time_toggle(const char* const event_name UNUSED,
                   const amxc_var_t* const event_data,
@@ -87,6 +123,7 @@ void _time_toggle(const char* const event_name UNUSED,
     time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
     when_null(time_object, exit);
     update_time_config_enable(time_object);
+    dm_time_set_manual(time_object, false);
 
     server_object = amxd_dm_findf(time_get_dm(), "Time.Server.");
     when_null(server_object, exit);
@@ -120,7 +157,7 @@ exit:
 }
 
 
-amxd_status_t _update_status(UNUSED amxd_object_t* object,
+amxd_status_t _update_status(amxd_object_t* object,
                              UNUSED amxd_function_t* func,
                              UNUSED amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
@@ -129,6 +166,39 @@ amxd_status_t _update_status(UNUSED amxd_object_t* object,
     update_time_and_clients_status(object);
 
     return rc;
+}
+
+amxd_status_t _SetTime(amxd_object_t* object,
+                       UNUSED amxd_function_t* func,
+                       amxc_var_t* args,
+                       UNUSED amxc_var_t* ret) {
+    amxd_status_t rv = amxd_status_unknown_error;
+    int res = 0;
+    const cstring_t tz = GET_CHAR(args, "TimeZone");
+    amxc_ts_t* ts = amxc_var_dyncast(amxc_ts_t, GET_ARG(args, "Time"));
+
+    rv = amxd_status_invalid_arg;
+
+    when_null_trace(ts, exit, ERROR, "Time arg missing or invalid");
+
+    if(tz != NULL) {
+        rv = dm_time_set_local_timezone(object, tz);
+        when_failed_trace(rv, exit, ERROR, "Failed to set LocalTimeZone=%s", tz);
+    }
+
+    rv = amxd_status_unknown_error;
+
+    res = set_system_time(ts);
+    when_failed_trace(res, exit, ERROR, "Failed to set system time: %d", res);
+
+    res = dm_time_set_manual(object, true);
+    when_failed_trace(res, exit, ERROR, "Failed to set Time.Manual: %d", res);
+    update_time_and_clients_status(object);
+
+    rv = amxd_status_ok;
+exit:
+    free(ts);
+    return rv;
 }
 
 amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,

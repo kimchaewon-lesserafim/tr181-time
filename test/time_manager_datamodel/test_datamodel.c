@@ -67,6 +67,8 @@
 #include <cmocka.h>
 #include <string.h>
 
+#include <time.h>
+
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 
@@ -74,6 +76,8 @@
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
 #include <amxo/amxo.h>
+
+#include <amxut/amxut_dm.h>
 
 #include "test_utils.h"
 
@@ -86,26 +90,65 @@
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "ntp_daemon/service.h"
+#include "mock_time.h"
 
 
-static void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
+static int time_dm_invoke(const char* func, amxc_var_t* args) {
+    int rv = -1;
+    amxd_object_t* time = time_dm_get_object("Time");
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+
+    rv = amxd_object_invoke_function(time, func, args, &ret);
+    assert_true(amxc_var_is_null(&ret));
+    test_time_handle_events();
+
+    amxc_var_clean(&ret);
+    return rv;
 }
 
 void test_ntp_toggle(UNUSED void** state) {
-    amxd_object_t* time = NULL;
-    amxc_var_t params;
+    test_time_set_enable(false);
+    test_time_handle_events();
+}
 
-    time = time_dm_get_object("Time");
+void test_ntp_set_time(UNUSED void** state) {
+    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
+    amxc_var_t args;
+    amxc_var_init(&args);
 
-    amxc_var_init(&params);
-    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, &params, "Enable", false);
-    amxd_object_send_changed(time, &params, false);
-    amxc_var_clean(&params);
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Disabled");
 
-    handle_events();
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+
+    expect_value(__wrap_clock_settime, sec, ts.sec);
+
+    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
+
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Synchronized");
+
+    amxc_var_clean(&args);
+}
+
+void test_ntp_set_time_and_timezone(UNUSED void** state) {
+    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
+    amxc_var_t args;
+    amxc_var_init(&args);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "GMT0");
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+    amxc_var_add_key(cstring_t, &args, "TimeZone", "CET-1");
+
+    expect_value(__wrap_clock_settime, sec, ts.sec);
+
+    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
+
+    amxc_var_clean(&args);
 }
 
 void test_ntp_server_changed(UNUSED void** state) {
@@ -120,28 +163,19 @@ void test_ntp_server_changed(UNUSED void** state) {
     amxd_object_send_changed(time, &params, false);
     amxc_var_clean(&params);
 
-    handle_events();
+    test_time_handle_events();
 }
 
 void test_update_time_and_clients_status(UNUSED void** state) {
-    amxd_object_t* time = NULL;
-    amxc_var_t params;
+    amxd_object_t* time = time_dm_get_object("Time");
 
-    time = time_dm_get_object("Time");
-
-    amxc_var_init(&params);
-    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, &params, "Enable", true);
-    amxd_object_send_changed(time, &params, false);
-    amxc_var_clean(&params);
-
-    handle_events();
+    test_time_set_enable(false);
+    test_time_handle_events();
 
     //todo: check datamodel for Time.Status == unsync and Time.Client.i.Status = Error
     update_time_and_clients_status(time);
 }
 
 void test_ntp_service_start(UNUSED void** state) {
-    assert_false(ntp_service_start());
-    //todo: check with other module as dummy
+    assert_true(ntp_service_start());
 }

@@ -16,6 +16,7 @@
             */
             %persistent bool Enable {
                 default true;
+                userflags %usersetting;
            }
             /**
              * Status of Time support for this client. Enumeration of: \n

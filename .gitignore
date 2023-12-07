@@ -4,3 +4,7 @@ openwrt/
 *.swp
 *.out
 tags
+
+*.d
+*.o
+*.so

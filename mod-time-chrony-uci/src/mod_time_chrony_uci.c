@@ -112,7 +112,6 @@ exit:
     return retval;
 }
 
-
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;

@@ -73,64 +73,61 @@
 #include "server/dm_time-manager_server.h"
 #include "test_utils.h"
 
-static amxd_dm_t dm;
-static amxo_parser_t parser;
+#include <amxut/amxut_macros.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+
 static amxp_signal_t* signal_handler = NULL;
 
 static const char* test_odl_defs = "../test_utils/time-manager_test.odl";
-static const char* odl_defs = "../../odl/time-manager_definition.odl";
 
 amxd_dm_t* test_get_dm(void) {
-    return &dm;
+    return amxut_bus_dm();
 }
 
 amxo_parser_t* test_get_parser(void) {
-    return &parser;
+    return amxut_bus_parser();
 }
 
 int test_time_plugin_teardown(UNUSED void** state) {
-    _time_main(1, &dm, &parser);
+    _time_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser());
 
     amxp_signal_delete(&signal_handler);
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
+
+    amxut_bus_teardown(NULL);
 
     return 0;
 }
 
 int test_time_plugin_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
+    amxut_bus_setup(NULL);
+    sahTraceSetLevel(TRACE_LEVEL_CALLSTACK);
+    sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "time-main");
 
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
 
     assert_int_equal(amxp_signal_new(NULL, &signal_handler, strsignal(SIGCHLD)), 0);
 
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
+    amxut_resolve_function("print_event", _print_event);
+    amxut_resolve_function("time_toggle", _time_toggle);
+    amxut_resolve_function("dm_client_toggle", _dm_client_toggle);
+    amxut_resolve_function("dm_client_added", _dm_client_added);
+    amxut_resolve_function("dm_client_changed", _dm_client_changed);
+    amxut_resolve_function("dm_client_interface_changed", _dm_client_interface_changed);
+    amxut_resolve_function("update_status", _update_status);
+    amxut_resolve_function("SetTime", _SetTime);
+    amxut_resolve_function("update_local_timezone", _update_local_timezone);
+    amxut_resolve_function("read_current_local_time", _read_current_local_time);
+    amxut_resolve_function("check_local_timezone", _LocalTimeZone_check_local_timezone);
+    amxut_resolve_function("server_added", _server_added);
+    amxut_resolve_function("server_changed", _server_changed);
+    amxut_resolve_function("server_interface_changed", _server_interface_changed);
+    amxut_resolve_function("count_changed", _count_changed);
 
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "print_event", AMXO_FUNC(_print_event)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "time_toggle", AMXO_FUNC(_time_toggle)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_toggle", AMXO_FUNC(_dm_client_toggle)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_added", AMXO_FUNC(_dm_client_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_changed", AMXO_FUNC(_dm_client_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dm_client_interface_changed", AMXO_FUNC(_dm_client_interface_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_status", AMXO_FUNC(_update_status)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "update_local_timezone", AMXO_FUNC(_update_local_timezone)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "read_current_local_time", AMXO_FUNC(_read_current_local_time)), 0);
-    assert_int_equal(
-        amxo_resolver_ftab_add(&parser, "check_local_timezone", AMXO_FUNC(_LocalTimeZone_check_local_timezone)),
-        0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "server_added", AMXO_FUNC(_server_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "server_changed", AMXO_FUNC(_server_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "server_interface_changed", AMXO_FUNC(_server_interface_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "count_changed", AMXO_FUNC(_count_changed)), 0);
+    amxut_dm_load_odl(test_odl_defs);
 
-    assert_int_equal(amxo_parser_parse_file(&parser, test_odl_defs, root_obj), 0);
-    assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
-    amxc_var_add_key(amxc_htable_t, &parser.config, "time", NULL);
+    amxc_var_add_key(amxc_htable_t, &(amxut_bus_parser()->config), "time", NULL);
 
-    _time_main(0, &dm, &parser);
+    _time_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser());
 
     test_time_handle_events();
 
@@ -138,11 +135,7 @@ int test_time_plugin_setup(UNUSED void** state) {
 }
 
 void test_time_handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
+    amxut_bus_handle_events();
 }
 
 bool test_time_enable_is(const bool state) {

@@ -116,6 +116,19 @@ void time_cleanup(void) {
     }
 }
 
+int set_system_time(const amxc_ts_t* ts) {
+    int retval = -1;
+    struct timespec tspec = {
+        .tv_sec = ts->sec - (ts->offset * 60),
+        .tv_nsec = ts->nsec,
+    };
+
+    retval = clock_settime(CLOCK_REALTIME, &tspec);
+    when_failed_trace(retval, exit, ERROR, "Failed to set system time %" PRId64, ts->sec);
+exit:
+    return retval;
+}
+
 void update_time_config_enable(amxd_object_t* time_object) {
     toggle_ntp_daemon_state(time_object);
 }

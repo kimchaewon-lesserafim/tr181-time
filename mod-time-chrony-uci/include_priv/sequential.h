@@ -68,6 +68,10 @@ extern "C"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
+#ifndef ACTIVE_SOURCES_FILE
+#define ACTIVE_SOURCES_FILE "/var/chrony/source/active.sources"
+#endif
+
 void sequential_configure(amxc_var_t* data);
 void sequential_start(void);
 void sequential_stop(void);

@@ -71,6 +71,7 @@
 #define LEAP_INDICATOR_UNSYNC (0x3u)
 
 ntp_sync_state_t get_sync_state(void) {
+    uint16_t leap_status = 0;
     ntp_sync_state_t state = Error;
     amxc_var_t result;
     amxc_var_init(&result);
@@ -81,7 +82,9 @@ ntp_sync_state_t get_sync_state(void) {
         goto exit;
     }
 
-    state = is_leap_indicator_unsynchronized(amxc_var_dyncast(uint16_t, &result)) ? Unsynchronized : Synchronized;
+    leap_status = amxc_var_dyncast(uint16_t, GET_ARG(&result, "leap_status"));
+    SAH_TRACEZ_INFO(ME, "leap_status %d", leap_status);
+    state = is_leap_indicator_unsynchronized(leap_status) ? Unsynchronized : Synchronized;
 
 exit:
     amxc_var_clean(&result);
@@ -89,6 +92,5 @@ exit:
 }
 
 bool is_leap_indicator_unsynchronized(uint16_t leap) {
-    uint8_t leap_indicator = ntohs(leap);
-    return LEAP_INDICATOR_UNSYNC == leap_indicator;
+    return LEAP_INDICATOR_UNSYNC == leap;
 }

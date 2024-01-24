@@ -1,3 +1,9 @@
+time-manager (2.5.1) unstable; urgency=medium
+
+  * Validate the reason a validation function is called
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 24 Jan 2024 09:20:59 +0000
+
 time-manager (2.5.0) unstable; urgency=medium
 
   * [TR181-Time] Add Function to set custom time

@@ -215,6 +215,8 @@ amxd_status_t _LocalTimeZone_check_local_timezone(UNUSED amxd_object_t* object,
     when_null(current_value, exit);
     when_null(new_value, exit);
 
+    when_true_status(reason != action_param_validate, exit, status = amxd_status_function_not_implemented);
+
     if((0 == strcmp(current_value, new_value)) || is_posix_timezone(new_value)) {
         status = amxd_status_ok;
     }

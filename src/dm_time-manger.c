@@ -190,6 +190,7 @@ amxd_status_t _SetTime(amxd_object_t* object,
 
     res = set_system_time(ts);
     when_failed_trace(res, exit, ERROR, "Failed to set system time: %d", res);
+    SAH_TRACEZ_WARNING(ME, "System time set manually");
 
     res = dm_time_set_manual(object, true);
     when_failed_trace(res, exit, ERROR, "Failed to set Time.Manual: %d", res);

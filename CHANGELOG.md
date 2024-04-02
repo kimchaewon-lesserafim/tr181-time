@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.6.1 - 2024-04-02(14:14:23 +0000)
+
+### Other
+
+- [TR181-Time] The Home CPE SHALL have the ability to log all manually entered changes to the system clock.
+
 ## Release v2.6.0 - 2024-03-23(13:11:13 +0000)
 
 ### New

@@ -1,3 +1,9 @@
+time-manager (2.6.2) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 10:02:04 +0000
+
 time-manager (2.6.1) unstable; urgency=medium
 
   * [TR181-Time] The Home CPE SHALL have the ability to log all manually entered changes to the system clock.

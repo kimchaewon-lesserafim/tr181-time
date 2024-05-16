@@ -30,25 +30,9 @@ clean:
 install: all
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)
 	$(foreach odl,$(wildcard odl/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/;)
-ifeq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults-gw.d
-	$(foreach odl,$(wildcard odl/defaults-gw.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults-gw.d/;)
-endif
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/* $(DEST)/etc/amx/$(COMPONENT)/defaults.d/
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-time_mapping.odl
-ifeq ($(CONFIG_ACCESSPOINT),y)
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults-ap.d
-	$(foreach odl,$(wildcard odl/defaults-ap.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults-ap.d/;)
-endif
-ifeq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
-	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/defaults-gw.d $(DEST)/etc/amx/$(COMPONENT)/defaults.d
-endif
-ifeq ($(CONFIG_ACCESSPOINT),y)
-ifneq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
-	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/defaults-ap.d $(DEST)/etc/amx/$(COMPONENT)/defaults.d
-endif
-endif
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(DEST)$(ACLDIR)/cwmp/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0644 config/timezone.dat $(DEST)/etc/amx/$(COMPONENT)/timezone.dat
@@ -62,27 +46,9 @@ endif
 package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 odl/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/
-ifeq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults-gw.d
-	$(INSTALL) -D -p -m 0644 odl/defaults-gw.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d/
-endif
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/* $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-time_mapping.odl
-ifeq ($(CONFIG_ACCESSPOINT),y)
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults-ap.d
-	$(INSTALL) -D -p -m 0644 odl/defaults-ap.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-ap.d/
-endif
-ifeq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
-	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
-	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
-endif
-ifeq ($(CONFIG_ACCESSPOINT),y)
-ifneq ($(CONFIG_GATEWAY),y)
-	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
-	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
-	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-ap.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
-endif
-endif
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/cwmp/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0644 config/timezone.dat $(PKGDIR)/etc/amx/$(COMPONENT)/timezone.dat

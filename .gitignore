@@ -5,6 +5,5 @@ openwrt/
 *.out
 tags
 
-*.d
 *.o
 *.so

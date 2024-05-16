@@ -3,7 +3,11 @@
         object 'Client' {
             instance add(Alias="cpe-client-1") {
                 parameter BindType = "Device";
+{% if (BDfn.hasAnyUpstream()) : %}
                 parameter Servers = "0.europe.pool.ntp.org, 1.europe.pool.ntp.org";
+{% else %}
+                parameter Servers = "192.168.1.1";  
+{% endif; %}
                 parameter IBurst = true;
                 parameter MaxPoll = 12;
                 parameter Mode = "Unicast";
@@ -11,16 +15,17 @@
             }
         }
     }
+{% if (BDfn.hasAnyUpstream()) : %}
     object 'Time.Server' {
-        instance add(Alias="cpe-br-lan") {
+{% let i=1 %}
+{% for (let Bridge in BD.Bridges) : %}
+{% i++ %}
+        instance add(Alias="cpe-br-{{lc(Bridge)}}") {
             parameter BindType = "Device";
-            parameter Interface = "Device.Logical.Interface.2.";
+            parameter Interface = "Device.Logical.Interface.{{i}}.";
             parameter Enable = true;
         }
-        instance add(Alias="cpe-br-guest") {
-            parameter BindType = "Device";
-            parameter Interface = "Device.Logical.Interface.3.";
-            parameter Enable = true;
-        }
+{% endfor; %}
     }
+{% endif; %}
 }

@@ -1,3 +1,9 @@
+time-manager (2.6.3) unstable; urgency=medium
+
+  * create Time.Server objects depending on the number of bridges
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 16 May 2024 07:14:58 +0000
+
 time-manager (2.6.2) unstable; urgency=medium
 
   * Make amxb timeouts configurable

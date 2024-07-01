@@ -50,6 +50,7 @@ include "${definition_file}";
 
 requires "NetModel.Intf.";
 requires "Firewall.";
+requires "Users.User.";
 
 %define {
     entry-point time-manager.time_main;

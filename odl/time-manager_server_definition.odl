@@ -127,25 +127,25 @@
                  *
                  * @version 1.0
                 */
-                uint32 PacketsSent;
+                %read-only uint32 PacketsSent;
                 /**
                  * [StatsCounter32] Specifies the number of failed sent packets that the NTP server tried to sent.
                  *
                  * @version 1.0
                 */
-                uint32 PacketsSentFailed;
+                %read-only uint32 PacketsSentFailed;
                 /**
                  * [StatsCounter32] Specifies the number of received packets.
                  *
                  * @version 1.0
                 */
-                uint32 PacketsReceived;
+                %read-only uint32 PacketsReceived;
                 /**
                  * [StatsCounter32] Specifies the number of dropped packets.
                  *
                  * @version 1.0
                 */
-                uint32 PacketsDropped;
+                %read-only uint32 PacketsDropped;
             }
        }
    }

@@ -67,7 +67,10 @@
              *   Device (The server sockets are bound to a network device. This can be useful when the local address is dynamic)
              *@version 1.0
              */
-            %persistent string BindType;
+            %persistent string BindType {
+              on action validate call check_enum ["Address", "Device"];
+              default "Device";
+            }
             /**
              *This is the minimum polling interval, in seconds to the power of two, allowed by any peer of the Internet system, currently set to 6 (64 seconds).
              *@version 1.0

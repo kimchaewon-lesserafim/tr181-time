@@ -156,7 +156,10 @@
              *
              * @version 1.0
             */
-            %persistent string BindType;
+            %persistent string BindType {
+              on action validate call check_enum ["Address", "Device"];
+              default "Device";
+            }
             /**
              * This object contains parameters relating to enabling security for the NTP client.
              *

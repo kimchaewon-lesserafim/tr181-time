@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.6.4 - 2024-07-05(10:00:26 +0000)
+
+### Other
+
+- -TR-181: Device.Time data model issues 19.03.2024
+
 ## Release v2.6.3 - 2024-05-16(07:14:58 +0000)
 
 ### Other

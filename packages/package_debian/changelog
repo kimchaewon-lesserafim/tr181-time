@@ -1,3 +1,9 @@
+time-manager (2.6.4) unstable; urgency=medium
+
+  * -TR-181: Device.Time data model issues 19.03.2024
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 05 Jul 2024 10:00:27 +0000
+
 time-manager (2.6.3) unstable; urgency=medium
 
   * create Time.Server objects depending on the number of bridges

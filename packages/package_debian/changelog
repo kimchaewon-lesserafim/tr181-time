@@ -1,3 +1,8 @@
+time-manager (2.6.5) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Jul 2024 07:09:16 +0000
+
 time-manager (2.6.4) unstable; urgency=medium
 
   * -TR-181: Device.Time data model issues 19.03.2024

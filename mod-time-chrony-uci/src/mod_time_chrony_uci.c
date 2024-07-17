@@ -72,6 +72,7 @@
 #include "mod_time_chrony.h"
 #include "mod_time_uci.h"
 #include "chrony.h"
+#include "chronyc.h"
 #include "service.h"
 #include "utils.h"
 #include "sequential.h"
@@ -112,12 +113,19 @@ exit:
     return retval;
 }
 
+static int update_sources_state(UNUSED const char* function_name,
+                                amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    return chronyc_cmd_onoffline(GET_BOOL(args, NULL)) ? 0 : 1;
+}
+
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
 
     amxm_module_register(&mod, so, MOD_TIME_CTRL);
     amxm_module_add_function(mod, "update-ntp-config", update_ntp_config);
+    amxm_module_add_function(mod, "update-sources-state", update_sources_state);
     amxm_module_add_function(mod, "init-daemon", daemon_init);
     amxm_module_add_function(mod, "service-running", service_running);
     amxm_module_add_function(mod, "service-terminate", service_terminate);

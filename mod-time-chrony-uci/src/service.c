@@ -63,6 +63,7 @@
 
 #include "mod_time_chrony.h"
 #include "service.h"
+#include "chronyc.h"
 #include "sequential.h"
 
 #define TERMINATE_TIMEOUT_MS (50)
@@ -87,6 +88,7 @@ static chrony_proc_t chronyd = {
 };
 
 static void service_health_monitor(amxp_timer_t* const timer, void* data);
+void ntp_daemon_service_refresh(void);
 
 static void crash_handler(const char* const sig_name,
                           const amxc_var_t* const data,
@@ -153,9 +155,21 @@ void ntp_daemon_service_terminate(void) {
     chronyd.crash_count = 0u;
 }
 
+void ntp_daemon_service_refresh(void) {
+    if(chronyc_cmd_refresh() == 0) {
+        SAH_TRACEZ_WARNING(ME, "Failed to refresh chrony daemon");
+    }
+}
+
 bool ntp_daemon_service_restart(void) {
+    bool ret = false;
     ntp_daemon_service_terminate();
-    return ntp_daemon_service_start(chronyd.termination_callback);
+    ret = ntp_daemon_service_start(chronyd.termination_callback);
+    if(ret) {
+        ntp_daemon_service_refresh();
+    }
+
+    return ret;
 }
 
 static void crash_handler(const char* const sig_name,

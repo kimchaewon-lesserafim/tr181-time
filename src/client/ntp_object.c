@@ -172,7 +172,9 @@ void ntp_sync_state_register_timer(amxp_timer_t* timer) {
 
 static void update_timer_interval(void) {
     if(NULL != instance.polling_timer) {
+        amxp_timer_stop(instance.polling_timer);
         amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);
+        amxp_timer_start(instance.polling_timer, 0);
     }
 }
 

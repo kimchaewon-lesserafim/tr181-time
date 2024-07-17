@@ -212,6 +212,29 @@ exit:
 #endif
 }
 
+int chronyc_cmd_refresh(void) {
+    CMD_Reply reply;
+    CMD_Request request;
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+    request.command = htons(REQ_REFRESH);
+
+    return request_reply(&request, &reply, RPY_NULL);
+}
+
+int chronyc_cmd_onoffline(bool onoff) {
+    CMD_Request request;
+    CMD_Reply reply;
+    uint16_t req = REQ_OFFLINE;
+
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+    req = onoff ? REQ_ONLINE : REQ_OFFLINE;
+    request.command = htons(req);
+
+    return request_reply(&request, &reply, RPY_NULL);
+}
+
 int chronyc_cmd_sources(amxc_var_t* result) {
     CMD_Request request;
     CMD_Reply reply;

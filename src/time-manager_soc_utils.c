@@ -227,6 +227,7 @@ void time_create_variant(amxd_object_t* time, amxc_var_t* data) {
 exit:
     return;
 }
+
 int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data) {
     amxc_var_t ret;
     amxc_var_init(&ret);

@@ -112,6 +112,20 @@ exit:
     return;
 }
 
+void time_config_source_state(amxd_object_t* time_object, bool onoff) {
+    amxc_var_t data;
+    const char* module = NULL;
+
+    when_null(time_object, exit);
+    amxc_var_init(&data);
+    module = time_get_time_ctrl(time_object);
+    amxc_var_set(bool, &data, onoff);
+    mod_time_execute_function("update-sources-state", module, &data);
+    amxc_var_clean(&data);
+exit:
+    return;
+}
+
 void time_config_init(void) {
     amxd_object_t* time_object = time_dm_get_object("Time");
     when_null(time_object, exit);

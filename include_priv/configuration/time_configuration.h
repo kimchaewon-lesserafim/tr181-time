@@ -71,4 +71,5 @@
 void time_config_init(void);
 void time_config_cleanup(void);
 void time_config_update(amxd_object_t* time_object);
+void time_config_source_state(amxd_object_t* time_object, bool onoff);
 #endif //__CONFIGURATION_TIME_CONFIGURATION_H__

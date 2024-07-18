@@ -1,3 +1,9 @@
+time-manager (2.6.6) unstable; urgency=medium
+
+  * [PrplOs][tr181-time] Time.Status takes more than 90secs to get Synchronized state at startup.
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Jul 2024 08:48:44 +0000
+
 time-manager (2.6.5) unstable; urgency=medium
 
 

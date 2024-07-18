@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.6.6 - 2024-07-18(08:48:43 +0000)
+
+### Fixes
+
+- [PrplOs][tr181-time] Time.Status takes more than 90secs to get Synchronized state at startup.
+
 ## Release v2.6.5 - 2024-07-08(07:09:16 +0000)
 
 ## Release v2.6.4 - 2024-07-05(10:00:26 +0000)

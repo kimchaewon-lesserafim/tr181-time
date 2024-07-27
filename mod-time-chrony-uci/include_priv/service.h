@@ -71,5 +71,9 @@ bool ntp_daemon_service_running(void);
 bool ntp_daemon_service_start(amxp_slot_fn_t callback);
 void ntp_daemon_service_terminate(void);
 bool ntp_daemon_service_restart(void);
+void ntp_daemon_add_source(amxc_var_t* values);
+void ntp_daemon_makestep(amxc_var_t* values);
+void ntp_daemon_add_allow(amxc_var_t* values);
+void ntp_daemon_deny_all(void);
 
 #endif //__NTP_DAEMON_SERVICE_H__

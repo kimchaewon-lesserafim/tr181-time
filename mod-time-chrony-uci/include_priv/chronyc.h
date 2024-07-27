@@ -233,8 +233,13 @@ typedef struct {
 int chronyc_cmd_tracking(amxc_var_t* result);
 int chronyc_cmd_reload(void);
 int chronyc_cmd_refresh(void);
+int chronyc_cmd_reset(void);
 int chronyc_cmd_onoffline(bool onoff);
 int chronyc_cmd_sources(amxc_var_t* result);
+int chronyc_cmd_add_source(const cstring_t hostname, uint32_t maxpoll, bool iburst);
+int chronyc_cmd_makestep(uint32_t limit, const cstring_t thres);
+int chronyc_cmd_allow(const cstring_t iface);
+int chronyc_cmd_deny(void);
 
 #ifdef __cplusplus
 }

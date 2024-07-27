@@ -53,6 +53,7 @@
 ****************************************************************************/
 
 #include <string.h>
+#include <unistd.h>
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
@@ -191,10 +192,7 @@ int chronyc_cmd_reload(void) {
     memset(&request, 0, sizeof(CMD_Request));
     request.command = htons(REQ_RELOAD_SOURCES);
 
-    if(request_reply(&request, &reply, RPY_NULL) == 0) {
-        return 0;
-    }
-    return 1;
+    return request_reply(&request, &reply, RPY_NULL);
 #else
     int rv = -1;
     amxp_subproc_t* chronyc_subproc = NULL;
@@ -213,26 +211,59 @@ exit:
 }
 
 int chronyc_cmd_refresh(void) {
-    CMD_Reply reply;
-    CMD_Request request;
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_REFRESH);
+    int rv = -1;
+    amxp_subproc_t* chronyc_subproc = NULL;
 
-    return request_reply(&request, &reply, RPY_NULL);
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "refresh", NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+
+    return (rv == 0) ? 1 : 0;
+}
+
+int chronyc_cmd_reset(void) {
+    int rv = -1;
+    amxp_subproc_t* chronyc_subproc = NULL;
+
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "reset", "sources", NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+
+    return (rv == 0) ? 1 : 0;
 }
 
 int chronyc_cmd_onoffline(bool onoff) {
-    CMD_Request request;
-    CMD_Reply reply;
-    uint16_t req = REQ_OFFLINE;
+    int rv = -1;
+    amxp_subproc_t* chronyc_subproc = NULL;
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    req = onoff ? REQ_ONLINE : REQ_OFFLINE;
-    request.command = htons(req);
+    if(onoff) {
+        rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "online", NULL);
+    } else {
+        rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "offline", NULL);
+        chronyc_cmd_reset();
+    }
 
-    return request_reply(&request, &reply, RPY_NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+    return (rv == 0) ? 1 : 0;
 }
 
 int chronyc_cmd_sources(amxc_var_t* result) {
@@ -294,4 +325,96 @@ int chronyc_cmd_sources(amxc_var_t* result) {
     }
 
     return 1;
+}
+
+int chronyc_cmd_add_source(const cstring_t hostname, uint32_t maxpoll, bool iburst) {
+    int rv = -1;
+    int retries = 0;
+    amxc_string_t maxpoll_s;
+
+    amxc_string_init(&maxpoll_s, 0);
+    amxc_string_setf(&maxpoll_s, "%u", maxpoll);
+
+    /* getaddrinfo() fails right after wan iface is up, so keep trying for a few
+     * times */
+    while(retries < 5) {
+        amxp_subproc_t* chronyc_subproc = NULL;
+        rv = amxp_subproc_new(&chronyc_subproc);
+        when_failed_trace(rv, next, ERROR, "Failed to create the subprocess.");
+
+        rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "add", "pool", hostname, "maxpoll", amxc_string_get(&maxpoll_s, 0), iburst ? "iburst" : NULL, NULL);
+        when_failed_trace(rv, next, ERROR, "Failed to start or wait for the subprocess");
+
+        rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+        SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+        if(rv == 0) {
+            amxp_subproc_delete(&chronyc_subproc);
+            break;
+        }
+next:
+        retries += 1;
+        amxp_subproc_delete(&chronyc_subproc);
+        sleep(1);
+    }
+
+    amxc_string_clean(&maxpoll_s);
+    return (rv == 0) ? 1 : 0;
+}
+
+int chronyc_cmd_makestep(uint32_t limit, const cstring_t thres) {
+    int rv = -1;
+    amxc_string_t limit_s;
+    amxp_subproc_t* chronyc_subproc = NULL;
+
+    amxc_string_init(&limit_s, 0);
+    amxc_string_setf(&limit_s, "%u", limit);
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "makestep", thres, amxc_string_get(&limit_s, 0), NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+    amxc_string_clean(&limit_s);
+
+    return (rv == 0) ? 1 : 0;
+}
+
+int chronyc_cmd_allow(const cstring_t iface) {
+    int rv = -1;
+    amxp_subproc_t* chronyc_subproc = NULL;
+
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "allow", iface, NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+
+    return (rv == 0) ? 1 : 0;
+}
+
+int chronyc_cmd_deny(void) {
+    int rv = -1;
+    amxp_subproc_t* chronyc_subproc = NULL;
+
+    rv = amxp_subproc_new(&chronyc_subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_start_wait(chronyc_subproc, 1000, (char*) "chronyc", "deny", "all", NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
+
+    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
+    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
+exit:
+    amxp_subproc_delete(&chronyc_subproc);
+
+    return (rv == 0) ? 1 : 0;
 }

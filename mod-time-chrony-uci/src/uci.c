@@ -252,9 +252,8 @@ static int align_with_tr181(amxc_var_t* args,
     char* client_servers = NULL;
     char* client_enable_path = NULL;
     amxc_string_t servers;
-    amxc_var_t* server;
+    amxc_var_t* server = NULL;
     amxc_string_init(&servers, 0);
-    amxc_var_new(&server);
     amxc_llist_t* servers_list = NULL;
     amxc_llist_new(&servers_list);
 
@@ -280,11 +279,13 @@ static int align_with_tr181(amxc_var_t* args,
 
     amxc_llist_for_each(iter, servers_list) {
         server = amxc_llist_it_get_data(iter, amxc_var_t, lit);
+        if(NULL == server) {
+            continue;
+        }
         amxc_string_appendf(&servers, "%s ", GETP_CHAR(server, NULL));
     }
     retval = uci_servers_set(&servers, ret);
     amxc_string_clean(&servers);
-    amxc_var_delete(&server);
     amxc_llist_delete(&servers_list, variant_list_it_free);
 
 exit:

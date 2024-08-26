@@ -94,7 +94,7 @@ static const char* time_server_status_to_string(time_server_status_t status) {
 static time_server_status_t time_server_status_from_string(const char* status_str) {
     time_server_status_t status = TimeServer_Disabled;
     if(NULL != status_str) {
-        for(int i = Disabled; i <= Error; ++i) {
+        for(int i = TimeServer_Disabled; i <= TimeServer_Error; ++i) {
             if(strcmp(status_str, time_server_status_string[i]) == 0) {
                 status = (time_server_status_t) i;
                 break;

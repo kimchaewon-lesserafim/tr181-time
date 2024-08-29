@@ -161,66 +161,11 @@ void ntp_daemon_service_refresh(void) {
     }
 }
 
-void ntp_daemon_add_source(amxc_var_t* values) {
-    const cstring_t iburst_s = GET_CHAR(values, "iburst");
-    uint32_t maxpoll = GET_UINT32(values, "maxpoll");
-    const cstring_t hostname = GET_CHAR(values, "hostname");
-    bool iburst = false;
-
-    when_str_empty_trace(hostname, exit, WARNING, "Invalid arguments");
-    iburst = (iburst_s != NULL) ? (strcmp(iburst_s, "yes") == 0) : false;
-    if(ntp_daemon_service_running()) {
-        if(chronyc_cmd_add_source(hostname, maxpoll, iburst) == 0) {
-            SAH_TRACEZ_WARNING(ME, "Failed to add sources");
-        }
-    }
-exit:
-    return;
-}
-
-void ntp_daemon_makestep(amxc_var_t* values) {
-    uint32_t limit = GET_UINT32(values, "limit");
-    const cstring_t thres = GET_CHAR(values, "threshold");
-
-    if(STR_EMPTY(thres)) {
-        thres = "1.0";
-    }
-    if(ntp_daemon_service_running()) {
-        if(chronyc_cmd_makestep(limit, thres) == 0) {
-            SAH_TRACEZ_WARNING(ME, "Failed to change stepping parameters");
-        }
-    }
-}
-
-void ntp_daemon_add_allow(amxc_var_t* values) {
-    const cstring_t iface = GET_CHAR(values, "interface");
-
-    when_str_empty_trace(iface, exit, WARNING, "Invalid arguments");
-    if(ntp_daemon_service_running()) {
-        if(chronyc_cmd_allow(iface) == 0) {
-            SAH_TRACEZ_WARNING(ME, "Failed to allow access to %s", iface);
-        }
-    }
-exit:
-    return;
-}
-
-void ntp_daemon_deny_all(void) {
-    if(ntp_daemon_service_running()) {
-        if(chronyc_cmd_deny() == 0) {
-            SAH_TRACEZ_WARNING(ME, "Failed to deny access");
-        }
-    }
-}
-
 bool ntp_daemon_service_restart(void) {
-    bool ret = true;
-
-    if(!ntp_daemon_service_running()) {
-        ret = ntp_daemon_service_start(chronyd.termination_callback);
-    }
+    bool ret = false;
+    ntp_daemon_service_terminate();
+    ret = ntp_daemon_service_start(chronyd.termination_callback);
     if(ret) {
-        chronyc_cmd_reload();
         ntp_daemon_service_refresh();
     }
 

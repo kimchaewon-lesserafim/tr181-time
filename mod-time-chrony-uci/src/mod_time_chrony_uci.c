@@ -113,10 +113,26 @@ exit:
     return retval;
 }
 
-static int update_sources_state(UNUSED const char* function_name,
-                                amxc_var_t* args,
-                                UNUSED amxc_var_t* ret) {
-    return chronyc_cmd_onoffline(GET_BOOL(args, NULL)) ? 0 : 1;
+static int reload_sources(UNUSED const char* function_name,
+                          amxc_var_t* args,
+                          amxc_var_t* ret) {
+    bool onoff = GET_BOOL(args, "onoff");
+    int rv = 0;
+
+    when_failed_trace(align_config(args, ret), exit, ERROR, "align chrony config failed");
+    rv = chronyc_cmd_onoffline(onoff);
+    if(onoff) {
+        rv = chronyc_cmd_reload();
+        if(rv == 0) {
+            /* If it failed to reload the sources, we most probably need to
+             * reload the config from scratch. */
+            SAH_TRACEZ_INFO(ME, "(Re)applying the chronyd config");
+            apply_config(true);
+        }
+    }
+
+exit:
+    return !rv;
 }
 
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
@@ -125,7 +141,7 @@ static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
 
     amxm_module_register(&mod, so, MOD_TIME_CTRL);
     amxm_module_add_function(mod, "update-ntp-config", update_ntp_config);
-    amxm_module_add_function(mod, "update-sources-state", update_sources_state);
+    amxm_module_add_function(mod, "reload-sources", reload_sources);
     amxm_module_add_function(mod, "init-daemon", daemon_init);
     amxm_module_add_function(mod, "service-running", service_running);
     amxm_module_add_function(mod, "service-terminate", service_terminate);

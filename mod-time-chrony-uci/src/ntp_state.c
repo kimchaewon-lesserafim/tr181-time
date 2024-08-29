@@ -86,7 +86,7 @@ ntp_sync_state_t get_sync_state(void) {
     SAH_TRACEZ_INFO(ME, "leap_status %d", leap_status);
     if(is_leap_indicator_unsynchronized(leap_status)) {
         state = Unsynchronized;
-        chronyc_cmd_refresh();
+        chronyc_cmd_reload();
     } else {
         state = Synchronized;
     }

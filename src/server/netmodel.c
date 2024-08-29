@@ -185,7 +185,6 @@ static void client_changed_state_cb(UNUSED const char* const sig_name,
     info->state = amxc_var_dyncast(bool, data);
 
     when_null(time_object, exit);
-    time_config_update(time_object);
     time_config_source_state(time_object, info->state);
     update_time_and_clients_status(time_object);
     SAH_TRACEZ_INFO(ME, "Client interface is %s",

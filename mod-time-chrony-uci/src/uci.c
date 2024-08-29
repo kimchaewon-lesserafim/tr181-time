@@ -74,7 +74,6 @@
 #include <amxb/amxb.h>
 
 #include "sequential.h"
-#include "service.h"
 
 static bool uci_service_reload(const char* service, const char* command) {
     bool rc = false;
@@ -432,7 +431,6 @@ static void configure_chrony_makestep(void) {
     values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
     amxc_var_add_key(cstring_t, values, "threshold", "1.0");
     amxc_var_add_key(uint32_t, values, "limit", 3);
-    ntp_daemon_makestep(values);
 
     uci_call("set", &uci_args, ret);
     amxc_var_clean(&uci_args);
@@ -513,7 +511,6 @@ static void configure_chrony_allow(amxc_var_t* args) {
             amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&allow));
             values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
             amxc_var_add_key(cstring_t, values, "interface", GETP_CHAR(args, server_interface_path));
-            ntp_daemon_add_allow(values);
 
             uci_call("set", &uci_args, ret);
             number += 1;
@@ -567,7 +564,6 @@ static void configure_chrony_pool(amxc_var_t* args) {
                 amxc_var_add_key(cstring_t, values, "iburst", iburst);
                 amxc_var_add_key(uint32_t, values, "maxpoll", maxpoll);
                 amxc_var_add_key(cstring_t, values, "hostname", GETP_CHAR(server, NULL));
-                ntp_daemon_add_source(values);
 
                 uci_call("set", &uci_args, NULL);
                 number += 1;
@@ -607,7 +603,6 @@ static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
 
     delete_chrony_dhcp_ntp_server();
     delete_chrony_makestep();
-    ntp_daemon_deny_all();
 
     create_chrony_dhcp_ntp_server();
     create_chrony_makestep();

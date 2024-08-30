@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.6.9 - 2024-08-30(14:09:40 +0000)
+
+### Fixes
+
+- [PrplOs][tr181-time] Time.Status takes more than 90secs to get Synchronized state at startup.
+- [regression][time] automated test started failing
+- [PRPL][4.0.16.8][System > Date & Time, Automatic Time Update]Changing time zone or Enabling/Disabling Automatic Time Update > Displays 'Something went wrong'
+- [time] cpu usage of chrony 38.6% / unbound 48.8% when wan is down
+
 ## Release v2.6.8 - 2024-07-29(06:10:23 +0000)
 
 ### Fixes

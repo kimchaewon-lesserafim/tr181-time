@@ -622,8 +622,19 @@ static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     configure_chrony_allow(args);
 }
 
+/* Returns -1 on error, 0 on 'no change', 1 on 'changed config' */
 int align_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
+    amxc_var_t uci_args, uci_prm_bef, uci_prm_aft;
+    int result = 0;
+
+    amxc_var_init(&uci_args);
+    amxc_var_init(&uci_prm_bef);
+    amxc_var_init(&uci_prm_aft);
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    uci_call("get", &uci_args, &uci_prm_bef);
+
     when_failed_trace(align_with_tr181(args, ret), next, ERROR, "Failed to align config, this could mean a mismatch between some parameters");
 next:
     uci_write_chrony_config(args, ret);
@@ -632,6 +643,15 @@ next:
     when_failed_trace(uci_apply_chrony_config(GETP_BOOL(args, "Time.sequential_mode")), exit, ERROR, "Failed to write chrony config to file");
     retval = 0;
 
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    uci_call("get", &uci_args, &uci_prm_aft);
+    amxc_var_compare(&uci_prm_bef, &uci_prm_aft, &result);
+    retval = (result != 0);
+
 exit:
+    amxc_var_clean(&uci_args);
+    amxc_var_clean(&uci_prm_bef);
+    amxc_var_clean(&uci_prm_aft);
+
     return retval;
 }

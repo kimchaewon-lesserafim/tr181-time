@@ -105,11 +105,18 @@ static int update_ntp_config(UNUSED const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
     int retval = -1;
-    when_failed_trace(align_config(args, ret), exit, ERROR, "align chrony config failed");
-    apply_config(GETP_BOOL(args, "Time.enable"));
-    retval = 0;
 
-exit:
+    retval = align_config(args, ret);
+    if(retval < 0) {
+        SAH_TRACEZ_ERROR(ME, "align chrony config failed");
+    } else if((retval > 0) || (!ntp_daemon_service_running())) {
+        SAH_TRACEZ_INFO(ME, "align config changed or daemon not running: forcing a restart");
+        apply_config(GETP_BOOL(args, "Time.enable"));
+        retval = 0;
+    } else {
+        SAH_TRACEZ_INFO(ME, "No change to chrony config");
+    }
+
     return retval;
 }
 
@@ -119,7 +126,7 @@ static int reload_sources(UNUSED const char* function_name,
     bool onoff = GET_BOOL(args, "onoff");
     int rv = 0;
 
-    when_failed_trace(align_config(args, ret), exit, ERROR, "align chrony config failed");
+    when_true_trace((align_config(args, ret) < 0), exit, ERROR, "align chrony config failed");
     rv = chronyc_cmd_onoffline(onoff);
     if(onoff) {
         rv = chronyc_cmd_reload();

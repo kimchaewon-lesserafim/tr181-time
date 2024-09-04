@@ -144,6 +144,7 @@ amxd_status_t update_time_dm_status_parameter(const char* value) {
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&transaction, time);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
+    SAH_TRACEZ_WARNING(ME, "Setting time status to '%s'", value);
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
     amxd_trans_clean(&transaction);

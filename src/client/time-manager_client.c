@@ -84,6 +84,7 @@ static amxd_status_t update_client_dm_status_parameter(const char* value, amxd_o
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&transaction, client);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
+    SAH_TRACEZ_WARNING(ME, "Setting time client '%s' status to '%s'", client->name, value);
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
     amxd_trans_clean(&transaction);

@@ -261,8 +261,10 @@ static void open_server_nm_queries(cstring_t ip_path, server_info_t* info) {
 }
 
 static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
-    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_down,
-                                          client_changed_state_cb, (void*) info);
+//    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_down,
+//                                          client_changed_state_cb, (void*) info);
+    info->query = netmodel_openQuery_hasFlag(ip_path, "time-manager", "ipv4-up", "", netmodel_traverse_down,
+                                             client_changed_state_cb, (void*) info);
 }
 
 static void close_server_nm_queries(server_info_t* info) {

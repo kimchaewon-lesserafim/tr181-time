@@ -74,6 +74,9 @@
 #include "server/time-manager_server.h"
 #include "server/netmodel.h"
 #include "configuration/time_configuration.h"
+#ifndef STR_EMPTY
+#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
+#endif
 
 static void subscribe_all_netmodel(void) {
     SAH_TRACEZ_IN(ME);
@@ -182,7 +185,13 @@ static void client_changed_state_cb(UNUSED const char* const sig_name,
         goto exit;
     }
 
-    info->state = amxc_var_dyncast(bool, data);
+    info->state = false;
+    amxc_var_for_each(it, data) {
+        if(!STR_EMPTY(GET_CHAR(it, "Address"))) {
+            info->state = true;
+            break;
+        }
+    }
 
     when_null(time_object, exit);
     time_config_source_state(time_object, info->state);
@@ -261,10 +270,8 @@ static void open_server_nm_queries(cstring_t ip_path, server_info_t* info) {
 }
 
 static void open_client_nm_queries(cstring_t ip_path, client_info_t* info) {
-//    info->query = netmodel_openQuery_isUp(ip_path, "time-manager", NULL, netmodel_traverse_down,
-//                                          client_changed_state_cb, (void*) info);
-    info->query = netmodel_openQuery_hasFlag(ip_path, "time-manager", "ipv4-up", "", netmodel_traverse_down,
-                                             client_changed_state_cb, (void*) info);
+    info->query = netmodel_openQuery_getAddrs(ip_path, "time-manager", "!@lla", netmodel_traverse_down,
+                                              client_changed_state_cb, (void*) info);
 }
 
 static void close_server_nm_queries(server_info_t* info) {

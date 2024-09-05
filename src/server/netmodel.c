@@ -185,13 +185,7 @@ static void client_changed_state_cb(UNUSED const char* const sig_name,
         goto exit;
     }
 
-    info->state = false;
-    amxc_var_for_each(it, data) {
-        if(!STR_EMPTY(GET_CHAR(it, "Address"))) {
-            info->state = true;
-            break;
-        }
-    }
+    info->state = (GETI_ARG(data, 0) != NULL);
 
     when_null(time_object, exit);
     time_config_source_state(time_object, info->state);

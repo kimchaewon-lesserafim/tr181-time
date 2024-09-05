@@ -69,21 +69,80 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <arpa/inet.h>
+#include <sys/stat.h>
 
 #include "socket.h"
 #include "mod_time_chrony.h"
 
 #define CLEAN_FD(fd) close(fd); fd = -1
 #define NTP_DEF_PORT (323u)
+#define CHRONY_SOCK "/var/run/chrony/chronyd.sock"
+#define TIME_MGR_SOCK "/var/run/chrony/time_mgr.sock"
 
-static const char* CHRONY_SOCK = "/var/run/chrony/chronyd.sock";
-static bool error_reported = false;
+static bool set_nonblock(int socket) {
+    int flags = fcntl(socket, F_GETFL, 0);
+    int ret = -1;
+    bool rc = false;
 
-static int unix_socket(void);
+    ret = fcntl(socket, F_SETFL, flags | O_NONBLOCK);
+    when_true_trace(ret == -1, exit, ERROR, "Failed to set socket non blocking: (%d) - %s",
+                    errno, strerror(errno));
 
-static bool socket_file_exist(void);
+    rc = true;
 
-static bool set_nonblock(int socket);
+exit:
+    return rc;
+}
+
+static int unix_socket(void) {
+    struct sockaddr_un addr;
+    int sock = -1;
+    bool close_socket = false;
+
+    memset(&addr, 0, sizeof(struct sockaddr_un));
+
+    sock = socket(AF_UNIX, SOCK_DGRAM, 0);
+    when_true_trace(sock < 0, exit, ERROR, "Failed to open socket: (%d) - %s",
+                    errno, strerror(errno));
+
+    when_false_status(set_nonblock(sock), exit, close_socket = true);
+
+    unlink(TIME_MGR_SOCK);
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, TIME_MGR_SOCK, sizeof(addr.sun_path) - 1);
+
+    if(bind(sock, (const struct sockaddr*) &addr, sizeof(addr)) < 0) {
+        SAH_TRACEZ_ERROR(ME, "Cannot bind socket \"%s\": (%d) - %s",
+                         TIME_MGR_SOCK, errno, strerror(errno));
+        close_socket = true;
+        goto exit;
+    }
+
+    if(chmod(TIME_MGR_SOCK, 0666) < 0) {
+        SAH_TRACEZ_ERROR(ME, "Cannot chmod 0666 \"%s\": (%d) - %s",
+                         TIME_MGR_SOCK, errno, strerror(errno));
+        close_socket = true;
+        goto exit;
+    }
+
+    memset(&addr, 0, sizeof(struct sockaddr_un));
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
+
+    if(connect(sock, (const struct sockaddr*) &addr, sizeof(addr)) == -1) {
+        SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd socket \"%s\": (%d) - %s",
+                         CHRONY_SOCK, errno, strerror(errno));
+        close_socket = true;
+    }
+
+exit:
+    if(close_socket) {
+        close(sock);
+        sock = -1;
+    }
+
+    return sock;
+}
 
 int chrony_def_socket(void) {
     return chrony_socket(NTP_DEF_PORT);
@@ -94,61 +153,12 @@ int chrony_socket(unsigned int port) {
 
     if(-1 == sock) {
         sock = ntp_socket(port);
-    }
-
-    return sock;
-}
-
-static bool socket_file_exist(void) {
-    return access(CHRONY_SOCK, F_OK) == 0;
-}
-
-static int unix_socket(void) {
-    struct sockaddr_un addr;
-    int sock = -1;
-    bool rc = socket_file_exist();
-
-    when_false_trace(rc, exit, ERROR, "Socket file not exist");
-
-    memset(&addr, 0, sizeof(struct sockaddr_un));
-
-    sock = socket(AF_UNIX, SOCK_DGRAM, 0);
-    when_false_trace(-1 != sock, exit, ERROR, "Socket creation error: %d", errno);
-
-    if(false == set_nonblock(sock)) {
-        CLEAN_FD(sock);
+        SAH_TRACEZ_INFO(ME, "Using UDP socket");
     } else {
-        addr.sun_family = AF_UNIX;
-        strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
-
-        if(-1 != connect(sock, (const struct sockaddr*) &addr, sizeof(addr))) {
-            if(false == error_reported) {
-                SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd via socket file: Errno =  %d", errno);
-                error_reported = true;
-            }
-            CLEAN_FD(sock);
-        } else {
-            error_reported = false;
-        }
+        SAH_TRACEZ_INFO(ME, "Using unix domain socket");
     }
 
-exit:
     return sock;
-}
-
-static bool set_nonblock(int socket) {
-    int flags = fcntl(socket, F_GETFL, 0);
-    bool rc = (-1 != flags);
-
-    when_false_trace(rc, exit, ERROR, "Cannot read FD flags %d", errno);
-
-    if(-1 == fcntl(socket, F_SETFL, flags | O_NONBLOCK)) {
-        rc = false;
-        SAH_TRACEZ_ERROR(ME, "Unable to set FD flags %d", errno);
-    }
-
-exit:
-    return rc;
 }
 
 int ntp_socket(unsigned int port) {
@@ -164,10 +174,12 @@ int ntp_socket(unsigned int port) {
     in_sock.sin_port = htons(port);
 
     sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_false_trace(-1 != sock, exit, ERROR, "Socket creation error: %d", errno);
+    when_true_trace(sock < 0, exit, ERROR, "Failed to open socket: (%d) - %s",
+                    errno, strerror(errno));
 
-    if(-1 == connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock))) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d", port);
+    if(connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock)) == -1) {
+        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d: (%d) - %s",
+                         port, errno, strerror(errno));
         close(sock);
         sock = -1;
     }
@@ -177,6 +189,7 @@ exit:
 }
 
 int wait_for_response(int sock) {
+    int ret = -1;
     struct timeval tv = {
         .tv_sec = 5,
         .tv_usec = 0
@@ -186,5 +199,10 @@ int wait_for_response(int sock) {
     memset(&fds, 0, sizeof(fd_set));
 
     FD_SET(sock, &fds);
-    return select(sock + 1, &fds, NULL, NULL, &tv);
+    ret = select(sock + 1, &fds, NULL, NULL, &tv);
+    if(ret == -1) {
+        SAH_TRACEZ_ERROR(ME, "Select failed: (%d) - %s", errno, strerror(errno));
+    }
+
+    return ret;
 }

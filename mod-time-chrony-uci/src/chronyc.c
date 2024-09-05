@@ -54,6 +54,7 @@
 
 #include <string.h>
 #include <unistd.h>
+#include <errno.h>
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
@@ -96,9 +97,13 @@ static int submit_request(CMD_Request* request, CMD_Reply* reply) {
     request->res2 = 0;
     request->pad1 = 0;
     request->pad2 = 0;
-    request->sequence = 1;
-    request->attempt = htons(1);
+    request->sequence = 1;       // Chronyc uses random data here
+    request->attempt = htons(1); // change to 0???
     request->version = PROTO_VERSION_NUMBER;
+
+    // Size of data sent by chronyc is smaller, see PKL_CommandLength and PKL_CommandPaddingLength
+    //
+    // Chronyc only sends command_length of bytes
 
     n = send(sock, request, sizeof(*request), 0);
     when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
@@ -107,7 +112,7 @@ static int submit_request(CMD_Request* request, CMD_Reply* reply) {
     when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, reply, sizeof(*reply), 0);
-    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon");
+    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon: (%d) - %s", errno, strerror(errno));
 
 clean_up:
     close(sock);

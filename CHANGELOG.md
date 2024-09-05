@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.0 - 2024-09-05(11:19:32 +0000)
+
+### Security
+
+- PRPL/COVERITY: time-manager issue
+
 ## Release v2.6.9 - 2024-08-30(14:09:40 +0000)
 
 ### Fixes

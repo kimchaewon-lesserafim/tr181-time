@@ -15,7 +15,9 @@
     trace-zones = {
         "time-main" = "${default_trace_zone_level}",
         "uci" = "${default_trace_zone_level}",
-        "mod-chrony-ntpd" = "${default_trace_zone_level}"
+        "mod-chrony-ntpd" = "${default_trace_zone_level}",
+        "chronyc" = "${default_trace_zone_level}",
+        "sequential" = "${default_trace_zone_level}"
     };
 
     // main files

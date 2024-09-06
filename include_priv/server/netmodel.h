@@ -92,6 +92,7 @@ typedef struct client_info {
     netmodel_query_t* query;
     bool state;
     bool initial_sync;
+    amxc_var_t* addr_l;
     amxd_object_t* obj;
 } client_info_t;
 

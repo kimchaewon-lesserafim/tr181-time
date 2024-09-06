@@ -164,6 +164,34 @@ exit:
     return;
 }
 
+/* Checks the client's new addresses against the list of its previous ones.
+ * Returns true if NOT equal */
+static bool client_compare_addr(const amxc_var_t* data, client_info_t* info) {
+    amxc_var_t* addr_l = NULL;
+    int res = -1;
+
+    when_null(info, exit);
+    when_null(data, exit);
+
+    /* build new addr list */
+    when_failed_trace(amxc_var_new(&addr_l), exit, ERROR, "Failed to allocate memory for address list");
+    amxc_var_set_type(addr_l, AMXC_VAR_ID_LIST);
+    amxc_var_for_each(it, data) {
+        const char* addr = GET_CHAR(it, "Address");
+        if(!STR_EMPTY(addr)) {
+            amxc_var_add(cstring_t, addr_l, addr);
+        }
+    }
+
+    /* compare and replace */
+    amxc_var_compare(addr_l, info->addr_l, &res);
+    amxc_var_delete(&info->addr_l);
+    info->addr_l = addr_l;
+
+exit:
+    return (0 != res);
+}
+
 static void client_changed_state_cb(UNUSED const char* const sig_name,
                                     const amxc_var_t* const data,
                                     void* const priv) {
@@ -185,7 +213,11 @@ static void client_changed_state_cb(UNUSED const char* const sig_name,
         goto exit;
     }
 
-    info->state = (GETI_ARG(data, 0) != NULL);
+    if(client_compare_addr(data, info)) {
+        info->state = (GETI_ARG(info->addr_l, 0) != NULL);
+    } else {
+        goto exit;
+    }
 
     when_null(time_object, exit);
     time_config_source_state(time_object, info->state);
@@ -429,6 +461,7 @@ void clear_client_info(client_info_t* info) {
         info->obj->priv = NULL;
         info->obj = NULL;
     }
+    amxc_var_delete(&info->addr_l);
 
     free(info);
 

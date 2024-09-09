@@ -234,6 +234,7 @@ int chronyc_cmd_tracking(amxc_var_t* result);
 int chronyc_cmd_reload(void);
 int chronyc_cmd_refresh(void);
 int chronyc_cmd_onoffline(bool onoff);
+int chronyc_cmd_nsources(void);
 int chronyc_cmd_sources(amxc_var_t* result);
 
 #ifdef __cplusplus

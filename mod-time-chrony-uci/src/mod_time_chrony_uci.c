@@ -115,6 +115,12 @@ static int update_ntp_config(UNUSED const char* function_name,
         retval = 0;
     } else {
         SAH_TRACEZ_INFO(ME, "No change to chrony config");
+        if(GETP_BOOL(args, "Time.sequential_mode")) {
+            /* In sequential mode we don't expect the config to change, but
+             * still need to restart */
+            sequential_stop();
+            sequential_start();
+        }
     }
 
     return retval;
@@ -124,22 +130,24 @@ static int reload_sources(UNUSED const char* function_name,
                           amxc_var_t* args,
                           amxc_var_t* ret) {
     bool onoff = GET_BOOL(args, "onoff");
-    int rv = 0;
 
     when_true_trace((align_config(args, ret) < 0), exit, ERROR, "align chrony config failed");
-    rv = chronyc_cmd_onoffline(onoff);
-    if(onoff) {
-        rv = chronyc_cmd_reload();
-        if(rv == 0) {
-            /* If it failed to reload the sources, we most probably need to
-             * reload the config from scratch. */
-            SAH_TRACEZ_INFO(ME, "(Re)applying the chronyd config");
-            apply_config(true);
+    if(GETP_BOOL(args, "Time.sequential_mode")) {
+        apply_config(GETP_BOOL(args, "Time.enable"));
+    } else {
+        chronyc_cmd_onoffline(onoff);
+        if(onoff) {
+            if(chronyc_cmd_nsources() == 0) {
+                SAH_TRACEZ_INFO(ME, "(Re)applying the chronyd config");
+                apply_config(true);
+            } else {
+                chronyc_cmd_reload();
+            }
         }
     }
 
 exit:
-    return !rv;
+    return 0;
 }
 
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {

@@ -182,23 +182,8 @@ int chronyc_cmd_tracking(amxc_var_t* result) {
 }
 
 int chronyc_cmd_reload(void) {
-    CMD_Request request;
-    CMD_Reply reply;
     int rv = -1;
-    uint32_t n_sources = 0;
     amxp_subproc_t* chronyc_subproc = NULL;
-
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_N_SOURCES);
-    if(request_reply(&request, &reply, RPY_N_SOURCES) == 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get N_SOURCES reply");
-        return 0;
-    }
-    n_sources = ntohl(reply.data.n_sources.n_sources);
-    if(n_sources == 0) {
-        return 0;
-    }
 
     // FIXME: "reload sources" command should be sent to daemon using unix socket
     // but the current implementation of unix socket is not working.
@@ -272,6 +257,21 @@ exit:
     return (rv == 0) ? 1 : 0;
 }
 
+int chronyc_cmd_nsources(void) {
+    CMD_Request request;
+    CMD_Reply reply;
+
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+    request.command = htons(REQ_N_SOURCES);
+    if(request_reply(&request, &reply, RPY_N_SOURCES) == 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get N_SOURCES reply");
+        return 0;
+    }
+
+    return ntohl(reply.data.n_sources.n_sources);
+}
+
 int chronyc_cmd_sources(amxc_var_t* result) {
     CMD_Request request;
     CMD_Reply reply;
@@ -284,21 +284,15 @@ int chronyc_cmd_sources(amxc_var_t* result) {
         return 0;
     }
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_N_SOURCES);
-    if(request_reply(&request, &reply, RPY_N_SOURCES) == 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get N_SOURCES reply");
-        return 0;
-    }
-
-    n_sources = ntohl(reply.data.n_sources.n_sources);
+    n_sources = chronyc_cmd_nsources();
 
     for(i = 0; i < n_sources; i++) {
         unsigned long a, b, c, d, ip;
         const uint8_t* ip6;
         amxc_var_t* source = NULL;
 
+        memset(&request, 0, sizeof(CMD_Request));
+        memset(&reply, 0, sizeof(CMD_Reply));
         request.command = htons(REQ_SOURCE_DATA);
         request.data.source_data.index = htonl(i);
         if(request_reply(&request, &reply, RPY_SOURCE_DATA) == 0) {

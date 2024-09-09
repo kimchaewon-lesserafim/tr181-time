@@ -1,3 +1,11 @@
+time-manager (2.7.1) unstable; urgency=medium
+
+  * - Improve the way time-manager updates chrony daemon
+  * - Time.Status takes more than 90secs to get Synchronized state at startup
+  * - time manager fails to synchronize time
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Sep 2024 10:48:23 +0000
+
 time-manager (2.7.0) unstable; urgency=medium
 
   * PRPL/COVERITY: time-manager issue

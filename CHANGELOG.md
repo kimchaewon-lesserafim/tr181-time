@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.1 - 2024-09-09(10:48:23 +0000)
+
+### Other
+
+- - Improve the way time-manager updates chrony daemon
+- - Time.Status takes more than 90secs to get Synchronized state at startup
+- - time manager fails to synchronize time
+
 ## Release v2.7.0 - 2024-09-05(11:19:32 +0000)
 
 ### Security

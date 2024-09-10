@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.2 - 2024-09-10(14:15:30 +0000)
+
+### Fixes
+
+- [time-manager] Sync fails when in sequential mode
+
 ## Release v2.7.1 - 2024-09-09(10:48:23 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+time-manager (2.7.3) unstable; urgency=medium
+
+  * [AppArmor] Create AppAmor profile for plugins
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 14:24:48 +0000
+
 time-manager (2.7.2) unstable; urgency=medium
 
   * [time-manager] Sync fails when in sequential mode

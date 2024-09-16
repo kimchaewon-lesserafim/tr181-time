@@ -84,12 +84,7 @@ ntp_sync_state_t get_sync_state(void) {
 
     leap_status = amxc_var_dyncast(uint16_t, GET_ARG(&result, "leap_status"));
     SAH_TRACEZ_INFO(ME, "leap_status %d", leap_status);
-    if(is_leap_indicator_unsynchronized(leap_status)) {
-        state = Unsynchronized;
-        chronyc_cmd_reload();
-    } else {
-        state = Synchronized;
-    }
+    state = is_leap_indicator_unsynchronized(leap_status) ? Unsynchronized : Synchronized;
 
 exit:
     amxc_var_clean(&result);

@@ -142,6 +142,7 @@ static int reload_sources(UNUSED const char* function_name,
                 apply_config(true);
             } else {
                 chronyc_cmd_reload();
+                chronyc_cmd_refresh();
             }
         }
     }

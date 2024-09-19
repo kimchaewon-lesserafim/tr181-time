@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.4 - 2024-09-19(14:26:32 +0000)
+
+### Fixes
+
+- [tr181-time] time manager fails to synchronize time
+- tr181-time: time manager fails to synchronize time
+
 ## Release v2.7.3 - 2024-09-10(14:24:47 +0000)
 
 ### Other

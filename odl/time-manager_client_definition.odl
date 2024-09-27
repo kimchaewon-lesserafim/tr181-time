@@ -28,8 +28,8 @@
              * @version 1.0
             */
             %read-only string Status {
-                on action validate call check_enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
-                default "Error_FailedToSynchronize";
+                on action validate call check_enum ["Disabled", "Unsynchronized", "Synchronized", "Error"];
+                default "Unsynchronized";
             }
             /**
              * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference. \n

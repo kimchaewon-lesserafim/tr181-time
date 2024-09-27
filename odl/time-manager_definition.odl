@@ -56,13 +56,12 @@
          *  - Unsynchronized (Indicates that the CPE's absolute time has not yet been set by any of the configured time clients). \n
          *  - Synchronized (Indicates that the CPE has acquired accurate absolute time; its current time is accurate.
          * One or more time client was able to configure the time of the CPE). \n
-         *  - Error_FailedToSynchronize () \n
          *  - Error (MAY be used by the CPE to indicate a locally defined error condition. None of the configured Time clients were able to synchronize the time, OPTIONAL)
          *
          * @version 1.0
          */
         %read-only string Status {
-            on action validate call check_enum ["Disabled", "Unsynchronized", "Synchronized", "Error_FailedToSynchronize","Error"];
+            on action validate call check_enum ["Disabled", "Unsynchronized", "Synchronized", "Error"];
             default "Unsynchronized";
         }
 

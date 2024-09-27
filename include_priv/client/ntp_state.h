@@ -74,7 +74,6 @@ typedef enum {
     Disabled,
     Unsynchronized,
     Synchronized,
-    Error_FailedToSynchronize,
     Error
 } ntp_sync_state_t;
 

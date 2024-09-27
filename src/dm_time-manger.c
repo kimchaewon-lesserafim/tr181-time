@@ -139,8 +139,8 @@ void _time_toggle(const char* const event_name UNUSED,
     }
 
     time_config_update(time_object);
+    ntp_update_sync_timer(0);
 
-    update_time_and_clients_status(time_object);
 exit:
     return;
 }

@@ -86,8 +86,6 @@ static ntp_object_state_t instance = {
     .polling_timer = NULL,
 };
 
-static void update_timer_interval(void);
-
 void ntp_init(void) {
     amxd_object_t* time = time_dm_get_object("Time");
     amxc_var_t data;
@@ -113,8 +111,6 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     amxc_var_t data;
     const char* module = NULL;
     uint32_t polling_interval = 0u;
-    bool is_time_enabled = false;
-    bool is_client_enabled = false;
     char* current_status_str = NULL;
 
     amxc_var_init(&data);
@@ -122,27 +118,19 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     when_null(client_object, exit);
 
     module = time_get_time_ctrl(time_object);
-    is_time_enabled = time_dm_get_enable(time_object);
-    is_client_enabled = time_dm_get_enable(client_object);
     current_status_str = amxd_object_get_value(cstring_t, client_object, "Status", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
 
-    if(true == is_time_enabled) {
-        if(true == is_client_enabled) {
-            if(ntp_service_running()) {
-                *state = mod_time_execute_function("service-state", module, &data);
-                if((*state != Synchronized) && !is_initialized(time_object)) {
-                    *state = Error_FailedToSynchronize;
-                } else {
-                    if(current_state == Error_FailedToSynchronize) {
-                        set_initialized(client_object);
-                    }
-                }
-            } else {
-                *state = Error;
+    if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
+        if(ntp_service_running()) {
+            *state = mod_time_execute_function("service-state", module, &data);
+            if((*state != Synchronized) && !is_initialized(time_object)) {
+                *state = Unsynchronized;
+            } else if(current_state != Synchronized) {
+                set_initialized(client_object);
             }
         } else {
-            *state = Disabled;
+            *state = Error;
         }
     } else {
         *state = Disabled;
@@ -152,13 +140,14 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
         polling_interval = (Synchronized == *state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
         if(polling_interval != instance.polling_interval) {
             instance.polling_interval = polling_interval;
-            update_timer_interval();
+            ntp_update_sync_timer(polling_interval);
         }
         changed = true;
     }
     free(current_status_str);
 exit:
     amxc_var_clean(&data);
+
     return changed;
 }
 
@@ -170,12 +159,17 @@ void ntp_sync_state_register_timer(amxp_timer_t* timer) {
     instance.polling_timer = timer;
 }
 
-static void update_timer_interval(void) {
-    if(NULL != instance.polling_timer) {
-        amxp_timer_stop(instance.polling_timer);
-        amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);
-        amxp_timer_start(instance.polling_timer, 0);
+void ntp_update_sync_timer(uint32_t start) {
+    when_null(instance.polling_timer, exit);
+    if(start == 0) {
+        start = SYNC_NOT_REACHED_POLL_INTERVAL;
     }
+    amxp_timer_stop(instance.polling_timer);
+    amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);
+    amxp_timer_start(instance.polling_timer, start);
+
+exit:
+    return;
 }
 
 bool ntp_service_start(void) {

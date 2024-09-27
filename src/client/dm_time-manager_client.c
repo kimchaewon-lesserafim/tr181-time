@@ -70,6 +70,7 @@
 #include "server/time-manager_server.h"
 #include "server/netmodel.h"
 #include "timezone.h"
+#include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
 #include <amxd/amxd_action.h>
 #include <time.h>
@@ -80,7 +81,7 @@ void _dm_client_changed(UNUSED const char* const event_name,
     amxd_object_t* time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
     time_config_update(time_object);
-    update_time_and_clients_status(time_object);
+    ntp_update_sync_timer(0);
 exit:
     return;
 }
@@ -105,7 +106,7 @@ void _dm_client_toggle(UNUSED const char* const event_name,
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
     time_config_update(time_object);
-    update_time_and_clients_status(time_object);
+    ntp_update_sync_timer(0);
 
 exit:
     return;
@@ -118,7 +119,7 @@ void _dm_client_added(UNUSED const char* const event_name,
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);
     time_config_update(time_object);
-    update_time_and_clients_status(time_object);
+    ntp_update_sync_timer(0);
 
 exit:
     return;
@@ -136,7 +137,7 @@ amxd_status_t _dm_client_action_on_destroy(amxd_object_t* const client_instance,
     status = amxd_action_object_destroy(client_instance, param, reason, args, action_retval, priv);
 
     time_config_update(time_object);
-    update_time_and_clients_status(time_object);
+    ntp_update_sync_timer(0);
 
 exit:
     return status;

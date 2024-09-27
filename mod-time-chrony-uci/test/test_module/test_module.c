@@ -128,7 +128,7 @@ void test_service_state(UNUSED void** state) {
 
     time_create_dummy_variant(data);
 
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-state", data, &ret), 4);
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-state", data, &ret), 3);
     handle_events();
 
     amxc_var_delete(&data);

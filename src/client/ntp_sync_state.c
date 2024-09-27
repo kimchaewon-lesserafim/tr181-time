@@ -68,7 +68,6 @@ static const char* ntp_sync_state_string[] = {
     "Disabled",
     "Unsynchronized",
     "Synchronized",
-    "Error_FailedToSynchronize",
     "Error"
 };
 

@@ -131,9 +131,9 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     const char* status = NULL;
 
     when_null(time_object, exit);
-    time_enabled = time_dm_get_enable(time_object);
     time_manual = amxd_object_get_value(bool, time_object, "Manual", NULL);
 
+    time_enabled = time_dm_get_enable(time_object);
     if(!time_enabled) {
         ret = time_disable_all_clients(time_object);
         when_failed_trace(ret, exit, ERROR, "Failed to update one or more clients");
@@ -150,14 +150,18 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
         changed = ntp_sync_state(&state, time_object, client);
         const char* client_status = sync_state_to_string(state);
 
-        if(state == Synchronized) {
+        switch(state) {
+        case Synchronized:
             clients_synchronized = true;
-        }
-        if(state == Unsynchronized) {
+            break;
+        case Unsynchronized:
             clients_unsynchronized = true;
-        }
-        if(state == Error_FailedToSynchronize) {
+            break;
+        case Error:
             clients_failed = true;
+            break;
+        default:
+            break;
         }
         if(changed) {
             update_client_dm_status_parameter(client_status, client);
@@ -175,11 +179,13 @@ exit:
     } else if(clients_synchronized) {
         status = "Synchronized";
     } else if(clients_unsynchronized) {
-        status = "Unsynchronized";
+        if(sync_state_from_string(time_dm_get_status(time_object)) != Synchronized) {
+            status = "Unsynchronized";
+        }
     } else if(clients_failed) {
-        status = "Error_FailedToSynchronize";
-    } else {
         status = "Error";
+    } else {
+        status = "Unsynchronized";
     }
     update_time_dm_status_parameter(status);
     return;

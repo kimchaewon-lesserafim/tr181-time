@@ -172,7 +172,7 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
     }
 
     if(!time_initialized && is_enabled) {
-        status = TimeServer_Error;
+        status = TimeServer_Disabled;
     }
 
     if(current_status != status) {

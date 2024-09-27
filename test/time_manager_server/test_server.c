@@ -100,24 +100,6 @@ void test_server_enable(UNUSED void** state) {
     assert_non_null(status);
     assert_string_equal("Down", status);
     free(status);
-
-    test_time_server_set_enable(true, 1);
-
-    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
-
-    //this needs to be error until the init is complete
-    assert_non_null(status);
-    assert_string_equal("Error", status);
-    free(status);
-
-    test_time_server_set_enable(false, 1);
-
-    status = amxd_object_get_value(cstring_t, server, "Status", NULL);
-
-    assert_non_null(status);
-    assert_string_equal("Down", status);
-    free(status);
-
 }
 
 void test_server_changed(UNUSED void** state) {

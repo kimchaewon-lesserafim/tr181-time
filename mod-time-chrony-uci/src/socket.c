@@ -75,7 +75,6 @@
 #include "mod_time_chrony.h"
 
 #define CLEAN_FD(fd) close(fd); fd = -1
-#define NTP_DEF_PORT (323u)
 #define CHRONY_SOCK "/var/run/chrony/chronyd.sock"
 #define TIME_MGR_SOCK "/var/run/chrony/time_mgr.sock"
 
@@ -94,7 +93,7 @@ exit:
     return rc;
 }
 
-static int unix_socket(void) {
+int unix_socket(void) {
     struct sockaddr_un addr;
     int sock = -1;
     bool close_socket = false;
@@ -141,50 +140,6 @@ exit:
         sock = -1;
     }
 
-    return sock;
-}
-
-int chrony_def_socket(void) {
-    return chrony_socket(NTP_DEF_PORT);
-}
-
-int chrony_socket(unsigned int port) {
-    int sock = unix_socket();
-
-    if(-1 == sock) {
-        sock = ntp_socket(port);
-        SAH_TRACEZ_INFO(ME, "Using UDP socket");
-    } else {
-        SAH_TRACEZ_INFO(ME, "Using unix domain socket");
-    }
-
-    return sock;
-}
-
-int ntp_socket(unsigned int port) {
-    int sock = -1;
-    struct sockaddr_in in_sock;
-    struct in_addr address = {
-        .s_addr = inet_addr("127.0.0.1")
-    };
-
-    memset(&in_sock, 0, sizeof(struct sockaddr_in));
-    in_sock.sin_family = AF_INET;
-    in_sock.sin_addr = address;
-    in_sock.sin_port = htons(port);
-
-    sock = socket(PF_INET, SOCK_DGRAM, 0);
-    when_true_trace(sock < 0, exit, ERROR, "Failed to open socket: (%d) - %s",
-                    errno, strerror(errno));
-
-    if(connect(sock, (const struct sockaddr*) &in_sock, sizeof(in_sock)) == -1) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to NTP daemon on port %d: (%d) - %s",
-                         port, errno, strerror(errno));
-        close(sock);
-        sock = -1;
-    }
-
-exit:
     return sock;
 }
 

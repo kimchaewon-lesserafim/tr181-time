@@ -156,7 +156,7 @@ void ntp_daemon_service_terminate(void) {
 }
 
 void ntp_daemon_service_refresh(void) {
-    if(chronyc_cmd_refresh() == 0) {
+    if(chronyc_cmd_refresh() != 0) {
         SAH_TRACEZ_WARNING(ME, "Failed to refresh chrony daemon");
     }
 }
@@ -165,9 +165,6 @@ bool ntp_daemon_service_restart(void) {
     bool ret = false;
     ntp_daemon_service_terminate();
     ret = ntp_daemon_service_start(chronyd.termination_callback);
-    if(ret) {
-        ntp_daemon_service_refresh();
-    }
 
     return ret;
 }

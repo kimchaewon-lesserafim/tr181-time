@@ -63,69 +63,46 @@
 #include "chronyc.h"
 
 #define ME "chronyc"
-#define CHRONYC_TIMEOUT 80
-static void uti_ipnetworktohost(const IPAddr* src, IPAddr* dest) {
-    dest->family = ntohs(src->family);
-    dest->_pad = 0;
-
-    switch(dest->family) {
-    case IPADDR_INET4:
-        dest->addr.in4 = ntohl(src->addr.in4);
-        break;
-    case IPADDR_INET6:
-        memcpy(dest->addr.in6, src->addr.in6, sizeof(dest->addr.in6));
-        break;
-    case IPADDR_ID:
-        dest->addr.id = ntohl(src->addr.id);
-        break;
-    default:
-        dest->family = IPADDR_UNSPEC;
-    }
-}
 
 static int submit_request(CMD_Request* request, CMD_Reply* reply) {
     int n = 0;
-    int sock = chrony_def_socket();
+    int sock = unix_socket();
+    int ret = -1;
 
-    if(sock == -1) {
-        SAH_TRACEZ_ERROR(ME, "Failed to create socket");
-        return 0;
-    }
+    when_true_trace(sock < 0, exit, ERROR, "Failed to create socket");
 
     request->pkt_type = PKT_TYPE_CMD_REQUEST;
     request->res1 = 0;
     request->res2 = 0;
     request->pad1 = 0;
     request->pad2 = 0;
-    request->sequence = 1;       // Chronyc uses random data here
-    request->attempt = htons(1); // change to 0???
+    request->sequence = 1;
+    request->attempt = htons(1);
     request->version = PROTO_VERSION_NUMBER;
 
-    // Size of data sent by chronyc is smaller, see PKL_CommandLength and PKL_CommandPaddingLength
-    //
-    // Chronyc only sends command_length of bytes
-
     n = send(sock, request, sizeof(*request), 0);
-    when_false_trace(0 <= n, clean_up, ERROR, "Unable to send command to NTP daemon");
+    when_true_trace(n < 0, exit, ERROR, "Unable to send command to NTP daemon");
 
     n = wait_for_response(sock);
-    when_false_trace(0 < n, clean_up, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
+    when_true_trace(n < 0, exit, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
 
     n = recv(sock, reply, sizeof(*reply), 0);
-    when_false_trace(0 < n, clean_up, ERROR, "Unable to talk with NTP daemon: (%d) - %s", errno, strerror(errno));
+    when_true_trace(n < 0, exit, ERROR, "Unable to talk with NTP daemon: (%d) - %s", errno, strerror(errno));
 
-clean_up:
-    close(sock);
-    return 1;
+    ret = 0;
+
+exit:
+    if(sock >= 0) {
+        close(sock);
+    }
+    return ret;
 }
 
 static int request_reply(CMD_Request* request, CMD_Reply* reply, int requested_reply) {
     int status;
+    int ret = -1;
 
-    if(submit_request(request, reply) == 0) {
-        SAH_TRACEZ_ERROR(ME, "506 Cannot talk to daemon");
-        return 0;
-    }
+    when_failed_trace(submit_request(request, reply), exit, ERROR, "506 Cannot talk to daemon");
 
     status = ntohs(reply->status);
 
@@ -151,183 +128,168 @@ static int request_reply(CMD_Request* request, CMD_Reply* reply, int requested_r
             break;
         default:
             SAH_TRACEZ_ERROR(ME, "520 Got unexpected error [%d] from daemon", status);
+            goto exit;
         }
-        return 0;
     }
 
-    if(ntohs(reply->reply) != requested_reply) {
-        SAH_TRACEZ_ERROR(ME, "508 Bad reply from daemon");
-        return 0;
+    when_false_trace(ntohs(reply->reply) == requested_reply, exit, ERROR, "508 Bad reply from daemon");
+
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+static int chronyc_cmd_empty_reply(uint16_t cmd, const char* cmd_str) {
+    CMD_Request request;
+    CMD_Reply reply;
+    int ret = -1;
+
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+
+    request.command = htons(cmd);
+    when_failed_trace(request_reply(&request, &reply, RPY_NULL), exit, ERROR,
+                      "Failed to get %s reply", cmd_str);
+
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+static int chronyc_cmd_reset(void) {
+    return chronyc_cmd_empty_reply(REQ_RESET_SOURCES, "RESET_SOURCES");
+}
+
+static int chronyc_cmd_single_source(amxc_var_t* result, uint32_t index) {
+    CMD_Request request;
+    CMD_Reply reply;
+    amxc_var_t* source = NULL;
+    char addr[64];
+    int ret = -1;
+
+    when_null_trace(result, exit, ERROR, "Invalid argument");
+
+    memset(addr, 0, sizeof(addr));
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+    request.command = htons(REQ_SOURCE_DATA);
+    request.data.source_data.index = htonl(index);
+    when_failed_trace(request_reply(&request, &reply, RPY_SOURCE_DATA), exit, ERROR,
+                      "Failed to get SOURCE_DATA reply");
+
+    switch(ntohs(reply.data.source_data.ip_addr.family)) {
+    case IPADDR_INET4:
+        inet_ntop(AF_INET, &reply.data.source_data.ip_addr.addr.in4, addr, sizeof(addr) - 1);
+        break;
+    case IPADDR_INET6:
+        inet_ntop(AF_INET6, &reply.data.source_data.ip_addr.addr.in6, addr, sizeof(addr) - 1);
+        break;
+    default:
+        ret = 0;
+        goto exit;
     }
 
-    return 1;
+    source = amxc_var_add(amxc_htable_t, result, NULL);
+    amxc_var_add_key(cstring_t, source, "name", addr);
+    amxc_var_add_key(uint16_t, source, "timeout_counter", ntohs(reply.data.source_data.timeout_counter));
+
+    ret = 0;
+
+exit:
+    return ret;
 }
 
 int chronyc_cmd_tracking(amxc_var_t* result) {
     CMD_Request request;
     CMD_Reply reply;
+    int ret = -1;
 
-    if(result == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Invalid arg(s)");
-        return 0;
-    }
+    when_null_trace(result, exit, ERROR, "Invalid argument");
 
     memset(&reply, 0, sizeof(CMD_Reply));
     memset(&request, 0, sizeof(CMD_Request));
     request.command = htons(REQ_TRACKING);
 
-    if(request_reply(&request, &reply, RPY_TRACKING) == 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get TRACKING reply");
-        return 0;
-    }
+    when_failed_trace(request_reply(&request, &reply, RPY_TRACKING), exit, ERROR,
+                      "Failed to get TRACKING reply");
 
     amxc_var_add_key(uint16_t, result, "leap_status", ntohs(reply.data.tracking.leap_status));
 
-    return 1;
+    ret = 0;
+
+exit:
+    return ret;
 }
 
 int chronyc_cmd_reload(void) {
-    int rv = -1;
-    amxp_subproc_t* chronyc_subproc = NULL;
-
-    // FIXME: "reload sources" command should be sent to daemon using unix socket
-    // but the current implementation of unix socket is not working.
-    // instead a subprocess is used to send the command using chronyc
-    rv = amxp_subproc_new(&chronyc_subproc);
-    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
-
-    rv = amxp_subproc_start_wait(chronyc_subproc, CHRONYC_TIMEOUT, (char*) "chronyc", "reload", "sources", NULL);
-    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
-
-    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
-    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
-exit:
-    amxp_subproc_delete(&chronyc_subproc);
-    return (rv == 0) ? 1 : 0;
+    return chronyc_cmd_empty_reply(REQ_RELOAD_SOURCES, "RELOAD_SOURCES");
 }
 
 int chronyc_cmd_refresh(void) {
-    int rv = -1;
-    amxp_subproc_t* chronyc_subproc = NULL;
-
-    rv = amxp_subproc_new(&chronyc_subproc);
-    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
-
-    rv = amxp_subproc_start_wait(chronyc_subproc, CHRONYC_TIMEOUT, (char*) "chronyc", "refresh", NULL);
-    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
-    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
-    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
-exit:
-    amxp_subproc_delete(&chronyc_subproc);
-
-    return (rv == 0) ? 1 : 0;
-}
-
-static int chronyc_cmd_reset(void) {
-    int rv = -1;
-    amxp_subproc_t* chronyc_subproc = NULL;
-
-    rv = amxp_subproc_new(&chronyc_subproc);
-    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
-
-    rv = amxp_subproc_start_wait(chronyc_subproc, CHRONYC_TIMEOUT, (char*) "chronyc", "reset", "sources", NULL);
-    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
-    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
-    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
-exit:
-    amxp_subproc_delete(&chronyc_subproc);
-
-    return (rv == 0) ? 1 : 0;
+    return chronyc_cmd_empty_reply(REQ_REFRESH, "REFRESH");
 }
 
 int chronyc_cmd_onoffline(bool onoff) {
-    int rv = -1;
-    amxp_subproc_t* chronyc_subproc = NULL;
-    rv = amxp_subproc_new(&chronyc_subproc);
-    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+    int ret = -1;
 
     if(onoff) {
-        rv = amxp_subproc_start_wait(chronyc_subproc, CHRONYC_TIMEOUT, (char*) "chronyc", "online", NULL);
+        ret = chronyc_cmd_empty_reply(REQ_ONLINE, "ONLINE");
     } else {
-        rv = amxp_subproc_start_wait(chronyc_subproc, CHRONYC_TIMEOUT, (char*) "chronyc", "offline", NULL);
-        chronyc_cmd_reset();
+        ret = chronyc_cmd_empty_reply(REQ_OFFLINE, "OFFLINE");
+        when_failed_trace(ret, exit, ERROR, "Could not set chronyd offline");
+        ret = chronyc_cmd_reset();
     }
 
-    when_failed_trace(rv, exit, ERROR, "Failed to start or wait for the subprocess");
-
-    rv = amxp_subproc_get_exitstatus(chronyc_subproc);
-    SAH_TRACEZ_INFO(ME, "subprocess exit code [%d]", rv);
 exit:
-    amxp_subproc_delete(&chronyc_subproc);
-    return (rv == 0) ? 1 : 0;
+    return ret;
 }
 
-int chronyc_cmd_nsources(void) {
+int chronyc_cmd_nsources(uint32_t* n_sources) {
     CMD_Request request;
     CMD_Reply reply;
+    int ret = -1;
+
+    when_null_trace(n_sources, exit, ERROR, "Invalid argument");
 
     memset(&reply, 0, sizeof(CMD_Reply));
     memset(&request, 0, sizeof(CMD_Request));
     request.command = htons(REQ_N_SOURCES);
-    if(request_reply(&request, &reply, RPY_N_SOURCES) == 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get N_SOURCES reply");
-        return 0;
-    }
+    when_failed_trace(request_reply(&request, &reply, RPY_N_SOURCES), exit, ERROR,
+                      "Failed to get N_SOURCES reply");
 
-    return ntohl(reply.data.n_sources.n_sources);
+    *n_sources = ntohl(reply.data.n_sources.n_sources);
+    ret = 0;
+
+exit:
+    return ret;
 }
 
 int chronyc_cmd_sources(amxc_var_t* result) {
-    CMD_Request request;
-    CMD_Reply reply;
-    uint32_t i, n_sources;
-    IPAddr ip_addr;
-    char name[256];
+    uint32_t i = 0;
+    uint32_t n_sources = 0;
+    int ret = -1;
+    amxc_var_t data;
 
-    if(result == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Invalid arg(s)");
-        return 0;
-    }
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
 
-    n_sources = chronyc_cmd_nsources();
+    when_null_trace(result, exit, ERROR, "Invalid argument");
+    when_failed_trace(chronyc_cmd_nsources(&n_sources), exit, ERROR, "Could not get # of sources");
 
     for(i = 0; i < n_sources; i++) {
-        unsigned long a, b, c, d, ip;
-        const uint8_t* ip6;
-        amxc_var_t* source = NULL;
-
-        memset(&request, 0, sizeof(CMD_Request));
-        memset(&reply, 0, sizeof(CMD_Reply));
-        request.command = htons(REQ_SOURCE_DATA);
-        request.data.source_data.index = htonl(i);
-        if(request_reply(&request, &reply, RPY_SOURCE_DATA) == 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to get SOURCE_DATA reply");
-            return 0;
-        }
-
-        uti_ipnetworktohost(&reply.data.source_data.ip_addr, &ip_addr);
-
-        if(ip_addr.family == IPADDR_INET4) {
-            ip = ip_addr.addr.in4;
-            a = (ip >> 24) & 0xff;
-            b = (ip >> 16) & 0xff;
-            c = (ip >> 8) & 0xff;
-            d = (ip >> 0) & 0xff;
-            snprintf(name, sizeof(name), "%lu.%lu.%lu.%lu", a, b, c, d);
-        } else if(ip_addr.family == IPADDR_INET6) {
-            ip6 = ip_addr.addr.in6;
-            for(a = 0; a < 8; a++) {
-                snprintf(name + a * 5, 40 - a * 5, "%04x:", (unsigned int) (ip6[2 * a] << 8 | ip6[2 * a + 1]));
-            }
-        } else {
-            /* ignore */
-            continue;
-        }
-
-        source = amxc_var_add(amxc_htable_t, result, NULL);
-        amxc_var_add_key(cstring_t, source, "name", name);
-        amxc_var_add_key(uint16_t, source, "timeout_counter", ntohs(reply.data.source_data.timeout_counter));
+        when_failed_trace(chronyc_cmd_single_source(&data, i), exit, ERROR,
+                          "Could not get source number %u", i);
     }
 
-    return 1;
+    ret = 0;
+
+exit:
+    if(ret == 0) {
+        amxc_var_move(result, &data);
+    }
+    amxc_var_clean(&data);
+
+    return ret;
 }

@@ -123,6 +123,7 @@ typedef struct {
 #define REQ_SOURCE_DATA 15
 #define REQ_TRACKING 33
 #define REQ_REFRESH 53
+#define REQ_RESET_SOURCES 66
 #define REQ_RELOAD_SOURCES 70
 /* Reply */
 #define RPY_NULL 1
@@ -234,7 +235,7 @@ int chronyc_cmd_tracking(amxc_var_t* result);
 int chronyc_cmd_reload(void);
 int chronyc_cmd_refresh(void);
 int chronyc_cmd_onoffline(bool onoff);
-int chronyc_cmd_nsources(void);
+int chronyc_cmd_nsources(uint32_t* n_sources);
 int chronyc_cmd_sources(amxc_var_t* result);
 
 #ifdef __cplusplus

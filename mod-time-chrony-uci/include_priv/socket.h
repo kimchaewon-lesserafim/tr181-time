@@ -67,10 +67,7 @@ extern "C"
 {
 #endif
 
-int chrony_def_socket(void);
-
-int chrony_socket(unsigned int);
-int ntp_socket(unsigned int);
+int unix_socket(void);
 int wait_for_response(int);
 
 #ifdef __cplusplus

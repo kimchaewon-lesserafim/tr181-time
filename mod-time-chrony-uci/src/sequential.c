@@ -108,8 +108,8 @@ static bool is_ntp_synchronised(void) {
     amxc_var_init(&sources_result);
     amxc_var_set_type(&sources_result, AMXC_VAR_ID_LIST);
 
-    when_false_trace(chronyc_cmd_tracking(&tracking_result), exit, ERROR, "Failed to get tracking result");
-    when_false_trace(chronyc_cmd_sources(&sources_result), exit, ERROR, "Failed to get tracking result");
+    when_failed_trace(chronyc_cmd_tracking(&tracking_result), exit, ERROR, "Failed to get tracking result");
+    when_failed_trace(chronyc_cmd_sources(&sources_result), exit, ERROR, "Failed to get tracking result");
 
     leap_status = GET_UINT32(&tracking_result, "leap_status");
 
@@ -190,7 +190,7 @@ static void chrony_reload_source(const char* source) {
     fclose(fptr);
 
     /* ask chrony daemon to Re-read *.sources files */
-    if(chronyc_cmd_reload() == 0) {
+    if(chronyc_cmd_reload() != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
     }
 
@@ -217,7 +217,7 @@ static void active_sources_reload(void) {
 
     if(source_in_use_it == NULL) {
         remove(ACTIVE_SOURCES_FILE);
-        if(chronyc_cmd_reload() == 0) {
+        if(chronyc_cmd_reload() != 0) {
             SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
         }
         SAH_TRACEZ_APP_INFO(ME, "Last source has been used, retry within %d seconds", ntp_retry_interval);

@@ -642,7 +642,6 @@ next:
     sequential_stop();
     sequential_configure(args);
     when_failed_trace(uci_apply_chrony_config(GETP_BOOL(args, "Time.sequential_mode")), exit, ERROR, "Failed to write chrony config to file");
-    retval = 0;
 
     amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
     uci_call("get", &uci_args, &uci_prm_aft);

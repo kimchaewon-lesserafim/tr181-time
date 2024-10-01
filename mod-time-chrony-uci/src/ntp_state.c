@@ -77,10 +77,8 @@ ntp_sync_state_t get_sync_state(void) {
     amxc_var_init(&result);
     amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
 
-    if(!chronyc_cmd_tracking(&result)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get tracking command reply");
-        goto exit;
-    }
+    when_failed_trace(chronyc_cmd_tracking(&result), exit, ERROR,
+                      "Failed to get tracking command reply");
 
     leap_status = amxc_var_dyncast(uint16_t, GET_ARG(&result, "leap_status"));
     SAH_TRACEZ_INFO(ME, "leap_status %d", leap_status);

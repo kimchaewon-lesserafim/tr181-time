@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.5 - 2024-10-02(18:47:20 +0000)
+
+### Fixes
+
+- [time-manager] Rework Time and Time.Client status
+
 ## Release v2.7.4 - 2024-09-19(14:26:32 +0000)
 
 ### Fixes

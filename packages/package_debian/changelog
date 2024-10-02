@@ -1,3 +1,9 @@
+time-manager (2.7.5) unstable; urgency=medium
+
+  * [time-manager] Rework Time and Time.Client status
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 02 Oct 2024 18:47:21 +0000
+
 time-manager (2.7.4) unstable; urgency=medium
 
   * [tr181-time] time manager fails to synchronize time

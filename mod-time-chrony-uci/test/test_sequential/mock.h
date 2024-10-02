@@ -83,8 +83,16 @@ typedef enum {
 ssize_t __wrap_recv(int sockfd, void* buf, size_t len, int flags);
 
 ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags);
-ssize_t __real_send(int sockfd, const void* buf, UNUSED size_t len, UNUSED int flags);
-
+ssize_t __real_send(int sockfd, const void* buf, size_t len, int flags);
+int __wrap_bind(int sockfd, const struct sockaddr* addr, socklen_t addrlen);
+int __wrap_chmod(const char* path, mode_t mode);
+int __wrap_connect(int sockfd, const struct sockaddr* addr, socklen_t addrlen);
+int __wrap_unix_socket(void);
+int __real_unix_socket(void);
+int __wrap_close(int fd);
+int __real_close(int fd);
+int __wrap_wait_for_response(int sock);
+int __real_wait_for_response(int sock);
 void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout);
 void uti_assert_source_correct(const char* source);
 void uti_assert_source_doesnt_exist(void);

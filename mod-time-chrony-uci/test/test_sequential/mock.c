@@ -58,11 +58,12 @@ static uint32_t n_sources = 0;
 static uint16_t requested_cmd = 0;
 static uint16_t timeout_counter = 0;
 static IPAddr ip_addr = {.family = IPADDR_INET4, .addr.in4 = 0x7BC89FA2}; /* 123.200.159.162 */
+static int current_sock = -1;
 
-ssize_t __wrap_send(int sockfd, const void* buf, UNUSED size_t len, UNUSED int flags) {
+ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags) {
     CMD_Request* request = (CMD_Request*) buf;
     requested_cmd = ntohs(request->command);
-    return __real_send(sockfd, buf, len, flags);
+    return sockfd == current_sock ? 1 : __real_send(sockfd, buf, len, flags);
 }
 
 ssize_t __wrap_recv(UNUSED int sockfd, void* buf, UNUSED size_t len, UNUSED int flags) {
@@ -81,6 +82,39 @@ ssize_t __wrap_recv(UNUSED int sockfd, void* buf, UNUSED size_t len, UNUSED int 
     }
 
     return 1;
+}
+
+int __wrap_bind(UNUSED int sockfd, UNUSED const struct sockaddr* addr, UNUSED socklen_t addrlen) {
+    return 0;
+}
+
+int __wrap_chmod(UNUSED const char* path, UNUSED mode_t mode) {
+    return 0;
+}
+
+int __wrap_connect(UNUSED int sockfd, UNUSED const struct sockaddr* addr, UNUSED socklen_t addrlen) {
+    return 0;
+}
+
+int __wrap_unix_socket(void) {
+    int sock = __real_unix_socket();
+    if(sock >= 0) {
+        current_sock = sock;
+    }
+
+    return sock;
+}
+
+int __wrap_close(int fd) {
+    if(fd == current_sock) {
+        current_sock = -1;
+    }
+
+    return __real_close(fd);
+}
+
+int __wrap_wait_for_response(int sock) {
+    return sock == current_sock ? 1 : __real_wait_for_response(sock);
 }
 
 void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout) {

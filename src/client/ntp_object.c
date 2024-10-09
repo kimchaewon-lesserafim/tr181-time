@@ -126,7 +126,8 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
             *state = mod_time_execute_function("service-state", module, &data);
             if((*state != Synchronized) && !is_initialized(time_object)) {
                 *state = Unsynchronized;
-            } else if(current_state != Synchronized) {
+            }
+            if((*state == Synchronized) && (current_state != Synchronized)) {
                 set_initialized(client_object);
             }
         } else {

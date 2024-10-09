@@ -145,8 +145,8 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
 
     amxd_object_for_each(instance, iter, clients) {
         amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
+        ntp_sync_state_t state = Unsynchronized;
         when_null(client, next);
-        ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
         changed = ntp_sync_state(&state, time_object, client);
         const char* client_status = sync_state_to_string(state);
 

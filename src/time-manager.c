@@ -181,6 +181,7 @@ void set_initialized(amxd_object_t* client) {
     amxd_object_t* time = NULL;
     client_info_t* info = (client_info_t*) client->priv;
     when_null(info, exit);
+    when_true(info->initial_sync, exit);
     info->initial_sync = true;
 
     time = amxd_dm_get_object(time_get_dm(), "Time");

@@ -1,3 +1,9 @@
+time-manager (2.7.6) unstable; urgency=medium
+
+  * [NTP]"Time.Status" remains "Unsynchronized" after Disabling then Enabling "Time."
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Oct 2024 10:15:41 +0000
+
 time-manager (2.7.5) unstable; urgency=medium
 
   * [time-manager] Rework Time and Time.Client status

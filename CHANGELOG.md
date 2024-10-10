@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.7 - 2024-10-10(10:40:31 +0000)
+
+### Other
+
+- [Time-manager] Use unix domain socket instead of chronyc
+
 ## Release v2.7.6 - 2024-10-10(10:15:40 +0000)
 
 ### Fixes

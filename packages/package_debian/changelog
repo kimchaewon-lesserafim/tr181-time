@@ -1,3 +1,9 @@
+time-manager (2.7.7) unstable; urgency=medium
+
+  * [Time-manager] Use unix domain socket instead of chronyc
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Oct 2024 10:40:32 +0000
+
 time-manager (2.7.6) unstable; urgency=medium
 
   * [NTP]"Time.Status" remains "Unsynchronized" after Disabling then Enabling "Time."

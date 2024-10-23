@@ -1,7 +1,7 @@
 %populate {
     object 'Time' {
         object 'Client' {
-            instance add(Alias="cpe-client-1") {
+            instance add(Alias="cpe-Client-1") {
                 parameter BindType = "Device";
 {% if (BDfn.hasAnyUpstream()) : %}
                 parameter Servers = "0.europe.pool.ntp.org, 1.europe.pool.ntp.org";

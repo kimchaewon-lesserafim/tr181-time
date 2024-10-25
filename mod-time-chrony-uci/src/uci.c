@@ -292,113 +292,72 @@ exit:
     return retval;
 }
 
-static int delete_chrony_pools(amxc_var_t* ret) {
+static int delete_chrony_section(const char* section, amxc_var_t* ret) {
     int retval = 0;
     amxc_var_t uci_args;
     amxc_var_init(&uci_args);
 
     amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "section", "@pool[0]");
-    retval = uci_call("delete", &uci_args, ret);
+    amxc_var_add_key(cstring_t, &uci_args, "section", section);
 
+    retval = uci_call("delete", &uci_args, ret);
     amxc_var_clean(&uci_args);
 
     return retval;
+}
+
+static int delete_chrony_pools(amxc_var_t* ret) {
+    return delete_chrony_section("@pool[0]", ret);
 }
 
 static void delete_chrony_dhcp_ntp_server(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "section", "@dhcp_ntp_server[0]");
-
-    uci_call("delete", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+    delete_chrony_section("@dhcp_ntp_server[0]", NULL);
 }
 
 static void delete_chrony_makestep(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
+    delete_chrony_section("@makestep[0]", NULL);
+}
 
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "section", "@makestep[0]");
-
-    uci_call("delete", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+static void delete_chrony_maxsamples(void) {
+    delete_chrony_section("@maxsamples[0]", NULL);
 }
 
 static int delete_chrony_allow(amxc_var_t* ret) {
-    int retval = -1;
+    return delete_chrony_section("@allow[0]", ret);
+}
+
+static void create_chrony_type(const char* type) {
     amxc_var_t uci_args;
     amxc_var_init(&uci_args);
+    amxc_var_t* ret = NULL;
 
     amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "section", "@allow[0]");
-    retval = uci_call("delete", &uci_args, ret);
+    amxc_var_add_key(cstring_t, &uci_args, "type", type);
+    uci_call("add", &uci_args, ret);
 
     amxc_var_clean(&uci_args);
-    return retval;
 }
 
 static void create_chrony_dhcp_ntp_server(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "dhcp_ntp_server");
-    uci_call("add", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+    create_chrony_type("dhcp_ntp_server");
 }
 
 static void create_chrony_makestep(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
+    create_chrony_type("makestep");
+}
 
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "makestep");
-    uci_call("add", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+static void create_chrony_maxsamples(void) {
+    create_chrony_type("maxsamples");
 }
 
 static void create_chrony_pool(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "pool");
-    uci_call("add", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+    create_chrony_type("pool");
 }
 
 static void create_chrony_allow(void) {
-    amxc_var_t uci_args;
-    amxc_var_init(&uci_args);
-    amxc_var_t* ret = NULL;
-
-    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
-    amxc_var_add_key(cstring_t, &uci_args, "type", "allow");
-    uci_call("add", &uci_args, ret);
-
-    amxc_var_clean(&uci_args);
+    create_chrony_type("allow");
 }
 
 static void configure_chrony_dhcp_ntp_server(void) {
@@ -434,6 +393,24 @@ static void configure_chrony_makestep(void) {
     amxc_var_add_key(uint32_t, values, "limit", 3);
 
     uci_call("set", &uci_args, ret);
+    amxc_var_clean(&uci_args);
+}
+
+static void configure_chrony_maxsamples(amxc_var_t* args) {
+    uint32_t maxsamples = GETP_UINT32(args, "Time.maxsamples");
+    amxc_var_t uci_args;
+    amxc_var_init(&uci_args);
+    amxc_var_t* values = NULL;
+    amxc_var_t* ret = NULL;
+
+    amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
+    amxc_var_add_key(cstring_t, &uci_args, "section", "@maxsamples[0]");
+
+    values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
+    amxc_var_add_key(uint32_t, values, "limit", maxsamples);
+    uci_call("set", &uci_args, ret);
+
     amxc_var_clean(&uci_args);
 }
 
@@ -604,9 +581,11 @@ static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
 
     delete_chrony_dhcp_ntp_server();
     delete_chrony_makestep();
+    delete_chrony_maxsamples();
 
     create_chrony_dhcp_ntp_server();
     create_chrony_makestep();
+    create_chrony_maxsamples();
 
     count = count_chrony_ntp_servers(args);
     for(int i = 0; i < count; i++) {
@@ -619,6 +598,7 @@ static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
 
     configure_chrony_dhcp_ntp_server();
     configure_chrony_makestep();
+    configure_chrony_maxsamples(args);
     configure_chrony_pool(args);
     configure_chrony_allow(args);
 }

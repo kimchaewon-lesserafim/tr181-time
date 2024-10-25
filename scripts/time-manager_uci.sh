@@ -50,6 +50,14 @@ handle_makestep() {
 	echo makestep $threshold $limit
 }
 
+handle_maxsamples() {
+	local cfg=$1 limit
+
+	config_get limit "$cfg" limit
+	[ -z "$limit" ] && return
+	echo maxsamples $limit
+}
+
 reload_uci_config() {
   . /lib/functions.sh
 	. /lib/functions/network.sh
@@ -67,6 +75,7 @@ reload_uci_config() {
 		fi
 		config_foreach handle_allow allow
 		config_foreach handle_makestep makestep
+        config_foreach handle_maxsamples maxsamples
 	) > $CONFIGFILE
 }
 

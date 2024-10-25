@@ -22,6 +22,16 @@
         %persistent %protected bool SequentialMode;
 
         /**
+        * Set the maximum number of samples that the time daemon module should keep for each source.
+        * Setting this to 1 disables frequency tracking and makes the sources immediately selectable with only one sample.
+        * Setting this to 0 disables the configurable limit of the backend daemon (usually it then uses >6 samples to
+        * determine the optimal source)
+        *
+        * @version 1.0
+        */
+        %persistent %protected uint32 MaxSamples = 1;
+
+        /**
         * The interval after which a NTP Synchronisation will be triggered.
         * Value in seconds
         * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072
@@ -121,7 +131,7 @@
           *
           * @version 1.0
           */
-        %persistent %protected string mod-dir = "/usr/lib/amx/time-manager/modules";
+         %persistent %protected string mod-dir = "/usr/lib/amx/time-manager/modules";
     }
 }
 

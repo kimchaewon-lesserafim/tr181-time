@@ -75,7 +75,7 @@ extern "C"
 #include <amxc/amxc_macros.h>
 #include <amxd/amxd_object.h>
 
-#include "server/netmodel.h"
+#include "time_netmodel.h"
 
 /**********************************************************
 * Function Prototypes

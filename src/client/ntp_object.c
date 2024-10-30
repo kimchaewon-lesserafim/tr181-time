@@ -148,6 +148,10 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     free(current_status_str);
 exit:
     amxc_var_clean(&data);
+    /* If client's interface is down, stop trying to resync */
+    if(nm_get_state_client(client_object->priv) == false) {
+        ntp_stop_sync_timer();
+    }
 
     return changed;
 }
@@ -160,10 +164,14 @@ void ntp_sync_state_register_timer(amxp_timer_t* timer) {
     instance.polling_timer = timer;
 }
 
+void ntp_stop_sync_timer(void) {
+    amxp_timer_stop(instance.polling_timer);
+}
+
 void ntp_update_sync_timer(uint32_t start) {
     when_null(instance.polling_timer, exit);
     if(start == 0) {
-        start = SYNC_NOT_REACHED_POLL_INTERVAL;
+        start = SYNC_DEFAULT_DELAY;
     }
     amxp_timer_stop(instance.polling_timer);
     amxp_timer_set_interval(instance.polling_timer, instance.polling_interval);

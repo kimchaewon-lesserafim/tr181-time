@@ -73,7 +73,7 @@
 #include "client/ntp_object.h"
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"
-#include "server/netmodel.h"
+#include <time_netmodel.h>
 #include "configuration/time_configuration.h"
 #ifndef STR_EMPTY
 #define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
@@ -482,7 +482,7 @@ exit:
     return;
 }
 
-bool get_state_client(client_info_t* info) {
+bool nm_get_state_client(client_info_t* info) {
     bool ret = false;
     when_null(info, exit);
     ret = info->state;
@@ -490,7 +490,7 @@ exit:
     return ret;
 }
 
-bool get_state_server(server_info_t* info) {
+bool nm_get_state_server(server_info_t* info) {
     bool ret = false;
     when_null(info, exit);
     ret = info->state;

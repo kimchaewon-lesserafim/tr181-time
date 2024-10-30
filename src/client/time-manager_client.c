@@ -144,11 +144,12 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
     when_null(clients, exit);
 
     amxd_object_for_each(instance, iter, clients) {
+        const char* client_status = NULL;
         amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
         ntp_sync_state_t state = Unsynchronized;
         when_null(client, next);
         changed = ntp_sync_state(&state, time_object, client);
-        const char* client_status = sync_state_to_string(state);
+        client_status = sync_state_to_string(state);
 
         switch(state) {
         case Synchronized:

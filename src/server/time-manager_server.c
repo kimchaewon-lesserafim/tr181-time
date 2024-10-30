@@ -77,7 +77,7 @@
 #include "ntp_daemon/service.h"
 #include "server/time-manager_server.h"
 #include "server/firewall.h"
-#include "server/netmodel.h"
+#include <time_netmodel.h>
 #include "utils.h"
 #include "netmodel/common_api.h"
 
@@ -167,7 +167,7 @@ amxd_status_t time_server_refresh(amxd_object_t* server) {
         if(NULL == info) {
             status = TimeServer_Error;
         } else {
-            status = (get_state_server(info) ? TimeServer_Enabled : TimeServer_Error);
+            status = (nm_get_state_server(info) ? TimeServer_Enabled : TimeServer_Error);
         }
     }
 

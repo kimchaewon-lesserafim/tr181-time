@@ -112,8 +112,8 @@ void PRIVATE time_netmodel_init(void);
 
 void PRIVATE time_netmodel_cleanup(void);
 
-bool PRIVATE get_state_server(server_info_t* info);
-bool PRIVATE get_state_client(client_info_t* client);
+bool PRIVATE nm_get_state_server(server_info_t* info);
+bool PRIVATE nm_get_state_client(client_info_t* client);
 
 #ifdef __cplusplus
 }

@@ -68,7 +68,7 @@
 #include "client/dm_time-manager_client.h"
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"
-#include "server/netmodel.h"
+#include <time_netmodel.h>
 #include "timezone.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"

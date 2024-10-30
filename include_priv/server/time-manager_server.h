@@ -77,7 +77,7 @@ extern "C"
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_object_event.h>
 
-#include <server/netmodel.h>
+#include "time_netmodel.h"
 
 typedef enum {
     TimeServer_Disabled,

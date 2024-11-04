@@ -77,7 +77,7 @@
 #include "ntp_daemon/service.h"
 #include "server/time-manager_server.h"
 #include "server/firewall.h"
-#include <time_netmodel.h>
+#include "time_netmodel.h"
 #include "utils.h"
 #include "netmodel/common_api.h"
 

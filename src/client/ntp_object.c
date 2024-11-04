@@ -106,12 +106,18 @@ void ntp_cleanup(void) {
     ntp_service_terminate();
 }
 
+static void ntp_stop_sync_timer(void) {
+    amxp_timer_stop(instance.polling_timer);
+}
+
 bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_object_t* client_object) {
     bool changed = false;
     amxc_var_t data;
     const char* module = NULL;
     uint32_t polling_interval = 0u;
     char* current_status_str = NULL;
+    bool seq_mode = false;
+
 
     amxc_var_init(&data);
     when_null(time_object, exit);
@@ -120,12 +126,24 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     module = time_get_time_ctrl(time_object);
     current_status_str = amxd_object_get_value(cstring_t, client_object, "Status", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
+    seq_mode = amxd_object_get_value(bool, time_object, "SequentialMode", NULL);
+
 
     if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
         if(ntp_service_running()) {
             *state = mod_time_execute_function("service-state", module, &data);
             if((*state != Synchronized) && !is_initialized(time_object)) {
                 *state = Unsynchronized;
+            }
+            if(*state != Synchronized) {
+                uint32_t max_retries = amxd_object_get_value(uint32_t, client_object, "MaxRetries", NULL);
+                nm_inc_client_retries(client_object);
+                SAH_TRACEZ_WARNING(ME, "Sync attempt: %u", nm_get_client_retries(client_object));
+                if((max_retries > 0) && (nm_get_client_retries(client_object) >= max_retries) && !seq_mode) {
+                    *state = Error;
+                }
+            } else {
+                nm_reset_client_retries(client_object);
             }
             if((*state == Synchronized) && (current_state != Synchronized)) {
                 set_initialized(client_object);
@@ -134,6 +152,7 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
             *state = Error;
         }
     } else {
+        nm_reset_client_retries(client_object);
         *state = Disabled;
     }
 
@@ -162,10 +181,6 @@ uint32_t ntp_sync_state_polling_interval(void) {
 
 void ntp_sync_state_register_timer(amxp_timer_t* timer) {
     instance.polling_timer = timer;
-}
-
-void ntp_stop_sync_timer(void) {
-    amxp_timer_stop(instance.polling_timer);
 }
 
 void ntp_update_sync_timer(uint32_t start) {

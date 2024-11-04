@@ -68,7 +68,7 @@
 #include "time-manager.h"
 #include "server/dm_time-manager_server.h"
 #include "server/time-manager_server.h"
-#include <time_netmodel.h>
+#include "time_netmodel.h"
 #include "time-manager_soc_utils.h"
 #include "configuration/time_configuration.h"
 #include "client/time-manager_client.h"

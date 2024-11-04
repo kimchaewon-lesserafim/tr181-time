@@ -73,7 +73,7 @@
 #include "client/ntp_object.h"
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"
-#include <time_netmodel.h>
+#include "time_netmodel.h"
 #include "configuration/time_configuration.h"
 #ifndef STR_EMPTY
 #define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
@@ -449,6 +449,44 @@ exit:
     return status;
 }
 
+uint32_t nm_get_client_retries(amxd_object_t* obj) {
+    uint32_t ret = 0;
+    client_info_t* info = NULL;
+
+    when_null(obj, exit);
+    info = obj->priv;
+    when_null(info, exit);
+    ret = info->retries;
+
+exit:
+    return ret;
+}
+
+void nm_reset_client_retries(amxd_object_t* obj) {
+    client_info_t* info = NULL;
+
+    when_null(obj, exit);
+    info = obj->priv;
+    when_null(info, exit);
+    info->retries = 0;
+
+exit:
+    return;
+}
+
+void nm_inc_client_retries(amxd_object_t* obj) {
+    client_info_t* info = NULL;
+
+    when_null(obj, exit);
+    info = obj->priv;
+    when_null(info, exit);
+    if(info->retries < UINT32_MAX) {
+        info->retries += 1;
+    }
+
+exit:
+    return;
+}
 
 void clear_client_info(client_info_t* info) {
     when_null(info, exit);

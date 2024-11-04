@@ -92,6 +92,7 @@ typedef struct client_info {
     netmodel_query_t* query;
     bool state;
     bool initial_sync;
+    uint32_t retries;
     amxc_var_t* addr_l;
     amxd_object_t* obj;
 } client_info_t;
@@ -114,6 +115,10 @@ void PRIVATE time_netmodel_cleanup(void);
 
 bool PRIVATE nm_get_state_server(server_info_t* info);
 bool PRIVATE nm_get_state_client(client_info_t* client);
+
+uint32_t PRIVATE nm_get_client_retries(amxd_object_t* obj);
+void PRIVATE nm_inc_client_retries(amxd_object_t* obj);
+void PRIVATE nm_reset_client_retries(amxd_object_t* obj);
 
 #ifdef __cplusplus
 }

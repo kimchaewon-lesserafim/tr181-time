@@ -66,7 +66,7 @@
 
 #include "time-manager.h"
 #include "time-manager_soc_utils.h"
-#include <time_netmodel.h>
+#include "time_netmodel.h"
 #include <debug/sahtrace.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>

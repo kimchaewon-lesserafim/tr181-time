@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.8 - 2024-11-18(12:09:53 +0000)
+
+### Fixes
+
+- [time-manager] Rename default client instance
+
+### Other
+
+- [time-manager] chrony daemon takes too long (~7s) to go to sync state
+
 ## Release v2.7.7 - 2024-10-10(10:40:31 +0000)
 
 ### Other

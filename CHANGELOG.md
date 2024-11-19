@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.9 - 2024-11-19(09:39:09 +0000)
+
+### Fixes
+
+- [time-manager] State should go to 'Error' after a number of unsuccessful attempts
+
 ## Release v2.7.8 - 2024-11-18(12:09:53 +0000)
 
 ### Fixes

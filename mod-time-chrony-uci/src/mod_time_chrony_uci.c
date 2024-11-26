@@ -128,10 +128,9 @@ static int update_ntp_config(UNUSED const char* function_name,
 
 static int reload_sources(UNUSED const char* function_name,
                           amxc_var_t* args,
-                          amxc_var_t* ret) {
+                          UNUSED amxc_var_t* ret) {
     bool onoff = GET_BOOL(args, "onoff");
 
-    when_true_trace((align_config(args, ret) < 0), exit, ERROR, "align chrony config failed");
     if(GETP_BOOL(args, "Time.sequential_mode")) {
         apply_config(GETP_BOOL(args, "Time.enable"));
     } else {
@@ -140,7 +139,6 @@ static int reload_sources(UNUSED const char* function_name,
 
         chronyc_cmd_onoffline(onoff);
         when_false(onoff, exit);
-
         if((chronyc_cmd_nsources(&sources) != 0) || (sources == 0)) {
             SAH_TRACEZ_INFO(ME, "(Re)applying the chronyd config");
             apply_config(true);

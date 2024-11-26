@@ -91,19 +91,15 @@ static bool uci_service_reload(const char* service, const char* command) {
 
     switch(amxp_subproc_vstart_wait(reload_config, CFG_RELOAD_TIMEOUT, (char**) args)) {
     case -1:
-    {
         SAH_TRACEZ_ERROR(ME, "Reload config script execution error");
-    }
-    break;
-    case 0: {
+        break;
+    case 0:
         rc = true;
-    }
-    break;
-    case 1: {
+        break;
+    case 1:
         SAH_TRACEZ_ERROR(ME, "Reload config script stuck. Kill it");
         amxp_subproc_kill(reload_config, SIGKILL);
-    }
-    break;
+        break;
     }
     amxp_subproc_delete(&reload_config);
 

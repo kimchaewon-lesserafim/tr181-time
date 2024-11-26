@@ -173,12 +173,8 @@ static void mod_time_build_clients_structure(amxd_object_t* time, amxc_var_t* da
     amxd_object_for_each(instance, iter, clients) {
         amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
         when_null(client, next);
-        client_info_t* info = (client_info_t*) client->priv;
-        when_null(info, next);
-        if(info->state) {
-            index += 1;
-            mod_time_append_client(client, data, index);
-        }
+        index += 1;
+        mod_time_append_client(client, data, index);
 next:
         continue;
     }

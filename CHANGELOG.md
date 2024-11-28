@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.10 - 2024-11-28(13:20:49 +0000)
+
+### Fixes
+
+- [time-manager] Chrony daemon's configuration is not always applied correctly
+
 ## Release v2.7.9 - 2024-11-19(09:39:09 +0000)
 
 ### Fixes

@@ -67,6 +67,7 @@ typedef struct _ntp_sync_interval_t {
 } ntp_sync_interval_t;
 
 static bool sequential_mode = false;
+static uint32_t sequential_mode_timeout = 0;
 static uint32_t ntp_retry_interval = 0;
 static ntp_sync_interval_t ntp_sync_interval = {.value = 64, .log2value = 6};
 static amxp_timer_t* ntp_retry_timer = NULL;
@@ -75,9 +76,9 @@ static amxp_timer_t* sync_check_timer = NULL;
 static amxc_llist_t sources;
 static amxc_llist_it_t* source_in_use_it = NULL; // iterator of the source currently used
 
-static void sync_check(unsigned int value) {
-    SAH_TRACEZ_INFO(ME, "Sync check within [%us]", value);
-    amxp_timer_start(sync_check_timer, value * 1000);
+static void sync_check(uint32_t value) {
+    SAH_TRACEZ_INFO(ME, "Sync check within [%ums]", value);
+    amxp_timer_start(sync_check_timer, value);
 }
 
 static void update_ntp_sync_interval(uint32_t value) {
@@ -146,6 +147,7 @@ void sequential_configure(amxc_var_t* data) {
     amxc_llist_init(&sources);
 
     sequential_mode = GETP_BOOL(data, "Time.sequential_mode");
+    sequential_mode_timeout = GETP_UINT32(data, "Time.sequential_mode_timeout");
     update_ntp_sync_interval(GETP_UINT32(data, "Time.ntp_sync_interval"));
     ntp_retry_interval = GETP_UINT32(data, "Time.ntp_retry_interval");
 
@@ -227,7 +229,7 @@ static void active_sources_reload(void) {
 
     source_in_use = amxc_llist_it_get_data(source_in_use_it, amxc_string_t, it);
     chrony_reload_source(amxc_string_get(source_in_use, 0));
-    sync_check(10);
+    sync_check(sequential_mode_timeout);
 exit:
     SAH_TRACEZ_OUT(ME);
 }
@@ -279,8 +281,8 @@ static void sync_check_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* us
         active_sources_reload();
     } else {
         SAH_TRACEZ_INFO(ME, "NTP synchronised");
-        // check synchronisation state each 10s
-        sync_check(10);
+        // check synchronisation state each sequential_mode_timeout ms
+        sync_check(sequential_mode_timeout);
     }
 }
 

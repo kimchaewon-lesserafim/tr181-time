@@ -22,6 +22,15 @@
         %persistent %protected bool SequentialMode;
 
         /**
+        * Defines the waiting duration in milliseconds to identify a NTP synchronization failure in sequential mode.
+        *
+        * @version 1.0
+        */
+        %persistent %protected uint32 SequentialModeTimeout {
+            default 10000;
+        }
+
+        /**
         * Set the maximum number of samples that the time daemon module should keep for each source.
         * Setting this to 1 disables frequency tracking and makes the sources immediately selectable with only one sample.
         * Setting this to 0 disables the configurable limit of the backend daemon (usually it then uses >6 samples to
@@ -32,7 +41,7 @@
         %persistent %protected uint32 MaxSamples = 1;
 
         /**
-        * The interval after which a NTP Synchronisation will be triggered.
+        * The interval after which a NTP Synchronization will be triggered.
         * Value in seconds
         * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072
         * @version 1.0
@@ -61,7 +70,7 @@
         }
 
         /**
-         *Reflects the global time synchronisation status of the CPE. Enumeration of: \n
+         *Reflects the global time synchronization status of the CPE. Enumeration of: \n
          *  - Disabled (Indicates that the CPE's time client services are disabled). \n
          *  - Unsynchronized (Indicates that the CPE's absolute time has not yet been set by any of the configured time clients). \n
          *  - Synchronized (Indicates that the CPE has acquired accurate absolute time; its current time is accurate.

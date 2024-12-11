@@ -75,6 +75,7 @@ void test_01(UNUSED void** state) {
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
     amxc_var_add_key(bool, Time, "sequential_mode", false);
+    amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", 10000);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", 64);
     amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", 30);
 
@@ -96,6 +97,7 @@ void test_02(UNUSED void** state) {
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
     amxc_var_add_key(bool, Time, "sequential_mode", true);
+    amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", 10000);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", 0);
     amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", 30);
 
@@ -119,6 +121,7 @@ void test_03(UNUSED void** state) {
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
     amxc_var_add_key(bool, Time, "sequential_mode", true);
+    amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", 10000);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", 150000);
     amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", 30);
 
@@ -139,7 +142,6 @@ void test_03(UNUSED void** state) {
     uti_assert_source_correct("server 0.server.com minpoll 17 maxpoll 17");
 }
 
-
 void test_04(UNUSED void** state) {
     uint32_t nmbr_of_sources = 1;
     uint16_t timeout = 0;
@@ -153,6 +155,7 @@ void test_04(UNUSED void** state) {
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
     amxc_var_add_key(bool, Time, "sequential_mode", true);
+    amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", 10000);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", 64);
     amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", 30);
 
@@ -204,7 +207,6 @@ void test_04(UNUSED void** state) {
     uti_assert_source_correct("server 1.server.com iburst minpoll 6 maxpoll 6");
 }
 
-
 void test_05(UNUSED void** state) {
     uint32_t nmbr_of_sources = 1;
     uint16_t timeout = 0;
@@ -217,6 +219,7 @@ void test_05(UNUSED void** state) {
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
     amxc_var_add_key(bool, Time, "sequential_mode", true);
+    amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", 10000);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", 64);
     amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", 30);
 

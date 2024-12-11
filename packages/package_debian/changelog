@@ -1,3 +1,9 @@
+time-manager (2.7.11) unstable; urgency=medium
+
+  * [NTP] Add SequentialModeTimeout parameter in Time object
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 11 Dec 2024 14:55:14 +0000
+
 time-manager (2.7.10) unstable; urgency=medium
 
   * [time-manager] Chrony daemon's configuration is not always applied correctly

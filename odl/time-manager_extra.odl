@@ -13,6 +13,6 @@
          *
          * @version 1.0
          */
-        void '${prefix_}SetTime'(%in %mandatory datetime Time, %in string TimeZone)<!import:${name}:_SetTime!>;
+        void '${global_vendor_prefix_}SetTime'(%in %mandatory datetime Time, %in string TimeZone)<!import:${name}:_SetTime!>;
     }
 }

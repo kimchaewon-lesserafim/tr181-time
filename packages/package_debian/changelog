@@ -1,3 +1,8 @@
+time-manager (2.7.12) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 19 Dec 2024 15:50:30 +0000
+
 time-manager (2.7.11) unstable; urgency=medium
 
   * [NTP] Add SequentialModeTimeout parameter in Time object

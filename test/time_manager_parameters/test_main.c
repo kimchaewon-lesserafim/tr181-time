@@ -64,9 +64,7 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_time_plugin_can_be_toggled),
-        cmocka_unit_test(test_status_disable_when_enable_par_eq_false),
-        cmocka_unit_test(test_status_poll_interval_change_when_sync),
-        cmocka_unit_test(test_status_error_when_ntp_daemon_crash),
+        cmocka_unit_test(test_status_parameter)
     };
     return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
 }

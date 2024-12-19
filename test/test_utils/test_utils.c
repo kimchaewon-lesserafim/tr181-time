@@ -104,7 +104,6 @@ int test_time_plugin_setup(UNUSED void** state) {
     sahTraceSetLevel(TRACE_LEVEL_CALLSTACK);
     sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "time-main");
 
-
     assert_int_equal(amxp_signal_new(NULL, &signal_handler, strsignal(SIGCHLD)), 0);
 
     amxut_resolve_function("print_event", _print_event);
@@ -157,6 +156,21 @@ void test_time_set_enable(bool state) {
     amxd_trans_select_pathf(&transaction, "Time.");
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
     amxd_trans_set_value(bool, &transaction, "Enable", state);
+    amxd_trans_apply(&transaction, dm);
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+void test_time_set_status(const char* value) {
+    assert_non_null(value);
+    amxd_dm_t* dm = test_get_dm();
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+
+    amxd_trans_select_pathf(&transaction, "Time.");
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_set_value(cstring_t, &transaction, "Status", value);
     amxd_trans_apply(&transaction, dm);
     test_time_handle_events();
 

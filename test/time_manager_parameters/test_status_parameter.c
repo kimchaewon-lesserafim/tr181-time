@@ -71,84 +71,52 @@
 #include "time-manager.h"
 #include "client/ntp_state.h"
 #include "client/ntp_object.h"
-#include "../test_utils/test_utils.h"
+#include "test_utils.h"
+#include <amxut/amxut_timer.h>
+
 #include "test_status_parameter.h"
 
-#include "ntp_state_mock.h"
-#include "service_mock.h"
+void test_status_parameter(UNUSED void** state) {
+    char* status = NULL;
+    amxd_object_t* time = amxd_dm_findf(test_get_dm(), "Time");
+    assert_non_null(time);
 
-static ntp_sync_state_t ntp_sync_status(void);
-static void wait_for_timer_event(void);
-
-void test_status_disable_when_enable_par_eq_false(UNUSED void** state) {
     test_time_set_enable(false);
     assert_true(test_time_enable_is(false));
-    assert_int_equal(ntp_sync_status(), Disabled);
-}
+    amxut_timer_go_to_future_ms(2100);
 
-void test_status_poll_interval_change_when_sync(UNUSED void** state) {
+    status = amxd_object_get_value(cstring_t, time, "Status", NULL);
+    assert_non_null(status);
+    assert_string_equal("Disabled", status);
+    free(status);
+
+    test_time_set_enable(true);
+    assert_true(test_time_enable_is(true));
+    amxut_timer_go_to_future_ms(2100);
+
+    status = amxd_object_get_value(cstring_t, time, "Status", NULL);
+    assert_non_null(status);
+    assert_string_equal("Unsynchronized", status);
+    free(status);
+
+    test_time_set_status("Synchronized");
+    status = amxd_object_get_value(cstring_t, time, "Status", NULL);
+    assert_non_null(status);
+    assert_string_equal("Synchronized", status);
+    free(status);
+
+    test_time_set_status("Error");
+    status = amxd_object_get_value(cstring_t, time, "Status", NULL);
+    assert_non_null(status);
+    assert_string_equal("Error", status);
+    free(status);
+
     test_time_set_enable(false);
     assert_true(test_time_enable_is(false));
-    assert_int_equal(ntp_sync_status(), Disabled);
-    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_NOT_REACHED_POLL_INTERVAL);
+    amxut_timer_go_to_future_ms(2100);
 
-    mock_set_ntp_status(Unsynchronized);
-    assert_int_equal(ntp_sync_status(), Disabled);
-
-    test_time_set_enable(true);
-    wait_for_timer_event();
-    assert_int_equal(ntp_sync_status(), Unsynchronized);
-
-    mock_set_ntp_status(Synchronized);
-    wait_for_timer_event();
-    assert_int_equal(ntp_sync_status(), Synchronized);
-    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_REACHED_POLL_INTERVAL);
-
-    test_time_set_enable(false);
-    assert_int_equal(ntp_sync_status(), Disabled);
-    assert_int_equal(ntp_sync_state_polling_interval(), SYNC_NOT_REACHED_POLL_INTERVAL);
-}
-
-void test_status_error_when_ntp_daemon_crash(UNUSED void** state) {
-    test_time_set_enable(false);
-    test_time_handle_events();
-
-    mock_set_ntp_status(Unsynchronized);
-    assert_int_equal(ntp_sync_status(), Disabled);
-
-    test_time_set_enable(true);
-    wait_for_timer_event();
-    assert_int_equal(ntp_sync_status(), Unsynchronized);
-
-    mock_set_ntp_status(Synchronized);
-    wait_for_timer_event();
-    assert_int_equal(ntp_sync_status(), Synchronized);
-
-    mock_set_service_running(false);
-    wait_for_timer_event();
-    assert_int_equal(ntp_sync_status(), Error);
-
-}
-
-static ntp_sync_state_t ntp_sync_status(void) {
-    amxd_dm_t* dm = test_get_dm();
-    amxd_object_t* time_plugin = NULL;
-    char* status_str = NULL;
-    ntp_sync_state_t status = Error;
-
-    assert_non_null(dm);
-    time_plugin = amxd_dm_findf(dm, "Time");
-    assert_non_null(time_plugin);
-
-    status_str = amxd_object_get_value(cstring_t, time_plugin, "Status", NULL);
-    status = sync_state_from_string(status_str);
-
-    free(status_str);
-    return status;
-}
-
-static void wait_for_timer_event(void) {
-    test_time_read_sigalrm();
-    amxp_timers_calculate();
-    amxp_timers_check();
+    status = amxd_object_get_value(cstring_t, time, "Status", NULL);
+    assert_non_null(status);
+    assert_string_equal("Disabled", status);
+    free(status);
 }

@@ -55,8 +55,6 @@
 #ifndef __TR181_TIME_TEST_STATUS_PARAMETER_H__
 #define __TR181_TIME_TEST_STATUS_PARAMETER_H__
 
-void test_status_disable_when_enable_par_eq_false(void** state);
-void test_status_poll_interval_change_when_sync(void** state);
-void test_status_error_when_ntp_daemon_crash(void** state);
+void test_status_parameter(void** state);
 
 #endif //__TR181_TIME_TEST_STATUS_PARAMETER_H__

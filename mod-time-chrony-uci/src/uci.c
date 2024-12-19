@@ -193,8 +193,6 @@ static int uci_enable_set(bool server, bool enable, amxc_var_t* ret) {
 
     amxc_var_clean(&uci_args);
     return retval;
-
-
 }
 
 static int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
@@ -213,7 +211,6 @@ static int uci_servers_set(amxc_string_t* servers, amxc_var_t* ret) {
 
     amxc_var_clean(&uci_args);
     return retval;
-
 }
 
 static bool get_server_enable(amxc_var_t* args) {
@@ -379,7 +376,6 @@ static void configure_chrony_makestep(void) {
     amxc_var_t* values = NULL;
     amxc_var_t* ret = NULL;
 
-
     amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");
     amxc_var_add_key(cstring_t, &uci_args, "section", "@makestep[0]");
@@ -507,19 +503,23 @@ static void configure_chrony_pool(amxc_var_t* args) {
         char* client_enable_path = NULL;
         char* client_iburst_path = NULL;
         char* client_maxpoll_path = NULL;
+        char* client_ipversion_path = NULL;
         bool client_enable = false;
         const char* iburst = NULL;
         uint32_t id = 0;
         uint32_t maxpoll = 0;
+        int32_t ipversion = -1;
 
         id = i + 1;
         client_servers_path = get_client_parameter_path("servers", id);
         client_enable_path = get_client_parameter_path("enable", id);
         client_iburst_path = get_client_parameter_path("iburst", id);
         client_maxpoll_path = get_client_parameter_path("maxpoll", id);
+        client_ipversion_path = get_client_parameter_path("ipversion", id);
         client_enable = GETP_BOOL(args, client_enable_path);
         iburst = (GETP_BOOL(args, client_iburst_path) ? "yes" : "no");
         maxpoll = GETP_UINT32(args, client_maxpoll_path);
+        ipversion = GETP_INT32(args, client_ipversion_path);
         if(client_enable) {
             amxc_var_for_each(server, GETP_ARG(args, client_servers_path)) {
                 amxc_string_t pool;
@@ -537,6 +537,7 @@ static void configure_chrony_pool(amxc_var_t* args) {
                 values = amxc_var_add_key(amxc_htable_t, &uci_args, "values", NULL);
                 amxc_var_add_key(cstring_t, values, "iburst", iburst);
                 amxc_var_add_key(uint32_t, values, "maxpoll", maxpoll);
+                amxc_var_add_key(int32_t, values, "ipversion", ipversion);
                 amxc_var_add_key(cstring_t, values, "hostname", GETP_CHAR(server, NULL));
 
                 uci_call("set", &uci_args, NULL);
@@ -550,6 +551,7 @@ static void configure_chrony_pool(amxc_var_t* args) {
         free(client_servers_path);
         free(client_enable_path);
         free(client_maxpoll_path);
+        free(client_ipversion_path);
     }
 }
 

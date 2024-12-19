@@ -66,5 +66,6 @@
 void test_client_enable(void** state);
 void test_client_interface_changed(void** state);
 void test_client_add_delete(void** state);
+void test_client_ipversion(void** state);
 
 #endif //__TR181_TIME_TEST_CLIENT_H__

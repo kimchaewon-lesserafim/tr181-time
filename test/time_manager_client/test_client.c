@@ -138,7 +138,6 @@ void test_client_enable(UNUSED void** state) {
     assert_non_null(status);
     assert_string_equal("Unsynchronized", status);
     free(status);
-
 }
 
 void test_client_interface_changed(UNUSED void** state) {
@@ -203,5 +202,38 @@ void test_client_add_delete(UNUSED void** state) {
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+}
+
+static void test_client_setIPVersion(amxd_dm_t* dm, int32_t version) {
+
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+    amxd_trans_select_pathf(&transaction, "Time.Client.1.");
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_prot, true);
+    amxd_trans_set_value(int32_t, &transaction, "IPVersion", version);
+    amxd_trans_apply(&transaction, dm);
+    test_time_handle_events();
+    amxd_trans_clean(&transaction);
+}
+
+void test_client_ipversion(UNUSED void** state) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_object_t* client = amxd_dm_findf(dm, "Time.Client.1");
+
+    test_client_setIPVersion(dm, 4);
+    int32_t ipversion = amxd_object_get_value(int32_t, client, "IPVersion", NULL);
+    assert_int_equal(ipversion, 4);
+
+    test_client_setIPVersion(dm, 6);
+    ipversion = amxd_object_get_value(int32_t, client, "IPVersion", NULL);
+    assert_int_equal(ipversion, 6);
+
+    test_client_setIPVersion(dm, -1);
+    ipversion = amxd_object_get_value(int32_t, client, "IPVersion", NULL);
+    assert_int_equal(ipversion, -1);
+
+    test_client_setIPVersion(dm, 2);
+    ipversion = amxd_object_get_value(int32_t, client, "IPVersion", NULL);
+    assert_int_equal(ipversion, -1);
 }
 

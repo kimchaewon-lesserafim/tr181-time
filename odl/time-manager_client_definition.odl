@@ -73,6 +73,15 @@
                 default 4;
             }
             /**
+             * IP Protocol Version (e.g. 4 for IPv4 and 6 for IPv6).
+             * A value of -1 indicates this criterion is not used for matching.
+             * @version 1.0
+            */
+            %persistent %protected int32 IPVersion {
+                on action validate call check_enum [ -1, 4, 6 ];
+                default -1;
+            }
+            /**
              * Comma-separated list of strings. Points to a CSV list of NTP servers or pools. A NTP server can either be specified as an IP address or a host name. \n
              * It is expected that the NTP client resolves multiple addresses which can change over time when ResolveAddresses is enabled.
              *

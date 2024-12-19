@@ -155,15 +155,20 @@ void sequential_configure(amxc_var_t* data) {
     amxc_var_for_each(client, time_clients) {
         bool enable = GET_BOOL(client, "enable");
         if(enable == true) {
-            bool iburst = false;
+            bool iburst = GET_BOOL(client, "iburst");
+            int32_t ipversion = GET_INT32(client, "ipversion");
             amxc_var_t* client_sources = GET_ARG(client, "servers");
-            iburst = GET_BOOL(client, "iburst");
             amxc_var_for_each(source, client_sources) {
                 amxc_string_t tmp;
                 amxc_string_init(&tmp, 64);
                 amxc_string_appendf(&tmp, "%s %s", get_source_type(GET_CHAR(source, NULL)), GET_CHAR(source, NULL));
                 if(iburst == true) {
                     amxc_string_appendf(&tmp, " %s", "iburst");
+                }
+                if(ipversion == 4) {
+                    amxc_string_appendf(&tmp, " %s", "ipv4");
+                } else if(ipversion == 6) {
+                    amxc_string_appendf(&tmp, " %s", "ipv6");
                 }
                 amxc_string_appendf(&tmp, " minpoll %d", ntp_sync_interval.log2value);
                 amxc_string_appendf(&tmp, " maxpoll %d", ntp_sync_interval.log2value);

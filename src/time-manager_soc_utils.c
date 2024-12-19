@@ -116,6 +116,7 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
     uint32_t maxpoll;
     uint32_t minpoll;
     bool iburst;
+    int32_t ipversion;
     const amxc_var_t* servers = NULL;
     amxc_string_t client_name;
 
@@ -126,6 +127,7 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
     maxpoll = amxd_object_get_value(uint32_t, client, "MaxPoll", NULL);
     minpoll = amxd_object_get_value(uint32_t, client, "MinPoll", NULL);
     iburst = amxd_object_get_value(bool, client, "IBurst", NULL);
+    ipversion = amxd_object_get_value(int32_t, client, "IPVersion", NULL);
 
     amxc_string_init(&client_name, 0);
     when_failed(amxc_string_setf(&client_name, "%s%d", "client", index), exit);
@@ -138,6 +140,7 @@ static void mod_time_append_client(amxd_object_t* client, amxc_var_t* data, uint
     amxc_var_add_key(uint32_t, client_data, "maxpoll", maxpoll);
     amxc_var_add_key(uint32_t, client_data, "minpoll", minpoll);
     amxc_var_add_key(bool, client_data, "iburst", iburst);
+    amxc_var_add_key(int32_t, client_data, "ipversion", ipversion);
 
 exit:
     amxc_string_clean(&client_name);

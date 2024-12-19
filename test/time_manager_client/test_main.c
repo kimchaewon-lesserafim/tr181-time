@@ -72,7 +72,8 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_client_enable),
         cmocka_unit_test(test_client_interface_changed),
-        cmocka_unit_test(test_client_add_delete)
+        cmocka_unit_test(test_client_add_delete),
+        cmocka_unit_test(test_client_ipversion)
     };
     return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
 }

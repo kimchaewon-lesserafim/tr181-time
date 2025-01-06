@@ -1,3 +1,9 @@
+time-manager (2.7.13) unstable; urgency=medium
+
+  * [NTP] Add IPVersion parameter to Time.Client instances
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 06 Jan 2025 12:30:30 +0000
+
 time-manager (2.7.12) unstable; urgency=medium
 
 

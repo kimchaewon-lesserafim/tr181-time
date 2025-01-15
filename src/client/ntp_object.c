@@ -96,7 +96,7 @@ void ntp_init(void) {
 
     module = time_get_time_ctrl(time);
 
-    mod_time_execute_function("init-daemon", module, &data);
+    mod_time_execute_function("init-daemon", module, &data, NULL);
 exit:
     amxc_var_clean(&data);
     return;
@@ -131,7 +131,7 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
 
     if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
         if(ntp_service_running()) {
-            *state = mod_time_execute_function("service-state", module, &data);
+            *state = mod_time_execute_function("service-state", module, &data, NULL);
             if((*state != Synchronized) && !is_initialized(time_object)) {
                 *state = Unsynchronized;
             }
@@ -204,9 +204,9 @@ bool ntp_service_start(void) {
     when_null(time, exit);
     const char* module = time_get_time_ctrl(time);
 
-    mod_time_execute_function("apply-ntp-config", module, &data);
+    mod_time_execute_function("apply-ntp-config", module, &data, NULL);
 
-    when_failed(mod_time_execute_function("service-start", module, &data), exit);
+    when_failed(mod_time_execute_function("service-start", module, &data, NULL), exit);
     retval = true;
 
 exit:
@@ -221,7 +221,7 @@ void ntp_service_terminate(void) {
     when_null(time, exit);
     const char* module = time_get_time_ctrl(time);
 
-    mod_time_execute_function("service-terminate", module, &data);
+    mod_time_execute_function("service-terminate", module, &data, NULL);
 
 exit:
     amxc_var_clean(&data);

@@ -233,15 +233,18 @@ exit:
     return;
 }
 
-int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data) {
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-    int retval = mod_time_execute(function_name, module, data, &ret);
+int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
+    if(ret) {
+        return mod_time_execute(function_name, module, data, ret);
+    }
 
-    amxc_var_clean(&ret);
+    amxc_var_t res;
+    amxc_var_init(&res);
+    int retval = mod_time_execute(function_name, module, data, &res);
+
+    amxc_var_clean(&res);
     return retval;
 }
-
 
 int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
     int retval = -1;

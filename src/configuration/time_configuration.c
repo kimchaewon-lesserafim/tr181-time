@@ -87,7 +87,7 @@ static bool update_ntp_config(amxd_object_t* time_object) {
     module = time_get_time_ctrl(time_object);
 
     time_create_variant(time_object, &data);
-    when_false(mod_time_execute_function("update-ntp-config", module, &data), exit);
+    when_false(mod_time_execute_function("update-ntp-config", module, &data, NULL), exit);
     if(!enable) {
         if(ntp_service_running()) {
             ntp_service_terminate();
@@ -120,7 +120,7 @@ void time_config_source_state(amxd_object_t* time_object, bool onoff) {
     amxc_var_add_key(bool, &data, "onoff", onoff);
 
     module = time_get_time_ctrl(time_object);
-    mod_time_execute_function("reload-sources", module, &data);
+    mod_time_execute_function("reload-sources", module, &data, NULL);
     amxc_var_clean(&data);
 
 exit:
@@ -149,7 +149,7 @@ bool ntp_service_running(void) {
     when_null(time, exit);
 
     module = time_get_time_ctrl(time);
-    when_failed(mod_time_execute_function("service-running", module, data), exit);
+    when_failed(mod_time_execute_function("service-running", module, data, NULL), exit);
     retval = true;
 exit:
     amxc_var_delete(&data);

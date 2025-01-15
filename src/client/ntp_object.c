@@ -113,13 +113,15 @@ static void ntp_stop_sync_timer(void) {
 bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_object_t* client_object) {
     bool changed = false;
     amxc_var_t data;
+    amxc_var_t result;
     const char* module = NULL;
     uint32_t polling_interval = 0u;
     char* current_status_str = NULL;
     bool seq_mode = false;
 
-
     amxc_var_init(&data);
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
     when_null(time_object, exit);
     when_null(client_object, exit);
 
@@ -128,10 +130,10 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
     seq_mode = amxd_object_get_value(bool, time_object, "SequentialMode", NULL);
 
-
     if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
         if(ntp_service_running()) {
-            *state = mod_time_execute_function("service-state", module, &data, NULL);
+            mod_time_execute_function("service-state", module, &data, &result);
+            *state = amxc_var_dyncast(uint16_t, GET_ARG(&result, "state"));
             if((*state != Synchronized) && !is_initialized(time_object)) {
                 *state = Unsynchronized;
             }
@@ -167,6 +169,7 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
     free(current_status_str);
 exit:
     amxc_var_clean(&data);
+    amxc_var_clean(&result);
     /* If client's interface is down, stop trying to resync */
     if(nm_get_state_client(client_object->priv) == false) {
         ntp_stop_sync_timer();

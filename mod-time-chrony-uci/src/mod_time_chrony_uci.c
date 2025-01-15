@@ -86,8 +86,8 @@ static int service_terminate(UNUSED const char* function_name,
 
 static int service_state(UNUSED const char* function_name,
                          UNUSED amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    return get_sync_state();
+                         amxc_var_t* ret) {
+    return ntp_state_get_sync_params(ret);
 }
 
 static int daemon_init(UNUSED const char* function_name,

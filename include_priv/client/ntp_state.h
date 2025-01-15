@@ -70,6 +70,8 @@ extern  "C" {
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <amxc/amxc.h>
+
 typedef enum {
     Disabled,
     Unsynchronized,
@@ -77,13 +79,9 @@ typedef enum {
     Error
 } ntp_sync_state_t;
 
-ntp_sync_state_t get_sync_state(void);
-
+int ntp_state_get_sync_params(amxc_var_t* ret);
 const char* sync_state_to_string(ntp_sync_state_t);
-
 ntp_sync_state_t sync_state_from_string(const char*);
-
-bool is_leap_indicator_unsynchronized(uint16_t);
 
 #ifdef __cplusplus
 }

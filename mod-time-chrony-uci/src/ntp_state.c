@@ -68,9 +68,8 @@
 #include "mod_time_chrony.h"
 #include "chronyc.h"
 
-#define LEAP_INDICATOR_UNSYNC (0x3u)
-
-ntp_sync_state_t get_sync_state(void) {
+int ntp_state_get_sync_params(amxc_var_t* ret) {
+    int res = -1;
     uint16_t leap_status = 0;
     ntp_sync_state_t state = Error;
     amxc_var_t result;
@@ -81,14 +80,14 @@ ntp_sync_state_t get_sync_state(void) {
                       "Failed to get tracking command reply");
 
     leap_status = amxc_var_dyncast(uint16_t, GET_ARG(&result, "leap_status"));
-    SAH_TRACEZ_INFO(ME, "leap_status %d", leap_status);
-    state = is_leap_indicator_unsynchronized(leap_status) ? Unsynchronized : Synchronized;
+    SAH_TRACEZ_INFO(ME, "leap_status %u", leap_status);
+    state = (leap_status == LEAP_Unsynchronised) ? Unsynchronized : Synchronized;
+
+    res = 0;
 
 exit:
+    amxc_var_add_key(uint16_t, ret, "state", state);
     amxc_var_clean(&result);
-    return state;
+    return res;
 }
 
-bool is_leap_indicator_unsynchronized(uint16_t leap) {
-    return LEAP_INDICATOR_UNSYNC == leap;
-}

@@ -201,6 +201,74 @@ exit:
     return ret;
 }
 
+int chronyc_cmd_ntp_source_name(amxc_var_t* result, uint16_t family, const char* address) {
+    CMD_Request request;
+    CMD_Reply reply;
+    int ret = -1;
+    char name[256];
+    struct in_addr in4;
+    struct in6_addr in6;
+
+    when_null_trace(result, exit, ERROR, "Invalid result argument");
+    when_null_trace(address, exit, ERROR, "Invalid address argument");
+    when_true_trace((family != IPADDR_INET4) && (family != IPADDR_INET6), exit, ERROR, "Invalid IP family : %u", family);
+
+    memset(&reply, 0, sizeof(CMD_Reply));
+    memset(&request, 0, sizeof(CMD_Request));
+    request.command = htons(REQ_NTP_SOURCE_NAME);
+    request.data.ntp_source_name.ip_addr.family = htons(family);
+
+    if(family == IPADDR_INET4) {
+        inet_pton(AF_INET, address, &in4);
+        request.data.ntp_source_name.ip_addr.addr.in4 = in4.s_addr;
+    } else {
+        inet_pton(AF_INET6, address, &in6);
+        memcpy(request.data.ntp_source_name.ip_addr.addr.in6, in6.s6_addr, sizeof(request.data.ntp_source_name.ip_addr.addr.in6));
+    }
+
+    when_failed_trace(request_reply(&request, &reply, RPY_NTP_SOURCE_NAME), exit, ERROR,
+                      "Failed to get NTP_SOURCE_NAME reply");
+
+    snprintf(name, sizeof(name), "%s", reply.data.ntp_source_name.name);
+    SAH_TRACEZ_INFO(ME, "The source name is : %s", name);
+    amxc_var_add_key(cstring_t, result, "source", name);
+
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+static void chronyc_add_ip_address(amxc_var_t* result, uint16_t leap_status, const IPAddr* ip_addr) {
+    uint16_t family;
+    char addr[INET6_ADDRSTRLEN];
+
+    when_null_trace(result, exit, ERROR, "Invalid argument");
+    when_true_trace(leap_status == LEAP_Unsynchronised, exit, INFO, "Leap status is unsynchronised");
+
+    memset(&addr, 0, sizeof(addr));
+
+    family = ntohs(ip_addr->family);
+    switch(family) {
+    case IPADDR_INET4:
+        inet_ntop(AF_INET, &ip_addr->addr.in4, addr, INET_ADDRSTRLEN);
+        break;
+    case IPADDR_INET6:
+        inet_ntop(AF_INET6, &ip_addr->addr.in6, addr, INET6_ADDRSTRLEN);
+        break;
+    default:
+        goto exit;
+    }
+
+    SAH_TRACEZ_INFO(ME, "The server IP in use is : %s", addr);
+
+    amxc_var_add_key(uint16_t, result, "family", family);
+    amxc_var_add_key(cstring_t, result, "address", addr);
+
+exit:
+    return;
+}
+
 int chronyc_cmd_tracking(amxc_var_t* result) {
     CMD_Request request;
     CMD_Reply reply;
@@ -215,7 +283,9 @@ int chronyc_cmd_tracking(amxc_var_t* result) {
     when_failed_trace(request_reply(&request, &reply, RPY_TRACKING), exit, ERROR,
                       "Failed to get TRACKING reply");
 
-    amxc_var_add_key(uint16_t, result, "leap_status", ntohs(reply.data.tracking.leap_status));
+    uint16_t leap_status = ntohs(reply.data.tracking.leap_status);
+    amxc_var_add_key(uint16_t, result, "leap_status", leap_status);
+    chronyc_add_ip_address(result, leap_status, &reply.data.tracking.ip_addr);
 
     ret = 0;
 

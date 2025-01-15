@@ -94,6 +94,14 @@ typedef struct {
     int32_t f;
 } Float;
 
+/* Type definition for leap bits */
+typedef enum {
+    LEAP_Normal = 0,
+    LEAP_InsertSecond = 1,
+    LEAP_DeleteSecond = 2,
+    LEAP_Unsynchronised = 3
+} NTP_Leap;
+
 #define IPADDR_UNSPEC 0
 #define IPADDR_INET4 1
 #define IPADDR_INET6 2
@@ -123,6 +131,7 @@ typedef struct {
 #define REQ_SOURCE_DATA 15
 #define REQ_TRACKING 33
 #define REQ_REFRESH 53
+#define REQ_NTP_SOURCE_NAME 65
 #define REQ_RESET_SOURCES 66
 #define REQ_RELOAD_SOURCES 70
 /* Reply */
@@ -130,6 +139,7 @@ typedef struct {
 #define RPY_N_SOURCES 2
 #define RPY_SOURCE_DATA 3
 #define RPY_TRACKING 5
+#define RPY_NTP_SOURCE_NAME 19
 
 typedef struct {
     int32_t EOR;
@@ -139,6 +149,11 @@ typedef struct {
     int32_t index;
     int32_t EOR;
 } REQ_Source_Data;
+
+typedef struct {
+    IPAddr ip_addr;
+    int32_t EOR;
+} REQ_NTPSourceName;
 
 typedef struct {
     uint8_t version;  /* Protocol version */
@@ -156,6 +171,7 @@ typedef struct {
     union {
         REQ_Null null;
         REQ_Source_Data source_data;
+        REQ_NTPSourceName ntp_source_name;
     } data; /* Command specific parameters */
 
     /* Padding used to prevent traffic amplification.  It only defines the
@@ -208,6 +224,11 @@ typedef struct {
 } RPY_Tracking;
 
 typedef struct {
+    uint8_t name[256];
+    int32_t EOR;
+} RPY_NTPSourceName;
+
+typedef struct {
     uint8_t version;
     uint8_t pkt_type;
     uint8_t res1;
@@ -227,11 +248,13 @@ typedef struct {
         RPY_N_Sources n_sources;
         RPY_Source_Data source_data;
         RPY_Tracking tracking;
+        RPY_NTPSourceName ntp_source_name;
     } data; /* Reply specific parameters */
 
 } CMD_Reply;
 
 int chronyc_cmd_tracking(amxc_var_t* result);
+int chronyc_cmd_ntp_source_name(amxc_var_t* result, uint16_t family, const char* address);
 int chronyc_cmd_reload(void);
 int chronyc_cmd_refresh(void);
 int chronyc_cmd_onoffline(bool onoff);

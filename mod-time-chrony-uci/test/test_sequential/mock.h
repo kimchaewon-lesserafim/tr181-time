@@ -73,13 +73,6 @@
 
 #include "../../include_priv/chronyc.h"
 
-typedef enum {
-    LEAP_Normal = 0,
-    LEAP_InsertSecond = 1,
-    LEAP_DeleteSecond = 2,
-    LEAP_Unsynchronised = 3
-} NTP_Leap;
-
 ssize_t __wrap_recv(int sockfd, void* buf, size_t len, int flags);
 
 ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags);

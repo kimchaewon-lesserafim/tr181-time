@@ -124,11 +124,14 @@ void test_service_state(UNUSED void** state) {
     amxc_var_t ret;
     amxc_var_t* data;
     amxc_var_init(&ret);
+    amxc_var_set_type(&ret, AMXC_VAR_ID_HTABLE);
     amxc_var_new(&data);
 
     time_create_dummy_variant(data);
 
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-state", data, &ret), 3);
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "service-state", data, &ret), -1);
+    uint16_t sync_state = amxc_var_dyncast(uint16_t, GET_ARG(&ret, "state"));
+    assert_int_equal(sync_state, 3);
     handle_events();
 
     amxc_var_delete(&data);

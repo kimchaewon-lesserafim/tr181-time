@@ -89,10 +89,24 @@ static void handle_events(void) {
     }
 }
 
+static void test_client_setServerInUse(amxd_dm_t* dm, const char* server) {
+
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+    amxd_trans_select_pathf(&transaction, "Time.Client.1.");
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_prot, true);
+    amxd_trans_set_value(cstring_t, &transaction, "ServerInUse", server);
+    amxd_trans_apply(&transaction, dm);
+    test_time_handle_events();
+    amxd_trans_clean(&transaction);
+}
+
 void test_client_enable(UNUSED void** state) {
     amxd_object_t* client = amxd_dm_findf(test_get_dm(), "Time.Client.1.");
     amxd_object_t* time = amxd_dm_findf(test_get_dm(), "Time.");
     char* status = NULL;
+    char* server = NULL;
 
     test_time_set_enable(true);
 
@@ -103,6 +117,11 @@ void test_client_enable(UNUSED void** state) {
     assert_string_equal("Unsynchronized", status);
     free(status);
 
+    server = amxd_object_get_value(cstring_t, client, "ServerInUse", NULL);
+    assert_non_null(server);
+    assert_string_equal("", server);
+    free(server);
+
     test_time_set_enable(false);
     amxut_timer_go_to_future_ms(2100);
     status = amxd_object_get_value(cstring_t, client, "Status", NULL);
@@ -110,6 +129,12 @@ void test_client_enable(UNUSED void** state) {
     assert_non_null(status);
     assert_string_equal("Disabled", status);
     free(status);
+
+    test_client_setServerInUse(test_get_dm(), "test.ntp.org");
+    server = amxd_object_get_value(cstring_t, client, "ServerInUse", NULL);
+    assert_non_null(server);
+    assert_string_equal("test.ntp.org", server);
+    free(server);
 
     test_time_set_enable(true);
     amxut_timer_go_to_future_ms(2100);
@@ -126,6 +151,17 @@ void test_client_enable(UNUSED void** state) {
     assert_string_equal("Disabled", status);
     free(status);
 
+    server = amxd_object_get_value(cstring_t, client, "ServerInUse", NULL);
+    assert_non_null(server);
+    assert_string_equal("", server);
+    free(server);
+
+    test_client_setServerInUse(test_get_dm(), "test.ntp.org");
+    server = amxd_object_get_value(cstring_t, client, "ServerInUse", NULL);
+    assert_non_null(server);
+    assert_string_equal("test.ntp.org", server);
+    free(server);
+
     test_time_client_set_enable(true, 1);
     amxut_timer_go_to_future_ms(2100);
 
@@ -138,6 +174,11 @@ void test_client_enable(UNUSED void** state) {
     assert_non_null(status);
     assert_string_equal("Unsynchronized", status);
     free(status);
+
+    server = amxd_object_get_value(cstring_t, client, "ServerInUse", NULL);
+    assert_non_null(server);
+    assert_string_equal("", server);
+    free(server);
 }
 
 void test_client_interface_changed(UNUSED void** state) {

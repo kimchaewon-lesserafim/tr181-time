@@ -71,6 +71,8 @@
 int ntp_state_get_sync_params(amxc_var_t* ret) {
     int res = -1;
     uint16_t leap_status = 0;
+    uint16_t family = 0;
+    const char* address = NULL;
     ntp_sync_state_t state = Error;
     amxc_var_t result;
     amxc_var_init(&result);
@@ -79,14 +81,46 @@ int ntp_state_get_sync_params(amxc_var_t* ret) {
     when_failed_trace(chronyc_cmd_tracking(&result), exit, ERROR,
                       "Failed to get tracking command reply");
 
+    res = 0;
     leap_status = amxc_var_dyncast(uint16_t, GET_ARG(&result, "leap_status"));
     SAH_TRACEZ_INFO(ME, "leap_status %u", leap_status);
-    state = (leap_status == LEAP_Unsynchronised) ? Unsynchronized : Synchronized;
 
-    res = 0;
+    state = (leap_status == LEAP_Unsynchronised) ? Unsynchronized : Synchronized;
+    when_true(state == Unsynchronized, exit);
+
+    address = GET_CHAR(&result, "address");
+    when_str_empty(address, exit);
+
+    family = amxc_var_dyncast(uint16_t, GET_ARG(&result, "family"));
+
+    amxc_var_add_key(uint16_t, ret, "family", family);
+    amxc_var_add_key(cstring_t, ret, "address", address);
 
 exit:
     amxc_var_add_key(uint16_t, ret, "state", state);
+    amxc_var_clean(&result);
+    return res;
+}
+
+int ntp_state_get_sync_server(amxc_var_t* ret, uint16_t family, const char* address) {
+    int res = -1;
+    const char* server = NULL;
+    amxc_var_t result;
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+
+    when_null(ret, cleanup);
+    when_str_empty(address, exit);
+
+    when_failed_trace(chronyc_cmd_ntp_source_name(&result, family, address), exit, ERROR,
+                      "Failed to get ntp_source_name command reply");
+
+    server = GET_CHAR(&result, "source");
+    res = 0;
+
+exit:
+    amxc_var_add_key(cstring_t, ret, "server", server ? server : "");
+cleanup:
     amxc_var_clean(&result);
     return res;
 }

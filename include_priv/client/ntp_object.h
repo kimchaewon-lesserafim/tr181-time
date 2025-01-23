@@ -83,7 +83,7 @@ void ntp_init(void);
 void ntp_cleanup(void);
 bool ntp_set_enable(amxd_object_t* time_object);
 
-bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_object_t* client_object);
+bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_object_t* time_object, amxd_object_t* client_object);
 uint32_t ntp_sync_state_polling_interval(void);
 void ntp_update_sync_timer(uint32_t start);
 

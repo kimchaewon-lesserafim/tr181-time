@@ -234,7 +234,7 @@ exit:
 }
 
 int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
-    if(ret) {
+    if(ret != NULL) {
         return mod_time_execute(function_name, module, data, ret);
     }
 

@@ -74,8 +74,9 @@
 
 #include "server/time-manager_server.h"
 
-static amxd_status_t update_client_dm_status_parameter(const char* value, amxd_object_t* client) {
+static amxd_status_t update_client_dm_status_parameter(const char* value, amxc_var_t* params, amxd_object_t* client) {
     amxd_status_t rc = amxd_status_unknown_error;
+    const char* serverInUse = NULL;
     amxd_trans_t transaction;
     when_null(client, exit);
     when_str_empty(value, exit);
@@ -84,6 +85,9 @@ static amxd_status_t update_client_dm_status_parameter(const char* value, amxd_o
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&transaction, client);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
+
+    serverInUse = GET_CHAR(params, "serverInUse");
+    amxd_trans_set_value(cstring_t, &transaction, "ServerInUse", serverInUse ? serverInUse : "");
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
     amxd_trans_clean(&transaction);
@@ -103,15 +107,19 @@ static amxd_status_t time_disable_all_clients(amxd_object_t* time_object) {
     when_null(clients, exit);
 
     amxd_object_for_each(instance, iter, clients) {
+        amxc_var_t params;
+        amxc_var_init(&params);
+        amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
         amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
         when_null(client, next);
         ntp_sync_state_t state = sync_state_from_string(time_dm_get_status(client));
-        changed = ntp_sync_state(&state, time_object, client);
+        changed = ntp_get_service_state(&state, &params, time_object, client);
         const char* client_status = sync_state_to_string(state);
         if(changed) {
-            update_client_dm_status_parameter(client_status, client);
+            update_client_dm_status_parameter(client_status, &params, client);
         }
 next:
+        amxc_var_clean(&params);
         continue;
     }
 exit:
@@ -145,10 +153,13 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
 
     amxd_object_for_each(instance, iter, clients) {
         const char* client_status = NULL;
+        amxc_var_t params;
+        amxc_var_init(&params);
+        amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
         amxd_object_t* client = amxc_llist_it_get_data(iter, amxd_object_t, it);
         ntp_sync_state_t state = Unsynchronized;
         when_null(client, next);
-        changed = ntp_sync_state(&state, time_object, client);
+        changed = ntp_get_service_state(&state, &params, time_object, client);
         client_status = sync_state_to_string(state);
 
         switch(state) {
@@ -165,12 +176,13 @@ void update_time_and_clients_status(amxd_object_t* time_object) {
             break;
         }
         if(changed) {
-            update_client_dm_status_parameter(client_status, client);
+            update_client_dm_status_parameter(client_status, &params, client);
         }
         if(time_dm_get_enable(client)) {
             clients_enabled = true;
         }
 next:
+        amxc_var_clean(&params);
         continue;
     }
 

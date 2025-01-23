@@ -152,6 +152,14 @@ exit:
     return 0;
 }
 
+static int get_ntp_server(UNUSED const char* function_name,
+                          amxc_var_t* args,
+                          amxc_var_t* ret) {
+    const char* address = GET_CHAR(args, "address");
+    uint16_t family = amxc_var_dyncast(uint16_t, GET_ARG(args, "family"));
+    return ntp_state_get_sync_server(ret, family, address);
+}
+
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
@@ -163,6 +171,7 @@ static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_module_add_function(mod, "service-running", service_running);
     amxm_module_add_function(mod, "service-terminate", service_terminate);
     amxm_module_add_function(mod, "service-state", service_state);
+    amxm_module_add_function(mod, "get-ntp-server", get_ntp_server);
 
     sequential_init();
     return 0;

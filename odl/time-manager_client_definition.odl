@@ -109,6 +109,14 @@
                 default 6;
             }
             /**
+            * Defines the server currently used for time synchronization. It can either be specified as an IP address or a host name.
+            *
+            * @version 1.0
+            */
+            %read-only %protected string ServerInUse {
+                default "";
+            }
+            /**
              * Use symmetric active association mode. This device may provide synchronization to the configured NTP server.
              *
              * @version 1.0

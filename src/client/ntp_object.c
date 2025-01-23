@@ -76,6 +76,8 @@
 #include <amxd/amxd_object.h>
 #include <malloc.h>
 
+#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
+
 typedef struct {
     uint32_t polling_interval;
     amxp_timer_t* polling_timer;
@@ -110,7 +112,91 @@ static void ntp_stop_sync_timer(void) {
     amxp_timer_stop(instance.polling_timer);
 }
 
-bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_object_t* client_object) {
+static bool ntp_serverInUse_changed(amxd_object_t* client, const char* server) {
+
+    bool ret = false;
+    const char* current_server_str = GET_CHAR(amxd_object_get_param_value(client, "ServerInUse"), NULL);
+
+    SAH_TRACEZ_INFO(ME, "Compare old server '%s' to new server '%s'", current_server_str ? current_server_str : "", server ? server : "");
+
+    if(STR_EMPTY(current_server_str)) {
+        ret = !STR_EMPTY(server);
+        goto exit;
+    }
+
+    when_str_empty_status(server, exit, ret = true);
+
+    ret = (strcmp(current_server_str, server) != 0);
+
+exit:
+    return ret;
+}
+
+static bool ntp_servers_contains_address(amxd_object_t* client, const char* address) {
+    bool found = false;
+    amxc_var_t servers;
+    amxc_var_init(&servers);
+
+    when_null(client, exit);
+    when_null(address, exit);
+
+    amxc_var_convert(&servers, amxd_object_get_param_value(client, "Servers"), AMXC_VAR_ID_LIST);
+    amxc_var_for_each(server, &servers) {
+        const char* value = GET_CHAR(server, NULL);
+        if(!value) {
+            continue;
+        }
+
+        SAH_TRACEZ_INFO(ME, "Compare IP address %s and %s", address, value);
+
+        if(!strcmp(value, address)) {
+            SAH_TRACEZ_INFO(ME, "Found the server IP in use : %s", address);
+            found = true;
+            goto exit;
+        }
+    }
+
+exit:
+    amxc_var_clean(&servers);
+    return found;
+}
+
+static bool ntp_get_server_in_use(amxc_var_t* ret, amxc_var_t* data, amxd_object_t* client, const char* module, ntp_sync_state_t state) {
+    bool changed = false;
+    const char* serverInUse = NULL;
+    const char* address = NULL;
+
+    amxc_var_t result;
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+
+    when_null(ret, cleanup);
+    when_null(data, cleanup);
+    when_null(client, cleanup);
+
+    when_false(state == Synchronized, exit);
+
+    address = GET_CHAR(data, "address");
+    when_str_empty(address, exit);
+
+    // Check if Servers parameter contains this ip address
+    if(ntp_servers_contains_address(client, address)) {
+        serverInUse = address;
+        goto exit;
+    }
+
+    mod_time_execute_function("get-ntp-server", module, data, &result);
+    serverInUse = GET_CHAR(&result, "server");
+
+exit:
+    amxc_var_add_key(cstring_t, ret, "serverInUse", serverInUse ? serverInUse : "");
+    changed = ntp_serverInUse_changed(client, serverInUse);
+cleanup:
+    amxc_var_clean(&result);
+    return changed;
+}
+
+bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_object_t* time_object, amxd_object_t* client_object) {
     bool changed = false;
     amxc_var_t data;
     amxc_var_t result;
@@ -134,6 +220,7 @@ bool ntp_sync_state(ntp_sync_state_t* state, amxd_object_t* time_object, amxd_ob
         if(ntp_service_running()) {
             mod_time_execute_function("service-state", module, &data, &result);
             *state = amxc_var_dyncast(uint16_t, GET_ARG(&result, "state"));
+            changed = ntp_get_server_in_use(params, &result, client_object, module, *state);
             if((*state != Synchronized) && !is_initialized(time_object)) {
                 *state = Unsynchronized;
             }

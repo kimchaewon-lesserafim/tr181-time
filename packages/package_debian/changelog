@@ -1,3 +1,10 @@
+time-manager (2.7.14) unstable; urgency=medium
+
+  * [NTP] Add ServerInUse parameter in Time.Client instances
+  * adapt synt to prpl-foundation
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 24 Jan 2025 08:49:00 +0000
+
 time-manager (2.7.13) unstable; urgency=medium
 
   * [NTP] Add IPVersion parameter to Time.Client instances

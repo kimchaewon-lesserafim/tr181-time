@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.14 - 2025-01-24(08:49:00 +0000)
+
+### Other
+
+- [NTP] Add ServerInUse parameter in Time.Client instances
+- adapt synt to prpl-foundation
+
 ## Release v2.7.13 - 2025-01-06(12:30:29 +0000)
 
 ### Other

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.15 - 2025-01-27(14:44:17 +0000)
+
+### Other
+
+- - [tr181-time] [NTP] TimeZone not upgrade persistent
+- - [tr181-time] NTP parameter not backup and restore
+
 ## Release v2.7.14 - 2025-01-24(08:49:00 +0000)
 
 ### Other

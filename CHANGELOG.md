@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.16 - 2025-02-06(13:57:25 +0000)
+
+### Other
+
+- - [Debug] dump chronyd config and activities
+
 ## Release v2.7.15 - 2025-01-27(14:44:17 +0000)
 
 ### Other

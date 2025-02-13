@@ -3,6 +3,14 @@
         "Order": 1,
         "Param": "r--n"
     },
+    "Device.Time.Enable": {
+        "Order": 2,
+        "Param": "rw-n"
+    },
+    "Device.Time.LocalTimeZone": {
+        "Order": 2,
+        "Param": "rw-n"
+    },
     "Device.Time.NTPServer1": {
         "Order": 2,
         "Param": "rw-n"
@@ -22,5 +30,15 @@
     "Device.Time.NTPServer5": {
         "Order": 2,
         "Param": "rw-n"
+    },
+    "Device.Time.Client.": {
+        "Order": 2,
+        "Param": "rw-n",
+        "Obj": "-w--"
+    },
+    "Device.Time.Server.": {
+        "Order": 2,
+        "Param": "rw-n",
+        "Obj": "-w--"
     }
 }

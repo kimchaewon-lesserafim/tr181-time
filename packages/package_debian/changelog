@@ -1,3 +1,9 @@
+time-manager (2.7.17) unstable; urgency=medium
+
+  * Cannot set parameters in Device.Time. over CWMP
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 13 Feb 2025 11:09:59 +0000
+
 time-manager (2.7.16) unstable; urgency=medium
 
   * - [Debug] dump chronyd config and activities

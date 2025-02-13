@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.17 - 2025-02-13(11:09:59 +0000)
+
+### Other
+
+- Cannot set parameters in Device.Time. over CWMP
+
 ## Release v2.7.16 - 2025-02-06(13:57:25 +0000)
 
 ### Other

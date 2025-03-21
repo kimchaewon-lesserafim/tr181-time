@@ -1,3 +1,9 @@
+time-manager (2.8.0) unstable; urgency=medium
+
+  * Replace X_PRPL-COM by X_PRPLWARE-COM
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 21 Mar 2025 14:20:25 +0000
+
 time-manager (2.7.17) unstable; urgency=medium
 
   * Cannot set parameters in Device.Time. over CWMP

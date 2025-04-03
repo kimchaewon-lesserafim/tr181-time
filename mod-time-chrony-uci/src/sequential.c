@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -66,19 +66,19 @@ typedef struct _ntp_sync_interval_t {
     uint8_t log2value;
 } ntp_sync_interval_t;
 
-static bool sequential_mode = false;
-static uint32_t sequential_mode_timeout = 0;
-static uint32_t ntp_retry_interval = 0;
-static ntp_sync_interval_t ntp_sync_interval = {.value = 64, .log2value = 6};
-static amxp_timer_t* ntp_retry_timer = NULL;
-static amxp_timer_t* reload_delay_timer = NULL;
-static amxp_timer_t* sync_check_timer = NULL;
-static amxc_llist_t sources;
-static amxc_llist_it_t* source_in_use_it = NULL; // iterator of the source currently used
+static bool _sequential_mode = false;
+static uint32_t _sequential_mode_timeout = 0;
+static uint32_t _ntp_retry_interval = 0;
+static ntp_sync_interval_t _ntp_sync_interval = {.value = 64, .log2value = 6};
+static amxp_timer_t* _ntp_retry_timer = NULL;
+static amxp_timer_t* _reload_delay_timer = NULL;
+static amxp_timer_t* _sync_check_timer = NULL;
+static amxc_llist_t _sources;
+static amxc_llist_it_t* _source_in_use_it = NULL; // iterator of the source currently used
 
 static void sync_check(uint32_t value) {
     SAH_TRACEZ_INFO(ME, "Sync check within [%ums]", value);
-    amxp_timer_start(sync_check_timer, value);
+    amxp_timer_start(_sync_check_timer, value);
 }
 
 static void update_ntp_sync_interval(uint32_t value) {
@@ -90,10 +90,10 @@ static void update_ntp_sync_interval(uint32_t value) {
         value = POLL_MAXVALUE;
     }
 
-    ntp_sync_interval.value = value;
-    ntp_sync_interval.log2value = log2(value);
+    _ntp_sync_interval.value = value;
+    _ntp_sync_interval.log2value = log2(value);
 
-    SAH_TRACEZ_INFO(ME, "ntp sync interval set to %u(%u)", ntp_sync_interval.value, ntp_sync_interval.log2value);
+    SAH_TRACEZ_INFO(ME, "ntp sync interval set to %u(%u)", _ntp_sync_interval.value, _ntp_sync_interval.log2value);
 }
 
 static bool is_ntp_synchronised(void) {
@@ -142,14 +142,14 @@ void sequential_configure(amxc_var_t* data) {
     SAH_TRACEZ_IN(ME);
     amxc_var_t* time_clients = NULL;
 
-    amxc_llist_clean(&sources, amxc_string_list_it_free);
-    source_in_use_it = NULL;
-    amxc_llist_init(&sources);
+    amxc_llist_clean(&_sources, amxc_string_list_it_free);
+    _source_in_use_it = NULL;
+    amxc_llist_init(&_sources);
 
-    sequential_mode = GETP_BOOL(data, "Time.sequential_mode");
-    sequential_mode_timeout = GETP_UINT32(data, "Time.sequential_mode_timeout");
+    _sequential_mode = GETP_BOOL(data, "Time.sequential_mode");
+    _sequential_mode_timeout = GETP_UINT32(data, "Time.sequential_mode_timeout");
     update_ntp_sync_interval(GETP_UINT32(data, "Time.ntp_sync_interval"));
-    ntp_retry_interval = GETP_UINT32(data, "Time.ntp_retry_interval");
+    _ntp_retry_interval = GETP_UINT32(data, "Time.ntp_retry_interval");
 
     time_clients = GET_ARG(data, "Clients");
     amxc_var_for_each(client, time_clients) {
@@ -170,9 +170,9 @@ void sequential_configure(amxc_var_t* data) {
                 } else if(ipversion == 6) {
                     amxc_string_appendf(&tmp, " %s", "ipv6");
                 }
-                amxc_string_appendf(&tmp, " minpoll %d", ntp_sync_interval.log2value);
-                amxc_string_appendf(&tmp, " maxpoll %d", ntp_sync_interval.log2value);
-                amxc_llist_add_string(&sources, amxc_string_get(&tmp, 0));
+                amxc_string_appendf(&tmp, " minpoll %d", _ntp_sync_interval.log2value);
+                amxc_string_appendf(&tmp, " maxpoll %d", _ntp_sync_interval.log2value);
+                amxc_llist_add_string(&_sources, amxc_string_get(&tmp, 0));
                 amxc_string_clean(&tmp);
             }
         }
@@ -210,61 +210,60 @@ static void active_sources_reload(void) {
     amxc_string_t* source_in_use = NULL;
 
     /* stop timers that could trigger a reload */
-    amxp_timer_stop(reload_delay_timer);
-    amxp_timer_stop(sync_check_timer);
-    amxp_timer_stop(ntp_retry_timer);
+    amxp_timer_stop(_reload_delay_timer);
+    amxp_timer_stop(_sync_check_timer);
+    amxp_timer_stop(_ntp_retry_timer);
 
-    if(amxc_llist_is_empty(&sources) == true) {
+    if(amxc_llist_is_empty(&_sources) == true) {
         SAH_TRACEZ_APP_INFO(ME, "Source's list empty, do nothing");
-        source_in_use_it = NULL;
+        _source_in_use_it = NULL;
         goto exit;
     }
 
-    source_in_use_it = (source_in_use_it == NULL) ? amxc_llist_get_first(&sources) : amxc_llist_it_get_next(source_in_use_it);
+    _source_in_use_it = (_source_in_use_it == NULL) ? amxc_llist_get_first(&_sources) : amxc_llist_it_get_next(_source_in_use_it);
 
-    if(source_in_use_it == NULL) {
+    if(_source_in_use_it == NULL) {
         remove(ACTIVE_SOURCES_FILE);
         if(chronyc_cmd_reload() != 0) {
             SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
         }
-        SAH_TRACEZ_APP_INFO(ME, "Last source has been used, retry within %d seconds", ntp_retry_interval);
-        amxp_timer_start(ntp_retry_timer, ntp_retry_interval * 1000);
+        SAH_TRACEZ_APP_INFO(ME, "Last source has been used, retry within %d seconds", _ntp_retry_interval);
+        amxp_timer_start(_ntp_retry_timer, _ntp_retry_interval * 1000);
         goto exit;
     }
 
-    source_in_use = amxc_llist_it_get_data(source_in_use_it, amxc_string_t, it);
+    source_in_use = amxc_llist_it_get_data(_source_in_use_it, amxc_string_t, it);
     chrony_reload_source(amxc_string_get(source_in_use, 0));
-    sync_check(sequential_mode_timeout);
+    sync_check(_sequential_mode_timeout);
 exit:
     SAH_TRACEZ_OUT(ME);
 }
 
 void sequential_start(void) {
     SAH_TRACEZ_IN(ME);
-    if(sequential_mode == false) {
+    if(_sequential_mode == false) {
         SAH_TRACEZ_APP_INFO(ME, "Sequential mode disabled");
     } else {
-        SAH_TRACEZ_APP_INFO(ME, "Sequential mode enabled");
-        SAH_TRACEZ_APP_INFO(ME, "SyncInterval [%us (%u)] - RetryInterval [%ds]", ntp_sync_interval.value, ntp_sync_interval.log2value, ntp_retry_interval);
+        SAH_TRACEZ_APP_INFO(ME, "SyncInterval [%us (%u)] - RetryInterval [%ds]", _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_interval);
         SAH_TRACEZ_APP_INFO(ME, "Sources List:");
-        amxc_llist_iterate(it, &sources) {
+        amxc_llist_iterate(it, &_sources) {
             amxc_string_t* source = amxc_llist_it_get_data(it, amxc_string_t, it);
             SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(source, 0));
         }
         // wait for chrony daemon to be ready
         SAH_TRACEZ_APP_INFO(ME, "delay first reload for 5s");
-        amxp_timer_start(reload_delay_timer, 5000);
+        amxp_timer_start(_reload_delay_timer, 5000);
     }
     SAH_TRACEZ_OUT(ME);
 }
 
 void sequential_stop(void) {
     SAH_TRACEZ_IN(ME);
-    amxp_timer_stop(reload_delay_timer);
-    amxp_timer_stop(ntp_retry_timer);
-    amxp_timer_stop(sync_check_timer);
+    amxp_timer_stop(_reload_delay_timer);
+    amxp_timer_stop(_ntp_retry_timer);
+    amxp_timer_stop(_sync_check_timer);
 
-    source_in_use_it = NULL;
+    _source_in_use_it = NULL;
 
     remove(ACTIVE_SOURCES_FILE);
     SAH_TRACEZ_OUT(ME);
@@ -275,37 +274,37 @@ static void ntp_retry_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* use
     active_sources_reload();
 }
 
-static void reload_delay_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* userdata) {
+static void _reload_delay_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* userdata) {
     SAH_TRACEZ_APP_INFO(ME, "Reload delay timer expired");
     active_sources_reload();
 }
 
-static void sync_check_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* userdata) {
+static void _sync_check_timer_timeout(UNUSED amxp_timer_t* timer, UNUSED void* userdata) {
     if(is_ntp_synchronised() == false) {
         SAH_TRACEZ_APP_INFO(ME, "NTP unsynchronised");
         active_sources_reload();
     } else {
         SAH_TRACEZ_INFO(ME, "NTP synchronised");
-        // check synchronisation state each sequential_mode_timeout ms
-        sync_check(sequential_mode_timeout);
+        // check synchronisation state each _sequential_mode_timeout ms
+        sync_check(_sequential_mode_timeout);
     }
 }
 
 void sequential_init(void) {
     SAH_TRACEZ_IN(ME);
-    when_failed_trace(amxp_timer_new(&ntp_retry_timer, ntp_retry_timer_timeout, NULL), exit, ERROR, "Failed to create ntp retry timer");
-    when_failed_trace(amxp_timer_new(&reload_delay_timer, reload_delay_timer_timeout, NULL), exit, ERROR, "Failed to create reload delay timer");
-    when_failed_trace(amxp_timer_new(&sync_check_timer, sync_check_timer_timeout, NULL), exit, ERROR, "Failed to create sync check timer");
-    amxc_llist_init(&sources);
+    when_failed_trace(amxp_timer_new(&_ntp_retry_timer, ntp_retry_timer_timeout, NULL), exit, ERROR, "Failed to create ntp retry timer");
+    when_failed_trace(amxp_timer_new(&_reload_delay_timer, _reload_delay_timer_timeout, NULL), exit, ERROR, "Failed to create reload delay timer");
+    when_failed_trace(amxp_timer_new(&_sync_check_timer, _sync_check_timer_timeout, NULL), exit, ERROR, "Failed to create sync check timer");
+    amxc_llist_init(&_sources);
 exit:
     SAH_TRACEZ_OUT(ME);
 }
 
 void sequential_exit(void) {
     SAH_TRACEZ_IN(ME);
-    amxp_timer_delete(&ntp_retry_timer);
-    amxp_timer_delete(&reload_delay_timer);
-    amxp_timer_delete(&sync_check_timer);
-    amxc_llist_clean(&sources, amxc_string_list_it_free);
+    amxp_timer_delete(&_ntp_retry_timer);
+    amxp_timer_delete(&_reload_delay_timer);
+    amxp_timer_delete(&_sync_check_timer);
+    amxc_llist_clean(&_sources, amxc_string_list_it_free);
     SAH_TRACEZ_OUT(ME);
 }

@@ -2,7 +2,7 @@
 **
 **SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -71,7 +71,6 @@
 #define CLEANUP_INTERVAL (60000)
 #define PROCESS_STILL_RUNNING (1)
 #define CHRONYD_CONF "/var/etc/chrony.conf"
-#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
 
 typedef struct {
     amxp_subproc_t* proc;

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -71,23 +71,11 @@
 
 #include "sequential.h"
 
-#include "../../include_priv/chronyc.h"
+int __wrap_command_exec(UNUSED int timeout_msec, UNUSED amxc_var_t* const stdout_var, UNUSED amxc_var_t* const stderr_var, UNUSED char* cmd, ...);
 
-ssize_t __wrap_recv(int sockfd, void* buf, size_t len, int flags);
-
-ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags);
-ssize_t __real_send(int sockfd, const void* buf, size_t len, int flags);
-int __wrap_bind(int sockfd, const struct sockaddr* addr, socklen_t addrlen);
-int __wrap_chmod(const char* path, mode_t mode);
-int __wrap_connect(int sockfd, const struct sockaddr* addr, socklen_t addrlen);
-int __wrap_unix_socket(void);
-int __real_unix_socket(void);
-int __wrap_close(int fd);
-int __real_close(int fd);
-int __wrap_wait_for_response(int sock);
-int __real_wait_for_response(int sock);
-void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout);
 void uti_assert_source_correct(const char* source);
+
 void uti_assert_source_doesnt_exist(void);
+
 
 #endif // __COMMON_MOCK_H__

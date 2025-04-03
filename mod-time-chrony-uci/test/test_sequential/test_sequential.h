@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -63,10 +63,10 @@
 int test_sequential_setup(void** state);
 int test_sequential_teardown(void** state);
 
-void test_01(void** state);
-void test_02(void** state);
-void test_03(void** state);
-void test_04(void** state);
-void test_05(void** state);
+void test_sequential_mode_disable(void** state);
+void test_sequential_mode_with_empty_client_servers(void** state);
+void test_sequential_mode_simple_reload(void** state);
+void test_sequential_mode_with_tracking_always_synchronized(void** state);
+void test_sequential_mode_with_tracking_always_unsynchronized(void** state);
 
 #endif // __TEST_SEQUENTIAL_H__

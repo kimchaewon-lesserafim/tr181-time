@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -80,7 +80,7 @@ typedef enum {
 } ntp_sync_state_t;
 
 int ntp_state_get_sync_params(amxc_var_t* ret);
-int ntp_state_get_sync_server(amxc_var_t* ret, uint16_t family, const char* address);
+int ntp_state_get_sync_server(amxc_var_t* ret, const char* address);
 const char* sync_state_to_string(ntp_sync_state_t);
 ntp_sync_state_t sync_state_from_string(const char*);
 

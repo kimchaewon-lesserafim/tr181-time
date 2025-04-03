@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -131,14 +131,14 @@ exit:
 
 int test_setup(UNUSED void** state) {
     amxut_bus_setup(NULL);
-
-    amxut_bus_handle_events();
+    amxm_shared_object_t* so = NULL;
+    assert_int_equal(amxm_so_open(&so, "target_module", "../modules_under_test/test_module.so"), 0);
+    handle_events();    amxut_bus_handle_events();
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
     amxm_close_all();
-
     amxut_bus_teardown(NULL);
     return 0;
 }

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -75,9 +75,6 @@
 #include "server/time-manager_server.h"
 #include "time_netmodel.h"
 #include "configuration/time_configuration.h"
-#ifndef STR_EMPTY
-#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
-#endif
 
 static void subscribe_all_netmodel(void) {
     SAH_TRACEZ_IN(ME);

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -65,7 +65,7 @@ int test_sequential_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_01(UNUSED void** state) {
+void test_sequential_mode_disable(UNUSED void** state) {
     sequential_stop();
 
     amxc_var_t data;
@@ -87,7 +87,7 @@ void test_01(UNUSED void** state) {
     uti_assert_source_doesnt_exist();
 }
 
-void test_02(UNUSED void** state) {
+void test_sequential_mode_with_empty_client_servers(UNUSED void** state) {
     sequential_stop();
 
     amxc_var_t data;
@@ -111,7 +111,7 @@ void test_02(UNUSED void** state) {
     uti_assert_source_doesnt_exist();
 }
 
-void test_03(UNUSED void** state) {
+void test_sequential_mode_simple_reload(UNUSED void** state) {
     sequential_stop();
 
     amxc_var_t data;
@@ -137,20 +137,27 @@ void test_03(UNUSED void** state) {
 
     sequential_start();
     /* first reload */
+
+    expect_string(__wrap_command_exec, argv[i], "chronyc");
+    expect_string(__wrap_command_exec, argv[i], "reload");
+    expect_string(__wrap_command_exec, argv[i], "sources");
+
+    will_return(__wrap_command_exec, NULL);
+    will_return(__wrap_command_exec, NULL);
+    will_return(__wrap_command_exec, 0);
+
     amxut_timer_go_to_future_ms(5000);
 
     uti_assert_source_correct("server 0.server.com minpoll 17 maxpoll 17");
 }
 
-void test_04(UNUSED void** state) {
-    uint32_t nmbr_of_sources = 1;
-    uint16_t timeout = 0;
-
-    sequential_stop();
+void test_sequential_mode_with_tracking_always_synchronized(UNUSED void** state) {
 
     amxc_var_t data;
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+
+    sequential_stop();
 
     amxc_var_t* Time = NULL;
     Time = amxc_var_add_key(amxc_htable_t, &data, "Time", NULL);
@@ -171,45 +178,181 @@ void test_04(UNUSED void** state) {
     sequential_configure(&data);
     amxc_var_clean(&data);
 
-    /* prepare chrony reply: synchronized, source resolved to one ip, no timeout */
-    uti_build_chrony_reply(LEAP_Normal, nmbr_of_sources, timeout);
-    sequential_start();
-    /* first reload */
-    amxut_timer_go_to_future_ms(5000);
-    uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+    {
+        fprintf(stdout, " ** Prepare chrony reply: synchronized, source resolved to one ip, no timeout\n");
 
-    /* check still sync with */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
 
-    /* simulate a timeout */
-    timeout = 1;
-    uti_build_chrony_reply(LEAP_Normal, nmbr_of_sources, timeout);
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    /* not synced anymore due to timeout, check if the next source is in use */
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        sequential_start();
 
-    /* next source is ok, no timeout */
-    timeout = 0;
-    uti_build_chrony_reply(LEAP_Normal, nmbr_of_sources, timeout);
-    /* sync check again */
-    amxut_timer_go_to_future_ms(10000);
-    /* check if the same source is still in use */
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Check still sync with\n");
 
-    /* chrony wasn't able to resolve dns, 0 resolved ip */
-    nmbr_of_sources = 0;
-    uti_build_chrony_reply(LEAP_Normal, nmbr_of_sources, timeout);
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    /* source should be changed since the previous one couldn't be used */
-    uti_assert_source_correct("server 1.server.com iburst minpoll 6 maxpoll 6");
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var,
+                     "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,1\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,1\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,1\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Next source is ok, no timeout\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        /* sync check again */
+        amxut_timer_go_to_future_ms(10000);
+        /* check if the same source is still in use */
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Chrony wasn't able to resolve dns, 0 resolved ip\n");
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* source should be changed since the previous one couldn't be used */
+        uti_assert_source_correct("server 1.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
 }
 
-void test_05(UNUSED void** state) {
+void test_sequential_mode_with_tracking_always_unsynchronized(UNUSED void** state) {
     uint32_t nmbr_of_sources = 1;
     uint16_t timeout = 0;
+
+    (void) timeout;
+    (void) nmbr_of_sources;
+
     sequential_stop();
 
     amxc_var_t data;
@@ -235,43 +378,260 @@ void test_05(UNUSED void** state) {
     sequential_configure(&data);
     amxc_var_clean(&data);
 
-    /* prepare chrony reply: unsynchronized, for every source */
-    uti_build_chrony_reply(LEAP_Unsynchronised, nmbr_of_sources, timeout);
+    {
+        fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
 
-    sequential_start();
-    /* first reload */
-    amxut_timer_go_to_future_ms(5000);
-    uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        sequential_start();
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("pool 1.north-america.pool.ntp.org iburst minpoll 6 maxpoll 6");
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Not synchronised");
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_doesnt_exist();
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
 
-    /* all sources aren't ok, retry with the first source in the list */
-    amxut_timer_go_to_future_ms(30000);
-    uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** chrony return un unsynchronized NTP leap status\n");
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Not synchronised");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 1.north-america.pool.ntp.org iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        /* sync check */
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Not synchronised");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(30000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        // /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Not synchronised");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "reload");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Let's say synchronization is ok now\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        /* sync check */
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_init(&tracking_stdout_var);
+        amxc_var_set(cstring_t, &tracking_stdout_var, "A7EB46F5,167.235.70.245,3,1743539338.014334422,-0.058305051,0.000861787,0.000990554,0.000,0.000,1000.000,0.024523674,4.052559853,64.6,Normal");
+
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "tracking");
+        will_return(__wrap_command_exec, &tracking_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
 
 
-    /* let's say synchronization is ok now*/
-    uti_build_chrony_reply(LEAP_Normal, nmbr_of_sources, timeout);
+        amxc_var_t sources_stdout_var;
+        amxc_var_init(&sources_stdout_var);
+        amxc_var_set(cstring_t, &sources_stdout_var, "^,-,98.128.230.186,2,6,377,52,-0.000672472,-0.000672472,0.048316516,0\n" \
+                     "^,-,5.39.88.23,2,6,377,2,0.002271034,0.002271034,0.045543753,0\n" \
+                     "^,*,167.235.70.245,2,6,377,53,0.000000000,0.000979521,0.013519005,0\n");
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        expect_string(__wrap_command_exec, argv[i], "chronyc");
+        expect_string(__wrap_command_exec, argv[i], "-c");
+        expect_string(__wrap_command_exec, argv[i], "sources");
+        will_return(__wrap_command_exec, &sources_stdout_var);
+        will_return(__wrap_command_exec, NULL);
+        will_return(__wrap_command_exec, 0);
 
-    /* sync check */
-    amxut_timer_go_to_future_ms(10000);
-    uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
 }

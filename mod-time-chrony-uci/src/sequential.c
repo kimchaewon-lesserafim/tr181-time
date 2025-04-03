@@ -116,14 +116,13 @@ static bool is_ntp_synchronised(void) {
 
     amxc_var_for_each(source, &sources_result) {
         if(GET_UINT32(source, "timeout_counter") == 0) {
-            SAH_TRACEZ_INFO(ME, "at least one source %s is still valid", GET_CHAR(source, "name"));
+            SAH_TRACEZ_INFO(ME, "at least one source %s is still valid", GET_CHAR(source, "address"));
             all_sources_timeout = false;
             break;
         }
     }
 
     SAH_TRACEZ_INFO(ME, "leap status [%u] - all sources timeout [%s]", leap_status, all_sources_timeout ? "yes" : "no");
-
     if((leap_status != UNSYNCHRONISED) && (all_sources_timeout == false)) {
         is_sync = true;
     }

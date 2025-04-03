@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -75,8 +75,6 @@
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
 #include <malloc.h>
-
-#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
 
 typedef struct {
     uint32_t polling_interval;

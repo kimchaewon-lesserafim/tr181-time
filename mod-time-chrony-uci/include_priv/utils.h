@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -65,6 +65,10 @@
 #define __MOD_TIME_UTILS_H__
 
 #include <amxc/amxc.h>
+
+#ifndef STR_EMPTY
+#define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
+#endif
 
 char* get_client_parameter_path(const char* parameter, uint32_t index);
 char* get_server_parameter_path(const char* parameter, uint32_t index);

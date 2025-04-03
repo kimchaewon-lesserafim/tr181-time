@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -53,75 +53,7 @@
 ****************************************************************************/
 #include "mock.h"
 
-static NTP_Leap leap_status = LEAP_Normal;
-static uint32_t n_sources = 0;
-static uint16_t requested_cmd = 0;
-static uint16_t timeout_counter = 0;
-static IPAddr ip_addr = {.family = IPADDR_INET4, .addr.in4 = 0x7BC89FA2}; /* 123.200.159.162 */
-static int current_sock = -1;
-
-ssize_t __wrap_send(int sockfd, const void* buf, size_t len, int flags) {
-    CMD_Request* request = (CMD_Request*) buf;
-    requested_cmd = ntohs(request->command);
-    return sockfd == current_sock ? 1 : __real_send(sockfd, buf, len, flags);
-}
-
-ssize_t __wrap_recv(UNUSED int sockfd, void* buf, UNUSED size_t len, UNUSED int flags) {
-    CMD_Reply* reply = (CMD_Reply*) buf;
-    if(requested_cmd == REQ_TRACKING) {
-        reply->reply = htons(RPY_TRACKING);
-        reply->data.tracking.leap_status = htons(leap_status);
-    } else if(requested_cmd == REQ_N_SOURCES) {
-        reply->reply = htons(RPY_N_SOURCES);
-        reply->data.n_sources.n_sources = htonl(n_sources);
-    } else if(requested_cmd == REQ_SOURCE_DATA) {
-        reply->reply = htons(RPY_SOURCE_DATA);
-        reply->data.source_data.ip_addr.family = htons(ip_addr.family);
-        reply->data.source_data.ip_addr.addr.in4 = htonl(ip_addr.addr.in4);
-        reply->data.source_data.timeout_counter = htons(timeout_counter);
-    }
-
-    return 1;
-}
-
-int __wrap_bind(UNUSED int sockfd, UNUSED const struct sockaddr* addr, UNUSED socklen_t addrlen) {
-    return 0;
-}
-
-int __wrap_chmod(UNUSED const char* path, UNUSED mode_t mode) {
-    return 0;
-}
-
-int __wrap_connect(UNUSED int sockfd, UNUSED const struct sockaddr* addr, UNUSED socklen_t addrlen) {
-    return 0;
-}
-
-int __wrap_unix_socket(void) {
-    int sock = __real_unix_socket();
-    if(sock >= 0) {
-        current_sock = sock;
-    }
-
-    return sock;
-}
-
-int __wrap_close(int fd) {
-    if(fd == current_sock) {
-        current_sock = -1;
-    }
-
-    return __real_close(fd);
-}
-
-int __wrap_wait_for_response(int sock) {
-    return sock == current_sock ? 1 : __real_wait_for_response(sock);
-}
-
-void uti_build_chrony_reply(NTP_Leap leap, uint32_t n_src, uint16_t timeout) {
-    leap_status = leap;
-    n_sources = n_src;
-    timeout_counter = timeout;
-}
+//#define DEBUG_COMMAND_EXEC_WRAP
 
 void uti_assert_source_correct(const char* source) {
     char ch[1000];
@@ -140,3 +72,62 @@ void uti_assert_source_correct(const char* source) {
 void uti_assert_source_doesnt_exist(void) {
     assert_null(fopen(ACTIVE_SOURCES_FILE, "r"));
 }
+
+int __wrap_command_exec(UNUSED int timeout_msec, amxc_var_t* const stdout_var, amxc_var_t* const stderr_var, UNUSED char* command, ...) {
+
+#ifdef DEBUG_COMMAND_EXEC_WRAP
+    fprintf(stdout, "-----------------------------------\n");
+    fprintf(stdout, "In mock %s called with:\n", __FUNCTION__);
+#endif
+    va_list ap;
+    int argc = 0;
+    char** argv = NULL;
+    amxc_var_t* stdout_var_out = NULL;
+    amxc_var_t* stderr_var_out = NULL;
+    char** expected_argv_list = NULL;
+
+    va_start(ap, command);
+    while(va_arg(ap, char*)) {
+        argc++;
+    }
+    va_end(ap);
+
+    argv = (char**) calloc(argc + 2, sizeof(char*));
+    expected_argv_list = (char**) calloc(argc + 2, sizeof(char*));
+
+    va_start(ap, command);
+    argv[0] = command;
+    for(int i = 1; i <= argc; i++) {
+        argv[i] = va_arg(ap, char*);
+
+    }
+    va_end(ap);
+
+
+#ifdef DEBUG_COMMAND_EXEC_WRAP
+    for(int i = 0; i <= argc; i++) {
+        fprintf(stdout, "    %s\n", argv[i]);
+    }
+#endif
+
+    for(int i = 0; i <= argc; i++) {
+        check_expected(argv[i]);
+    }
+
+    // Output parameters
+    stdout_var_out = (amxc_var_t*) mock();
+    stderr_var_out = (amxc_var_t*) mock();
+
+    // Output value
+    int retval = (int) mock();
+
+    amxc_var_copy(stdout_var, stdout_var_out);
+    amxc_var_copy(stderr_var, stderr_var_out);
+
+    free(argv);
+    free(expected_argv_list);
+
+    return retval;
+}
+
+

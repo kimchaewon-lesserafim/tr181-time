@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -75,7 +75,6 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
                      UNUSED amxc_var_t* args,
                      UNUSED amxc_var_t* ret,
                      UNUSED int timeout) {
-
     return 0;
 }
 

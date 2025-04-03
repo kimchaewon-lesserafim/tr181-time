@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,105 +59,22 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <fcntl.h>
 
-#include <sys/time.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <arpa/inet.h>
-#include <sys/stat.h>
+#if !defined(__COMMAND_EXEC_H__)
+#define __COMMAND_EXEC_H__
 
-#include "socket.h"
-#include "mod_time_chrony.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#define CLEAN_FD(fd) close(fd); fd = -1
-#define CHRONY_SOCK "/var/run/chrony/chronyd.sock"
-#define TIME_MGR_SOCK "/var/run/chrony/time_mgr.sock"
+#include <stdint.h>
+#include <amxc/amxc.h>
 
-static bool set_nonblock(int socket) {
-    int flags = fcntl(socket, F_GETFL, 0);
-    int ret = -1;
-    bool rc = false;
+int command_exec(int timeout_msec, amxc_var_t* const stdout_var, amxc_var_t* const stderr_var, char* cmd, ...);
 
-    ret = fcntl(socket, F_SETFL, flags | O_NONBLOCK);
-    when_true_trace(ret == -1, exit, ERROR, "Failed to set socket non blocking: (%d) - %s",
-                    errno, strerror(errno));
-
-    rc = true;
-
-exit:
-    return rc;
+#ifdef __cplusplus
 }
+#endif
 
-int unix_socket(void) {
-    struct sockaddr_un addr;
-    int sock = -1;
-    bool close_socket = false;
-
-    memset(&addr, 0, sizeof(struct sockaddr_un));
-
-    sock = socket(AF_UNIX, SOCK_DGRAM, 0);
-    when_true_trace(sock < 0, exit, ERROR, "Failed to open socket: (%d) - %s",
-                    errno, strerror(errno));
-
-    when_false_status(set_nonblock(sock), exit, close_socket = true);
-
-    unlink(TIME_MGR_SOCK);
-    addr.sun_family = AF_UNIX;
-    strncpy(addr.sun_path, TIME_MGR_SOCK, sizeof(addr.sun_path) - 1);
-
-    if(bind(sock, (const struct sockaddr*) &addr, sizeof(addr)) < 0) {
-        SAH_TRACEZ_ERROR(ME, "Cannot bind socket \"%s\": (%d) - %s",
-                         TIME_MGR_SOCK, errno, strerror(errno));
-        close_socket = true;
-        goto exit;
-    }
-
-    if(chmod(TIME_MGR_SOCK, 0666) < 0) {
-        SAH_TRACEZ_ERROR(ME, "Cannot chmod 0666 \"%s\": (%d) - %s",
-                         TIME_MGR_SOCK, errno, strerror(errno));
-        close_socket = true;
-        goto exit;
-    }
-
-    memset(&addr, 0, sizeof(struct sockaddr_un));
-    addr.sun_family = AF_UNIX;
-    strncpy(addr.sun_path, CHRONY_SOCK, sizeof(addr.sun_path) - 1);
-
-    if(connect(sock, (const struct sockaddr*) &addr, sizeof(addr)) == -1) {
-        SAH_TRACEZ_ERROR(ME, "Cannot connect to chronyd socket \"%s\": (%d) - %s",
-                         CHRONY_SOCK, errno, strerror(errno));
-        close_socket = true;
-    }
-
-exit:
-    if(close_socket) {
-        close(sock);
-        sock = -1;
-    }
-
-    return sock;
-}
-
-int wait_for_response(int sock) {
-    int ret = -1;
-    struct timeval tv = {
-        .tv_sec = 5,
-        .tv_usec = 0
-    };
-
-    fd_set fds;
-    memset(&fds, 0, sizeof(fd_set));
-
-    FD_SET(sock, &fds);
-    ret = select(sock + 1, &fds, NULL, NULL, &tv);
-    if(ret == -1) {
-        SAH_TRACEZ_ERROR(ME, "Select failed: (%d) - %s", errno, strerror(errno));
-    }
-
-    return ret;
-}
+#endif // __COMMAND_EXEC_H__

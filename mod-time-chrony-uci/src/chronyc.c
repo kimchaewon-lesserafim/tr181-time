@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -58,308 +58,358 @@
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
+#include <amxc/amxc_macros.h>
 
-#include "socket.h"
+#include "utils.h"
+
 #include "chronyc.h"
+#include "command_exec.h"
 
 #define ME "chronyc"
 
-static int submit_request(CMD_Request* request, CMD_Reply* reply) {
-    int n = 0;
-    int sock = unix_socket();
-    int ret = -1;
+#define CHRONYC_TIMEOUT_MS 80
 
-    when_true_trace(sock < 0, exit, ERROR, "Failed to create socket");
+#define CMD_TRACKING_REFERENCE_ID_CSV_LIST_INDEX             0  // C38DBEBE,
+#define CMD_TRACKING_IP_ADDRESS_CSV_LIST_INDEX               1  // 195.141.190.190,
+#define CMD_TRACKING_STRATUM_CSV_LIST_INDEX                  2  // 2,
+#define CMD_TRACKING_REF_TIME_UTC_CSV_LIST_INDEX             3  // 1743064419.747487069,
+#define CMD_TRACKING_SYSTEM_TIME_UTC_CSV_LIST_INDEX          4  // 0.004181222,
+#define CMD_TRACKING_LAST_OFFSET_UTC_CSV_LIST_INDEX          5  // 0.000121544,
+#define CMD_TRACKING_RMS_OFFSET_UTC_CSV_LIST_INDEX           6  // 0.000121544,
+#define CMD_TRACKING_FREQUENCY_UTC_CSV_LIST_INDEX            7  // 0.000,
+#define CMD_TRACKING_RESIDUAL_FREQ_TIME_UTC_CSV_LIST_INDEX   8  // 0.000,
+#define CMD_TRACKING_SKEW_CSV_LIST_INDEX                     9  // 998.695,
+#define CMD_TRACKING_ROOT_DELAY_CSV_LIST_INDEX               10 // 0.013458989,
+#define CMD_TRACKING_ROOT_DISPERTION_UTC_CSV_LIST_INDEX      11 // 4.022757053,
+#define CMD_TRACKING_UPDATE_INTERVAL_CSV_LIST_INDEX          12 // 2.0,
+#define CMD_TRACKING_LEAP_STATUS_CSV_LIST_INDEX              13 // Normal
 
-    request->pkt_type = PKT_TYPE_CMD_REQUEST;
-    request->res1 = 0;
-    request->res2 = 0;
-    request->pad1 = 0;
-    request->pad2 = 0;
-    request->sequence = 1;
-    request->attempt = htons(1);
-    request->version = PROTO_VERSION_NUMBER;
+#define CMD_SOURCES_SOURCE_MODE_CSV_LIST_INDEX               0  // ^
+#define CMD_SOURCES_SOURCE_STATE_CSV_LIST_INDEX              1  // -
+#define CMD_SOURCES_SOURCE_IP_ADDRESS_CSV_LIST_INDEX         2  // 95.81.173.74
+#define CMD_SOURCES_SOURCE_STRATUM_CSV_LIST_INDEX            3  // 2
+#define CMD_SOURCES_SOURCE_POLL_CSV_LIST_INDEX               4  // 6
+#define CMD_SOURCES_SOURCE_REACHABILITY_CSV_LIST_INDEX       6  // 3
+#define CMD_SOURCES_SOURCE_LAST_RX_CSV_LIST_INDEX            7  // 1
+#define CMD_SOURCES_SOURCE_LAST_CSV_LIST_INDEX               8  // 0.002565564
+#define CMD_SOURCES_SOURCE_SAMPLE_CSV_LIST_INDEX             9  // 0.002991189
+#define CMD_SOURCES_SOURCE_TIMEOUT_CSV_LIST_INDEX            10 // 0.028021285
 
-    n = send(sock, request, sizeof(*request), 0);
-    when_true_trace(n < 0, exit, ERROR, "Unable to send command to NTP daemon");
+static const char* variant_list_get_value_at(const amxc_var_t* const list, uint8_t index) {
+    const char* value_str = NULL;
+    uint8_t position = 0;
 
-    n = wait_for_response(sock);
-    when_true_trace(n < 0, exit, ERROR, "Select return: %s", (n == -1 ? "error" : "timeout"));
-
-    n = recv(sock, reply, sizeof(*reply), 0);
-    when_true_trace(n < 0, exit, ERROR, "Unable to talk with NTP daemon: (%d) - %s", errno, strerror(errno));
-
-    ret = 0;
-
-exit:
-    if(sock >= 0) {
-        close(sock);
-    }
-    return ret;
-}
-
-static int request_reply(CMD_Request* request, CMD_Reply* reply, int requested_reply) {
-    int status;
-    int ret = -1;
-
-    when_failed_trace(submit_request(request, reply), exit, ERROR, "506 Cannot talk to daemon");
-
-    status = ntohs(reply->status);
-
-    if(status != STT_SUCCESS) {
-        switch(status) {
-        case STT_ACCESSDENIED:
-            SAH_TRACEZ_ERROR(ME, "209 Access denied");
+    when_null_trace(list, exit, ERROR, "Input variant list is null");
+    amxc_var_for_each(value, list) {
+        if(position == index) {
+            value_str = GET_CHAR(value, NULL);
             break;
-        case STT_FAILED:
-            SAH_TRACEZ_ERROR(ME, "500 Failure");
-            break;
-        case STT_UNAUTH:
-            SAH_TRACEZ_ERROR(ME, "501 Not authorised");
-            break;
-        case STT_INVALID:
-            SAH_TRACEZ_ERROR(ME, "502 Invalid command");
-            break;
-        case STT_BADPKTVERSION:
-            SAH_TRACEZ_ERROR(ME, "517 Protocol version mismatch");
-            break;
-        case STT_BADPKTLENGTH:
-            SAH_TRACEZ_ERROR(ME, "518 Packet length mismatch");
-            break;
-        default:
-            SAH_TRACEZ_ERROR(ME, "520 Got unexpected error [%d] from daemon", status);
-            goto exit;
         }
+        position++;
     }
-
-    when_false_trace(ntohs(reply->reply) == requested_reply, exit, ERROR, "508 Bad reply from daemon");
-
-    ret = 0;
-
 exit:
-    return ret;
+    return value_str;
 }
 
-static int chronyc_cmd_empty_reply(uint16_t cmd, const char* cmd_str) {
-    CMD_Request request;
-    CMD_Reply reply;
-    int ret = -1;
+static NTP_Leap convert_leap_status(const char* leap_status_str) {
+    NTP_Leap leap_status = LEAP_Unsynchronised;
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-
-    request.command = htons(cmd);
-    when_failed_trace(request_reply(&request, &reply, RPY_NULL), exit, ERROR,
-                      "Failed to get %s reply", cmd_str);
-
-    ret = 0;
+    when_str_empty(leap_status_str, exit);
+    if(strcmp("Normal", leap_status_str) == 0) {
+        leap_status = LEAP_Normal;
+    } else if(strcmp("Insert second", leap_status_str) == 0) {
+        leap_status = LEAP_InsertSecond;
+    } else if(strcmp("Delete second", leap_status_str) == 0) {
+        leap_status = LEAP_DeleteSecond;
+    }
 
 exit:
-    return ret;
+    return leap_status;
+}
+
+static uint32_t string_to_uint32(const char* str) {
+    char* endptr = NULL;
+    unsigned long value = UINT32_MAX;
+    errno = 0;
+
+    when_str_empty(str, exit);
+    value = strtoul(str, &endptr, 10);
+    if(endptr == str) {
+        SAH_TRACEZ_ERROR(ME, "No digits were found.");
+        return UINT32_MAX;
+    }
+
+    if((errno == ERANGE) || (value > UINT32_MAX)) {
+        SAH_TRACEZ_ERROR(ME, "Value exceeds uint32_t range.");
+        return UINT32_MAX;
+    }
+
+exit:
+    return (uint32_t) value;
 }
 
 static int chronyc_cmd_reset(void) {
-    return chronyc_cmd_empty_reply(REQ_RESET_SOURCES, "RESET_SOURCES");
-}
+    int retval = -1;
+    amxc_var_t stderr_var;
 
-static int chronyc_cmd_single_source(amxc_var_t* result, uint32_t index) {
-    CMD_Request request;
-    CMD_Reply reply;
-    amxc_var_t* source = NULL;
-    char addr[64];
-    int ret = -1;
+    SAH_TRACEZ_IN(ME);
 
-    when_null_trace(result, exit, ERROR, "Invalid argument");
-
-    memset(addr, 0, sizeof(addr));
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_SOURCE_DATA);
-    request.data.source_data.index = htonl(index);
-    when_failed_trace(request_reply(&request, &reply, RPY_SOURCE_DATA), exit, ERROR,
-                      "Failed to get SOURCE_DATA reply");
-
-    switch(ntohs(reply.data.source_data.ip_addr.family)) {
-    case IPADDR_INET4:
-        inet_ntop(AF_INET, &reply.data.source_data.ip_addr.addr.in4, addr, sizeof(addr) - 1);
-        break;
-    case IPADDR_INET6:
-        inet_ntop(AF_INET6, &reply.data.source_data.ip_addr.addr.in6, addr, sizeof(addr) - 1);
-        break;
-    default:
-        ret = 0;
-        goto exit;
-    }
-
-    source = amxc_var_add(amxc_htable_t, result, NULL);
-    amxc_var_add_key(cstring_t, source, "name", addr);
-    amxc_var_add_key(uint16_t, source, "timeout_counter", ntohs(reply.data.source_data.timeout_counter));
-
-    ret = 0;
+    amxc_var_init(&stderr_var);
+    retval = command_exec(CHRONYC_TIMEOUT_MS, NULL, &stderr_var, (char*) "chronyc", "reset", "sources", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc reset sources - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
+    retval = 0;
 
 exit:
-    return ret;
+    amxc_var_clean(&stderr_var);
+    return retval;
 }
 
-int chronyc_cmd_ntp_source_name(amxc_var_t* result, uint16_t family, const char* address) {
-    CMD_Request request;
-    CMD_Reply reply;
-    int ret = -1;
-    char name[256];
-    struct in_addr in4;
-    struct in6_addr in6;
+int chronyc_cmd_ntp_source_name(amxc_var_t* result, const char* ip_address) {
+    int retval = -1;
+    amxc_var_t stout_var;
+    amxc_var_t stderr_var;
 
-    when_null_trace(result, exit, ERROR, "Invalid result argument");
-    when_null_trace(address, exit, ERROR, "Invalid address argument");
-    when_true_trace((family != IPADDR_INET4) && (family != IPADDR_INET6), exit, ERROR, "Invalid IP family : %u", family);
+    SAH_TRACEZ_IN(ME);
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_NTP_SOURCE_NAME);
-    request.data.ntp_source_name.ip_addr.family = htons(family);
+    amxc_var_init(&stout_var);
+    amxc_var_init(&stderr_var);
 
-    if(family == IPADDR_INET4) {
-        inet_pton(AF_INET, address, &in4);
-        request.data.ntp_source_name.ip_addr.addr.in4 = in4.s_addr;
-    } else {
-        inet_pton(AF_INET6, address, &in6);
-        memcpy(request.data.ntp_source_name.ip_addr.addr.in6, in6.s6_addr, sizeof(request.data.ntp_source_name.ip_addr.addr.in6));
-    }
+    when_null_trace(result, exit, ERROR, "Input parameter is null");
+    when_null_trace(ip_address, exit, ERROR, "Input ip address is null");
 
-    when_failed_trace(request_reply(&request, &reply, RPY_NTP_SOURCE_NAME), exit, ERROR,
-                      "Failed to get NTP_SOURCE_NAME reply");
+    retval = command_exec(CHRONYC_TIMEOUT_MS, &stout_var, &stderr_var, (char*) "chronyc", "-c", "sourcename", ip_address, NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc -c sourcename (%s)- failed: %s", ip_address, amxc_var_constcast(cstring_t, &stderr_var));
 
-    snprintf(name, sizeof(name), "%s", reply.data.ntp_source_name.name);
-    SAH_TRACEZ_INFO(ME, "The source name is : %s", name);
-    amxc_var_add_key(cstring_t, result, "source", name);
-
-    ret = 0;
+    amxc_var_add_key(cstring_t, result, "source", amxc_var_constcast(cstring_t, &stout_var));
+    retval = 0;
 
 exit:
-    return ret;
-}
-
-static void chronyc_add_ip_address(amxc_var_t* result, uint16_t leap_status, const IPAddr* ip_addr) {
-    uint16_t family;
-    char addr[INET6_ADDRSTRLEN];
-
-    when_null_trace(result, exit, ERROR, "Invalid argument");
-    when_true_trace(leap_status == LEAP_Unsynchronised, exit, INFO, "Leap status is unsynchronised");
-
-    memset(&addr, 0, sizeof(addr));
-
-    family = ntohs(ip_addr->family);
-    switch(family) {
-    case IPADDR_INET4:
-        inet_ntop(AF_INET, &ip_addr->addr.in4, addr, INET_ADDRSTRLEN);
-        break;
-    case IPADDR_INET6:
-        inet_ntop(AF_INET6, &ip_addr->addr.in6, addr, INET6_ADDRSTRLEN);
-        break;
-    default:
-        goto exit;
+    SAH_TRACEZ_INFO(ME, "Command source name of %s is:", ip_address != NULL ? ip_address:"");
+    if(TRACE_LEVEL_INFO <= sahTraceZoneLevel(sahTraceGetZone(ME))) {
+        amxc_var_log(result);
     }
 
-    SAH_TRACEZ_INFO(ME, "The server IP in use is : %s", addr);
-
-    amxc_var_add_key(uint16_t, result, "family", family);
-    amxc_var_add_key(cstring_t, result, "address", addr);
-
-exit:
-    return;
+    amxc_var_clean(&stout_var);
+    amxc_var_clean(&stderr_var);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
 }
 
 int chronyc_cmd_tracking(amxc_var_t* result) {
-    CMD_Request request;
-    CMD_Reply reply;
-    int ret = -1;
+    int retval = -1;
+    amxc_var_t stout_var;
+    amxc_var_t stderr_var;
+    NTP_Leap leap_status = LEAP_Unsynchronised;
+    const char* leap_status_str = NULL;
 
-    when_null_trace(result, exit, ERROR, "Invalid argument");
+    SAH_TRACEZ_IN(ME);
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_TRACKING);
+    amxc_var_init(&stout_var);
+    amxc_var_init(&stderr_var);
+    when_null_trace(result, exit, ERROR, "Input parameter is null");
 
-    when_failed_trace(request_reply(&request, &reply, RPY_TRACKING), exit, ERROR,
-                      "Failed to get TRACKING reply");
+    retval = command_exec(CHRONYC_TIMEOUT_MS, &stout_var, &stderr_var, (char*) "chronyc", "-c", "tracking", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc -c tracking - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
 
-    uint16_t leap_status = ntohs(reply.data.tracking.leap_status);
+    retval = -1;
+    when_true_trace(amxc_var_is_null(&stout_var) || STR_EMPTY(amxc_var_constcast(cstring_t, &stout_var)),
+                    exit, ERROR, "Command tracking return a empty result");
+
+    amxc_var_cast(&stout_var, AMXC_VAR_ID_LIST);
+
+    leap_status_str = variant_list_get_value_at(&stout_var, CMD_TRACKING_LEAP_STATUS_CSV_LIST_INDEX);
+    leap_status = convert_leap_status(leap_status_str);
+
     amxc_var_add_key(uint16_t, result, "leap_status", leap_status);
-    chronyc_add_ip_address(result, leap_status, &reply.data.tracking.ip_addr);
-
-    ret = 0;
+    if(leap_status != LEAP_Unsynchronised) {
+        const char* ip_addr = variant_list_get_value_at(&stout_var, CMD_TRACKING_IP_ADDRESS_CSV_LIST_INDEX);
+        amxc_var_add_key(cstring_t, result, "address", ip_addr);
+    }
+    retval = 0;
 
 exit:
-    return ret;
+    if((retval != 0) && (result != NULL)) {
+        amxc_var_add_key(uint16_t, result, "leap_status", LEAP_Unsynchronised);
+    }
+
+    SAH_TRACEZ_INFO(ME, "Command tracking result is:");
+    if(TRACE_LEVEL_INFO <= sahTraceZoneLevel(sahTraceGetZone(ME))) {
+        amxc_var_log(result);
+    }
+
+    amxc_var_clean(&stout_var);
+    amxc_var_clean(&stderr_var);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
 }
 
 int chronyc_cmd_reload(void) {
-    return chronyc_cmd_empty_reply(REQ_RELOAD_SOURCES, "RELOAD_SOURCES");
+    int retval = -1;
+    amxc_var_t stderr_var;
+
+    SAH_TRACEZ_IN(ME);
+
+    amxc_var_init(&stderr_var);
+
+    retval = command_exec(CHRONYC_TIMEOUT_MS, NULL, &stderr_var, (char*) "chronyc", "reload", "sources", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc reload sources - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
+
+    retval = 0;
+exit:
+    amxc_var_clean(&stderr_var);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
 }
 
 int chronyc_cmd_refresh(void) {
-    return chronyc_cmd_empty_reply(REQ_REFRESH, "REFRESH");
-}
+    int retval = -1;
+    amxc_var_t stderr_var;
 
-int chronyc_cmd_onoffline(bool onoff) {
-    int ret = -1;
+    SAH_TRACEZ_IN(ME);
 
-    if(onoff) {
-        ret = chronyc_cmd_empty_reply(REQ_ONLINE, "ONLINE");
-    } else {
-        ret = chronyc_cmd_empty_reply(REQ_OFFLINE, "OFFLINE");
-        when_failed_trace(ret, exit, ERROR, "Could not set chronyd offline");
-        ret = chronyc_cmd_reset();
-    }
+    amxc_var_init(&stderr_var);
+    retval = command_exec(CHRONYC_TIMEOUT_MS, NULL, &stderr_var, (char*) "chronyc", "refresh", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc refresh - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
+    retval = 0;
 
 exit:
-    return ret;
+    amxc_var_clean(&stderr_var);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
+}
+
+int chronyc_cmd_onoffline(bool online) {
+    int retval = -1;
+    amxc_var_t stderr_var;
+
+    SAH_TRACEZ_IN(ME);
+
+    amxc_var_init(&stderr_var);
+    retval = command_exec(CHRONYC_TIMEOUT_MS, NULL, &stderr_var, (char*) "chronyc", online ? "online":"offline", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc %s - failed: %s", online ? "online":"offline", amxc_var_constcast(cstring_t, &stderr_var));
+
+    if(!online) {
+        retval = chronyc_cmd_reset();
+        when_failed_trace(retval, exit, ERROR, "Failed to set chronyd offline, command reset error");
+    }
+
+    retval = 0;
+
+exit:
+    amxc_var_clean(&stderr_var);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
 }
 
 int chronyc_cmd_nsources(uint32_t* n_sources) {
-    CMD_Request request;
-    CMD_Reply reply;
-    int ret = -1;
+    int retval = -1;
+    amxc_var_t stdout_var;
+    amxc_var_t stderr_var;
+    amxc_llist_t stdout_lines;
+    amxc_string_t* stdout_str = NULL;
+    amxc_string_split_status_t status = AMXC_STRING_SPLIT_OK;
 
-    when_null_trace(n_sources, exit, ERROR, "Invalid argument");
+    SAH_TRACEZ_IN(ME);
 
-    memset(&reply, 0, sizeof(CMD_Reply));
-    memset(&request, 0, sizeof(CMD_Request));
-    request.command = htons(REQ_N_SOURCES);
-    when_failed_trace(request_reply(&request, &reply, RPY_N_SOURCES), exit, ERROR,
-                      "Failed to get N_SOURCES reply");
+    amxc_var_init(&stdout_var);
+    amxc_var_init(&stderr_var);
+    amxc_llist_init(&stdout_lines);
 
-    *n_sources = ntohl(reply.data.n_sources.n_sources);
-    ret = 0;
+    when_null_trace(n_sources, exit, ERROR, "Input parameter is null");
+
+    retval = command_exec(CHRONYC_TIMEOUT_MS, &stdout_var, &stderr_var, (char*) "chronyc", "-c", "sources", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc -c sources - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
+
+    stdout_str = amxc_var_take(amxc_string_t, &stdout_var);
+    status = amxc_string_split_to_llist(stdout_str, &stdout_lines, '\n');
+    retval = (status == AMXC_STRING_SPLIT_OK) ? 0:-1;
+    when_failed_trace(retval, exit, ERROR, "Failed to spit stdout string [%d]", status);
+
+    *n_sources = amxc_llist_size(&stdout_lines);
+    retval = 0;
 
 exit:
-    return ret;
+    amxc_var_clean(&stdout_var);
+    amxc_var_clean(&stderr_var);
+    amxc_llist_clean(&stdout_lines, amxc_string_list_it_free);
+    amxc_string_delete(&stdout_str);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
+}
+
+static int extract_result_from_sources_command_csv_line(amxc_string_t* line, amxc_var_t* const result) {
+    int retval = -1;
+    amxc_var_t* source = NULL;
+    amxc_var_t csv_line;
+    const char* address = NULL;
+    const char* timeout_counter = NULL;
+
+    amxc_var_init(&csv_line);
+
+    when_null(line, exit);
+    when_null(result, exit);
+
+    amxc_var_set(cstring_t, &csv_line, amxc_string_get(line, 0));
+    amxc_var_cast(&csv_line, AMXC_VAR_ID_LIST);
+
+    address = variant_list_get_value_at(&csv_line, CMD_SOURCES_SOURCE_IP_ADDRESS_CSV_LIST_INDEX);
+    timeout_counter = variant_list_get_value_at(&csv_line, CMD_SOURCES_SOURCE_TIMEOUT_CSV_LIST_INDEX);
+
+    source = amxc_var_add(amxc_htable_t, result, NULL);
+    amxc_var_add_key(cstring_t, source, "address", address);
+    amxc_var_add_key(uint32_t, source, "timeout_counter", string_to_uint32(timeout_counter));
+    retval = 0;
+
+exit:
+    amxc_var_clean(&csv_line);
+    return retval;
 }
 
 int chronyc_cmd_sources(amxc_var_t* result) {
-    uint32_t i = 0;
-    uint32_t n_sources = 0;
-    int ret = -1;
-    amxc_var_t data;
+    int retval = -1;
+    amxc_var_t stdout_var;
+    amxc_var_t stderr_var;
+    amxc_llist_t stdout_lines;
+    amxc_string_t* stdout_str = NULL;
+    amxc_string_split_status_t status = AMXC_STRING_SPLIT_OK;
 
-    amxc_var_init(&data);
-    amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
+    SAH_TRACEZ_IN(ME);
 
-    when_null_trace(result, exit, ERROR, "Invalid argument");
-    when_failed_trace(chronyc_cmd_nsources(&n_sources), exit, ERROR, "Could not get # of sources");
+    amxc_var_init(&stdout_var);
+    amxc_var_init(&stderr_var);
+    amxc_llist_init(&stdout_lines);
 
-    for(i = 0; i < n_sources; i++) {
-        when_failed_trace(chronyc_cmd_single_source(&data, i), exit, ERROR,
-                          "Could not get source number %u", i);
+    when_null_trace(result, exit, ERROR, "Input parameter is null");
+
+    amxc_var_set_type(result, AMXC_VAR_ID_LIST);
+
+    retval = command_exec(CHRONYC_TIMEOUT_MS, &stdout_var, &stderr_var, (char*) "chronyc", "-c", "sources", NULL);
+    when_failed_trace(retval, exit, ERROR, "Command: chronyc -c sources - failed: %s", amxc_var_constcast(cstring_t, &stderr_var));
+
+    stdout_str = amxc_var_take(amxc_string_t, &stdout_var);
+    status = amxc_string_split_to_llist(stdout_str, &stdout_lines, '\n');
+    retval = (status == AMXC_STRING_SPLIT_OK) ? 0:-1;
+    when_failed_trace(retval, exit, ERROR, "Failed to spit stdout string [%d]", status);
+
+    amxc_llist_for_each(it, (&stdout_lines)) {
+        when_failed_trace(extract_result_from_sources_command_csv_line(amxc_string_from_llist_it(it),
+                                                                       result),
+                          exit, ERROR, "Failed to parse stdout");
     }
 
-    ret = 0;
+    retval = 0;
 
 exit:
-    if(ret == 0) {
-        amxc_var_move(result, &data);
+    SAH_TRACEZ_INFO(ME, "Command sources result is:");
+    if(TRACE_LEVEL_INFO <= sahTraceZoneLevel(sahTraceGetZone(ME))) {
+        amxc_var_log(result);
     }
-    amxc_var_clean(&data);
 
-    return ret;
+    amxc_llist_clean(&stdout_lines, amxc_string_list_it_free);
+    amxc_var_clean(&stdout_var);
+    amxc_var_clean(&stderr_var);
+    amxc_llist_clean(&stdout_lines, amxc_string_list_it_free);
+    amxc_string_delete(&stdout_str);
+    SAH_TRACEZ_OUT(ME);
+    return retval;
 }

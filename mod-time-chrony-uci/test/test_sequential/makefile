@@ -10,19 +10,7 @@ SOURCES += $(wildcard ./*.c) $(COMMON_SOURCES))
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
-
-MOCK_WRAP= recv \
-		   send \
-		   bind \
-		   chmod \
-		   connect \
-		   unix_socket \
-		   close \
-		   wait_for_response \
-		   amxp_subproc_new \
-		   amxp_subproc_start_wait \
-		   amxp_subproc_get_exitstatus \
-		   amxp_subproc_delete
+MOCK_WRAP= command_exec
 
 LDFLAGS += $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,18 +59,95 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdio.h>
+#include <debug/sahtrace.h>
 
-#if !defined(__CHRONY_SOCKET_H__)
-#define __CHRONY_SOCKET_H__
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#include "chrony.h"
+#include "command_exec.h"
 
-int unix_socket(void);
-int wait_for_response(int);
+#define ME "chronyexec"
 
-#ifdef __cplusplus
+#define STDOUT_BUFFER_SIZE 2048 // That should be enough since we only use csv output for the chronyc.
+                                // For "sources" command, We have an output of 292 bytes for 4 sources,
+                                // so it should be more than enough.
+
+
+static int string_variant_read_from_fd(const int fd, amxc_var_t* const output) {
+    int ret = -1;
+    static char buffer[STDOUT_BUFFER_SIZE];
+    ssize_t bytes = 0;
+
+    buffer[0] = '\0';
+    when_false_trace(fd > 0, exit, ERROR, "File descriptor is not bigger than 0.");
+    when_null_trace(output, exit, ERROR, "Output variant is not initialised.");
+
+    bytes = read(fd, buffer, STDOUT_BUFFER_SIZE);
+    when_true(bytes <= 0, exit);
+    when_true_trace(bytes >= STDOUT_BUFFER_SIZE, exit, WARNING, "Output read on fd (%d) is truncated buffer not large enough (%zu)", fd, (size_t) STDOUT_BUFFER_SIZE);
+    when_true(buffer[0] == '\0', exit);
+
+    buffer[bytes] = 0;
+    amxc_var_set_cstring_t(output, buffer);
+    ret = 0;
+exit:
+    return ret;
 }
-#endif
-#endif //__CHRONY_SOCKET_H__
+
+int command_exec(int timeout_msec, amxc_var_t* const stdout_var, amxc_var_t* const stderr_var, char* cmd, ...) {
+    int rv = -1;
+    int retval = -1;
+    int fd_stdout = 0;
+    int fd_stderr = 0;
+    int argc = 0;
+    char** argv = NULL;
+    va_list ap;
+    amxp_subproc_t* subproc = NULL;
+
+    SAH_TRACEZ_IN(ME);
+
+    retval = amxp_subproc_new(&subproc);
+    when_failed_trace(retval, exit, ERROR, "Failed to create the subprocess.");
+
+    when_null(cmd, exit);
+
+    va_start(ap, cmd);
+    while(va_arg(ap, char*)) {
+        argc++;
+    }
+    va_end(ap);
+
+    argv = (char**) calloc(argc + 2, sizeof(char*));
+    when_null(argv, exit);
+
+    fd_stdout = amxp_subproc_open_fd(subproc, STDOUT_FILENO);
+    fd_stderr = amxp_subproc_open_fd(subproc, STDERR_FILENO);
+
+    va_start(ap, cmd);
+    argv[0] = cmd;
+    for(int i = 1; i <= argc; i++) {
+        argv[i] = va_arg(ap, char*);
+    }
+    va_end(ap);
+
+    rv = amxp_subproc_vstart_wait(subproc, timeout_msec, argv);
+    when_failed_trace(rv, exit, ERROR, "Failed to start or wait or error for the subprocess");
+
+    rv = amxp_subproc_get_exitstatus(subproc);
+    if(rv != 0) {
+        if((fd_stderr != 0) && (stderr_var != NULL)) {
+            string_variant_read_from_fd(fd_stderr, stderr_var);
+        }
+        goto exit;
+    }
+
+    if((fd_stdout != 0) && (stdout_var != NULL)) {
+        string_variant_read_from_fd(fd_stdout, stdout_var);
+    }
+
+    retval = 0;
+
+exit:
+    amxp_subproc_delete(&subproc);
+    free(argv);
+    return retval;
+}

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -130,7 +130,6 @@ static int reload_sources(UNUSED const char* function_name,
                           amxc_var_t* args,
                           UNUSED amxc_var_t* ret) {
     bool onoff = GET_BOOL(args, "onoff");
-
     if(GETP_BOOL(args, "Time.sequential_mode")) {
         apply_config(GETP_BOOL(args, "Time.enable"));
     } else {
@@ -156,8 +155,7 @@ static int get_ntp_server(UNUSED const char* function_name,
                           amxc_var_t* args,
                           amxc_var_t* ret) {
     const char* address = GET_CHAR(args, "address");
-    uint16_t family = amxc_var_dyncast(uint16_t, GET_ARG(args, "family"));
-    return ntp_state_get_sync_server(ret, family, address);
+    return ntp_state_get_sync_server(ret, address);
 }
 
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {

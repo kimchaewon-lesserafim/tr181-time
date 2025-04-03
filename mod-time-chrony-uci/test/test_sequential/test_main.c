@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -55,11 +55,11 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_01),
-        cmocka_unit_test(test_02),
-        cmocka_unit_test(test_03),
-        cmocka_unit_test(test_04),
-        cmocka_unit_test(test_05),
+        cmocka_unit_test(test_sequential_mode_disable),
+        cmocka_unit_test(test_sequential_mode_with_empty_client_servers),
+        cmocka_unit_test(test_sequential_mode_simple_reload),
+        cmocka_unit_test(test_sequential_mode_with_tracking_always_synchronized),
+        cmocka_unit_test(test_sequential_mode_with_tracking_always_unsynchronized),
     };
     return cmocka_run_group_tests(tests, test_sequential_setup, test_sequential_teardown);
 }

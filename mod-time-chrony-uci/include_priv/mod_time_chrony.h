@@ -75,14 +75,10 @@ extern "C"
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 
+#include "time-manager_types.h"
+
 // module names
 #define MOD_TIME_CTRL "time-ctrl"
-typedef enum {
-    Disabled,
-    Unsynchronized,
-    Synchronized,
-    Error
-} ntp_sync_state_t;
 
 int ntp_state_get_sync_params(amxc_var_t* ret);
 int ntp_state_get_sync_server(amxc_var_t* ret, const char* address);

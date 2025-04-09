@@ -11,7 +11,7 @@ TARGET_SO = $(OBJDIR)/$(MODULE).so
 # source directories
 SRCDIR = .
 INCDIR_PRIV = ../include_priv
-INCDIRS = $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include $(STAGINGDIR)/usr/include)
+INCDIRS = $(INCDIR_PRIV) ../$(INCDIR_PRIV)/common $(if $(STAGINGDIR), $(STAGINGDIR)/include $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 SOURCES = $(wildcard $(SRCDIR)/*.c)

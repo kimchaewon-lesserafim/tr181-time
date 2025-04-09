@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -112,45 +112,6 @@ void test_ntp_toggle(UNUSED void** state) {
     test_time_handle_events();
 }
 
-void test_ntp_set_time(UNUSED void** state) {
-    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
-    amxc_var_t args;
-    amxc_var_init(&args);
-
-    amxut_dm_param_equals(cstring_t, "Time", "Status", "Disabled");
-
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
-
-    expect_value(__wrap_clock_settime, sec, ts.sec);
-
-    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
-
-    amxut_dm_param_equals(cstring_t, "Time", "Status", "Synchronized");
-
-    amxc_var_clean(&args);
-}
-
-void test_ntp_set_time_and_timezone(UNUSED void** state) {
-    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
-    amxc_var_t args;
-    amxc_var_init(&args);
-
-    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "GMT0");
-
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
-    amxc_var_add_key(cstring_t, &args, "TimeZone", "CET-1");
-
-    expect_value(__wrap_clock_settime, sec, ts.sec);
-
-    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
-
-    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
-
-    amxc_var_clean(&args);
-}
-
 void test_ntp_server_changed(UNUSED void** state) {
     amxd_object_t* time = NULL;
     amxc_var_t params;
@@ -178,4 +139,93 @@ void test_update_time_and_clients_status(UNUSED void** state) {
 
 void test_ntp_service_start(UNUSED void** state) {
     assert_true(ntp_service_start());
+}
+
+
+void test_ntp_set_time(UNUSED void** state) {
+    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
+    amxc_var_t args;
+    amxc_var_init(&args);
+
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Disabled");
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+
+    expect_value(__wrap_clock_settime, sec, ts.sec);
+
+    expect_string(__wrap_amxd_object_send_signal, name, "NTPServerSynchronized!");
+    will_return(__wrap_amxd_object_send_signal, NULL); // offset
+    will_return(__wrap_amxd_object_send_signal, NULL); // ref_time
+
+    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
+
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Synchronized");
+
+    amxc_var_clean(&args);
+}
+
+void test_ntp_set_time_and_timezone(UNUSED void** state) {
+    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
+    amxc_var_t args;
+    amxc_var_init(&args);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "GMT0");
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+    amxc_var_add_key(cstring_t, &args, "TimeZone", "CET-1");
+
+    expect_value(__wrap_clock_settime, sec, ts.sec);
+
+    expect_string(__wrap_amxd_object_send_signal, name, "NTPServerSynchronized!");
+    will_return(__wrap_amxd_object_send_signal, NULL); // offset
+    will_return(__wrap_amxd_object_send_signal, NULL); // ref_time
+
+    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
+
+    amxc_var_clean(&args);
+}
+
+
+void test_ntp_event_synchronized_emitted(UNUSED void** state) {
+    amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
+    amxc_var_t args;
+    amxc_ts_t ref_time = {.sec = 170134665, .nsec = 9000001};
+    amxc_var_t server_state_result;
+    double offset = 2.8;
+
+    amxc_var_init(&server_state_result);
+    amxc_var_init(&args);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+    amxc_var_add_key(cstring_t, &args, "TimeZone", "GMT0");
+
+    expect_value(__wrap_clock_settime, sec, ts.sec);
+
+    // Due to the limitations of the mocking framework, we can't mock time_get_descriptor()
+    // without moving it out of the time-manager.c file.
+    // Another way to handle this is to call time_update_descriptor().
+
+    amxc_var_set_type(&server_state_result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &server_state_result, "address", "plop.ntp.org");
+    amxc_var_add_key(double, &server_state_result, "offset", offset);
+    amxc_var_add_key(amxc_ts_t, &server_state_result, "ref_time", &ref_time);
+    time_update_desciptor(&server_state_result);
+
+    expect_string(__wrap_amxd_object_send_signal, name, "NTPServerSynchronized!");
+    will_return(__wrap_amxd_object_send_signal, &offset);   // offset
+    will_return(__wrap_amxd_object_send_signal, &ref_time); // ref_time
+
+    assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
+
+    amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "GMT0");
+
+    amxc_var_clean(&server_state_result);
+    amxc_var_clean(&args);
 }

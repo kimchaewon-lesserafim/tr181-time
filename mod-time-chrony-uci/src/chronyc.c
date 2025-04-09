@@ -195,12 +195,38 @@ exit:
     return retval;
 }
 
+static int parse_chrony_time_str(const char* time_str, amxc_ts_t* time) {
+    int status = -1;
+    int64_t seconds = 0;
+    unsigned long nanoseconds = 0;
+
+    when_str_empty(time_str, exit);
+    when_null(time, exit);
+
+    if(sscanf(time_str, "%" SCNd64 ".%09lu", &seconds, &nanoseconds) != 2) {
+        goto exit;
+    }
+
+    time->sec = seconds;
+    time->nsec = (int32_t) nanoseconds;
+    time->offset = 0;
+
+    status = 0;
+
+exit:
+    return status;
+}
+
 int chronyc_cmd_tracking(amxc_var_t* result) {
     int retval = -1;
     amxc_var_t stout_var;
     amxc_var_t stderr_var;
+    double offset = 0;
     NTP_Leap leap_status = LEAP_Unsynchronised;
     const char* leap_status_str = NULL;
+    const char* ref_time_utc_str = NULL;
+    const char* offset_str = NULL;
+    amxc_ts_t time_ref = {0};
 
     SAH_TRACEZ_IN(ME);
 
@@ -223,8 +249,23 @@ int chronyc_cmd_tracking(amxc_var_t* result) {
     amxc_var_add_key(uint16_t, result, "leap_status", leap_status);
     if(leap_status != LEAP_Unsynchronised) {
         const char* ip_addr = variant_list_get_value_at(&stout_var, CMD_TRACKING_IP_ADDRESS_CSV_LIST_INDEX);
-        amxc_var_add_key(cstring_t, result, "address", ip_addr);
+
+        if(!STR_EMPTY(ip_addr)) {
+            amxc_var_add_key(cstring_t, result, "address", ip_addr);
+        }
+
+        offset_str = variant_list_get_value_at(&stout_var, CMD_TRACKING_LAST_OFFSET_UTC_CSV_LIST_INDEX);
+        if(!STR_EMPTY(offset_str)) {
+            offset = strtod(offset_str, NULL);
+            amxc_var_add_key(double, result, "offset", offset);
+        }
+
+        ref_time_utc_str = variant_list_get_value_at(&stout_var, CMD_TRACKING_REF_TIME_UTC_CSV_LIST_INDEX);
+        if(parse_chrony_time_str(ref_time_utc_str, &time_ref) == 0) {
+            amxc_var_add_key(amxc_ts_t, result, "ref_time", &time_ref);
+        }
     }
+
     retval = 0;
 
 exit:

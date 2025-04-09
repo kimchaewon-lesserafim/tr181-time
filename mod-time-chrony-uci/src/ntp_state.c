@@ -72,8 +72,10 @@
 
 int ntp_state_get_sync_params(amxc_var_t* ret) {
     int res = -1;
+    double offset = 0;
     uint16_t leap_status = 0;
     const char* address = NULL;
+    amxc_ts_t* ref_time = {0};
     ntp_sync_state_t state = Error;
     amxc_var_t result;
     amxc_var_init(&result);
@@ -93,9 +95,16 @@ int ntp_state_get_sync_params(amxc_var_t* ret) {
 
     amxc_var_add_key(cstring_t, ret, "address", address);
 
+    offset = amxc_var_dyncast(double, GET_ARG(&result, "offset"));
+    amxc_var_add_key(double, ret, "offset", offset);
+
+    ref_time = amxc_var_dyncast(amxc_ts_t, GET_ARG(&result, "ref_time"));
+    amxc_var_add_key(amxc_ts_t, ret, "ref_time", ref_time);
+
 exit:
     amxc_var_add_key(uint16_t, ret, "state", state);
     amxc_var_clean(&result);
+    free(ref_time);
     return res;
 }
 

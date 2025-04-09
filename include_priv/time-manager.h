@@ -80,6 +80,7 @@ extern "C"
 
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
+#include "common/time-manager_types.h"
 
 #include "utils.h"
 
@@ -94,12 +95,21 @@ typedef struct _time_app {
     bool init_done;
 } time_app_t;
 
+typedef struct _time_info {
+    ntp_sync_state_t ntp_state;
+    char* address;
+    amxc_ts_t* reference_ts;
+    double offset;
+} time_info_t;
+
 int _time_main(int reason,
                amxd_dm_t* dm,
                amxo_parser_t* parser);
 
-void time_init(time_app_t* time_app);
+int time_init(time_app_t* time_app);
 void time_cleanup(void);
+time_info_t* time_info_get(amxd_object_t* time_instance);
+int time_info_update(const amxc_var_t* const service_state_result);
 void update_time_config_enable(amxd_object_t* time_object);
 //the is_initialized and set initialized functions are there to check if the time manager has been synchronized at least once
 bool is_initialized(amxd_object_t* time_object);

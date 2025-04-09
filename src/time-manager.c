@@ -96,9 +96,84 @@ static void check_ntp_sync_status_cb(UNUSED amxp_timer_t* const timer, void* dat
     update_time_and_clients_status(time_object);
 }
 
-void time_init(time_app_t* time_app) {
+static int time_init_info(amxd_object_t* time_instance) {
+    int status = -1;
+    time_info_t* info = NULL;
+
+    when_null(time_instance, exit);
+
+    info = (time_info_t*) calloc(1, sizeof(time_info_t));
+    when_null_trace(info, exit, ERROR, "Failed to allocated time info");
+
+    info->ntp_state = Unsynchronized;
+    info->address = NULL;
+    info->reference_ts = NULL;
+    info->offset = 0;
+    time_instance->priv = (void*) info;
+    status = 0;
+
+exit:
+    return status;
+}
+
+static int time_cleanup_info(amxd_object_t* time_instance) {
+    int status = -1;
+    time_info_t* info = NULL;
+
+    when_null(time_instance, exit);
+
+    info = (time_info_t*) time_instance->priv;
+    when_null(info, exit);
+
+    free(info->address);
+    free(info->reference_ts);
+    free(info);
+    status = 0;
+exit:
+    return status;
+}
+
+time_info_t* time_info_get(amxd_object_t* time_instance) {
+    time_info_t* priv = NULL;
+
+    when_null(time_instance, exit);
+    priv = (time_info_t*) time_instance->priv;
+exit:
+    return priv;
+}
+
+int time_info_update(const amxc_var_t* const service_state_result) {
+    int status = -1;
+    time_info_t* info = NULL;
+    amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
+
+    when_null_trace(instance, exit, ERROR, "Failed to retrieved Time. object");
+    when_true_trace(amxc_var_is_null(service_state_result), exit, ERROR, "service state result is null");
+
+    info = time_info_get(instance);
+    when_null_trace(info, exit, ERROR, "Failed to retrieved time object info");
+
+    free(info->address);
+    free(info->reference_ts);
+
+    info->ntp_state = (ntp_sync_state_t) amxc_var_dyncast(uint16_t, GET_ARG(service_state_result, "state"));
+    info->address = amxc_var_dyncast(cstring_t, GET_ARG(service_state_result, "address"));
+    info->reference_ts = amxc_var_dyncast(amxc_ts_t, GET_ARG(service_state_result, "ref_time"));
+    info->offset = amxc_var_dyncast(double, GET_ARG(service_state_result, "offset"));
+
+    status = 0;
+exit:
+    return status;
+}
+
+int time_init(time_app_t* time_app) {
+    int status = -1;
+
     if(NULL != time_app) {
         amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
+        when_null_trace(instance, exit, ERROR, "Failed to retrieved Time. object");
+        when_failed_trace(time_init_info(instance), exit, ERROR, "Failed to initialize Time info");
+
         app = time_app;
         amxp_timer_new(&app->timer, check_ntp_sync_status_cb, instance);
         ntp_sync_state_register_timer(app->timer);
@@ -107,10 +182,18 @@ void time_init(time_app_t* time_app) {
             time_config_update(instance);
         }
     }
+
+    status = 0;
+exit:
+    return status;
 }
 
 void time_cleanup(void) {
     if(NULL != app) {
+        amxd_object_t* instance = amxd_dm_findf(time_get_dm(), "Time.");
+        if(instance != NULL) {
+            time_cleanup_info(instance);
+        }
         ntp_sync_state_register_timer(NULL);
         amxp_timer_delete(&app->timer);
         app = NULL;
@@ -148,6 +231,26 @@ amxd_status_t update_time_dm_status_parameter(const char* value) {
 
     rc = amxd_trans_apply(&transaction, time_get_dm());
     amxd_trans_clean(&transaction);
+
+    if(strcmp(value, "Synchronized") == 0) {
+        amxc_var_t data;
+
+        time_info_t* info = time_info_get(time);
+        when_null_trace(info, exit, ERROR, "Failed to retrieved time object info");
+
+        amxc_var_init(&data);
+        amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(amxc_ts_t, &data, "ReferenceTime", info->reference_ts);
+        amxc_var_add_key(double, &data, "Offset", info->offset);
+
+        SAH_TRACEZ_INFO(ME, "Emit signnal NTPServerSynchronized!:");
+        if(TRACE_LEVEL_INFO <= sahTraceZoneLevel(sahTraceGetZone(ME))) {
+            amxc_var_log(&data);
+        }
+
+        amxd_object_emit_signal(time, "NTPServerSynchronized!", &data);
+        amxc_var_clean(&data);
+    }
 
 exit:
     return rc;

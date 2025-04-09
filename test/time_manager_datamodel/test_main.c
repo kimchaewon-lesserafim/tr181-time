@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,12 +72,14 @@
 int main(void) {
     int failed_test = 0;
     const struct CMUnitTest time_datamodel[] = {
+        // Warning: These tests are dependent and need to be run in this order.
         cmocka_unit_test(test_ntp_toggle),
         cmocka_unit_test(test_ntp_server_changed),
         cmocka_unit_test(test_update_time_and_clients_status),
         cmocka_unit_test(test_ntp_service_start),
         cmocka_unit_test(test_ntp_set_time),
-        cmocka_unit_test(test_ntp_set_time_and_timezone)
+        cmocka_unit_test(test_ntp_set_time_and_timezone),
+        cmocka_unit_test(test_ntp_event_synchronized_emitted),
     };
 
     failed_test += cmocka_run_group_tests(time_datamodel, test_time_plugin_setup, test_time_plugin_teardown);

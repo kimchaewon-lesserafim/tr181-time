@@ -28,7 +28,7 @@
              * A non-volatile unique key used to reference this instance.
              * @version 1.0
              */
-            %unique %key string Alias;
+            %write-once %unique %key string Alias;
             /**
              *Specifies in which mode the NTP server must be ran. Enumeration of: \n
              *Unicast (Support for the NTP server in unicast mode) \n

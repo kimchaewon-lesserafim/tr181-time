@@ -69,11 +69,11 @@
 
 #include "time-manager.h"
 #include "timezone.h"
+
 #include "ntp_daemon/service.h"
 #include "client/time-manager_client.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
-
 #include "server/time-manager_server.h"
 
 static amxd_status_t update_client_dm_status_parameter(const char* value, amxc_var_t* params, amxd_object_t* client) {

@@ -42,7 +42,7 @@
              *
              * @version 1.0
             */
-            %unique %key string Alias;
+            %persistent %write-once %unique %key string Alias;
             /**
              * Specifies in which mode the NTP client must be run. Enumeration of: \n
              *  - Unicast (Support for the NTP client in unicast mode) \n

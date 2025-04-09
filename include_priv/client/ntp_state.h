@@ -73,12 +73,7 @@ extern  "C" {
 #include <amxc/amxc.h>
 
 #include "time-manager.h"
-typedef enum {
-    Disabled,
-    Unsynchronized,
-    Synchronized,
-    Error
-} ntp_sync_state_t;
+#include "common/time-manager_types.h"
 
 int ntp_state_get_sync_params(amxc_var_t* ret);
 int ntp_state_get_sync_server(amxc_var_t* ret, const char* address);

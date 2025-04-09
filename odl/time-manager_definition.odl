@@ -141,6 +141,12 @@
           * @version 1.0
           */
          %persistent %protected string mod-dir = "/usr/lib/amx/time-manager/modules";
+
+        /**
+         * Event to indicate NTP server is synchronized.
+         */
+        event "NTPServerSynchronized!";
+
     }
 }
 

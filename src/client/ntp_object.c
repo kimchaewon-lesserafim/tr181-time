@@ -72,6 +72,7 @@
 
 #include "time-manager.h"
 #include "time-manager_soc_utils.h"
+
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "client/time-manager_client.h"
@@ -222,6 +223,12 @@ bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_obj
     if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
         if(ntp_service_running()) {
             mod_time_execute_function("service-state", module, &data, &result);
+
+            // Update the internal state, will be needed to dispatch ntp sync event
+            if(time_info_update(&result) != 0) {
+                SAH_TRACEZ_WARNING(ME, "Failed to update time info no event NTPServerSynchronized! will be emitted");
+            }
+
             *state = amxc_var_dyncast(uint16_t, GET_ARG(&result, "state"));
             changed = ntp_get_server_in_use(params, &result, client_object, module, *state);
             if((*state != Synchronized) && !is_initialized(time_object)) {

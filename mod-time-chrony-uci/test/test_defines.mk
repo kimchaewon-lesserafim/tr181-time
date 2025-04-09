@@ -2,7 +2,7 @@ MACHINE = $(shell $(CC) -dumpmachine)
 
 SRCDIR = $(realpath ../../src)
 OBJDIR = $(realpath ../../../output/$(MACHINE)/coverage)
-INCDIR = $(realpath ../../include_priv ../include_priv ../common)
+INCDIR = $(realpath ../../../include_priv/common ../../include_priv ../common)
 MOCK_SRCDIR = $(realpath ../common/)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)

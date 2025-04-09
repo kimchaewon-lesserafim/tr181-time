@@ -77,8 +77,6 @@ extern "C"
 
 // module names
 #define MOD_TIME_CTRL "time-ctrl"
-#define ME "mod-chrony-ntpd"
-
 typedef enum {
     Disabled,
     Unsynchronized,

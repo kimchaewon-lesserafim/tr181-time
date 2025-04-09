@@ -61,15 +61,16 @@
 ****************************************************************************/
 #include <string.h>
 #include <stdlib.h>
-
-#include <amxc/amxc.h>
 #include <stdio.h>
 
+#include <amxc/amxc.h>
+
 #include "time-manager.h"
+#include "time_netmodel.h"
+
 #include "client/ntp_object.h"
 #include "client/time-manager_client.h"
 #include "configuration/time_configuration.h"
-#include "time_netmodel.h"
 #include "server/time-manager_server.h"
 
 static time_app_t* app = NULL;

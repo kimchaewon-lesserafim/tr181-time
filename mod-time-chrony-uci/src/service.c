@@ -72,6 +72,8 @@
 #define PROCESS_STILL_RUNNING (1)
 #define CHRONYD_CONF "/var/etc/chrony.conf"
 
+#define ME "mod-chrony-ntpd"
+
 typedef struct {
     amxp_subproc_t* proc;
     amxp_slot_fn_t termination_callback;

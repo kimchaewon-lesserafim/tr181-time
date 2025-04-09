@@ -72,6 +72,7 @@ extern  "C" {
 
 #include <amxc/amxc.h>
 
+#include "time-manager.h"
 typedef enum {
     Disabled,
     Unsynchronized,

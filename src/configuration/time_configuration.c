@@ -64,6 +64,9 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+
+#define ME "config"
+
 #include <time-manager.h>
 
 #include "utils.h"

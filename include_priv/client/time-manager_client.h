@@ -73,10 +73,7 @@ extern "C"
 #include <amxd/amxd_object.h>
 #include "time-manager.h"
 
-#include "utils.h"
-
 void update_time_and_clients_status(amxd_object_t* time_object);
-
 
 #ifdef __cplusplus
 }

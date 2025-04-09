@@ -72,10 +72,6 @@ extern "C"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
-#ifndef ME
-#define ME "time-main"
-#endif
-
 #ifndef STR_EMPTY
 #define STR_EMPTY(x) (((x) == NULL) || ((x)[0] == '\0'))
 #endif

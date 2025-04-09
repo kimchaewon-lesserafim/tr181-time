@@ -70,10 +70,11 @@
 
 #include "utils.h"
 #include "time-manager.h"
+#include "time_netmodel.h"
+
 #include "client/ntp_object.h"
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"
-#include "time_netmodel.h"
 #include "configuration/time_configuration.h"
 
 static void subscribe_all_netmodel(void) {

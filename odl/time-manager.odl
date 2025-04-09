@@ -12,7 +12,10 @@
         level = "${default_log_level}"
     };
     trace-zones = {
-        "time-main" = "${default_trace_zone_level}",
+        "main" = "${default_trace_zone_level}",
+        "client" = "${default_trace_zone_level}",
+        "config" = "${default_trace_zone_level}",
+        "server" = "${default_trace_zone_level}",
         "uci" = "${default_trace_zone_level}",
         "mod-chrony-ntpd" = "${default_trace_zone_level}",
         "chronyc" = "${default_trace_zone_level}",

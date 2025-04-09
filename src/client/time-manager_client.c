@@ -61,9 +61,11 @@
 ****************************************************************************/
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #include <amxc/amxc.h>
-#include <stdio.h>
+
+#define ME "client"
 
 #include "time-manager.h"
 #include "timezone.h"

@@ -80,8 +80,12 @@ extern "C"
 
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
+
 #include "utils.h"
 
+#ifndef ME
+#define ME "main"
+#endif
 
 typedef struct _time_app {
     amxd_dm_t* dm;

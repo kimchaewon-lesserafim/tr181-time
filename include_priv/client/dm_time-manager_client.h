@@ -71,7 +71,6 @@ extern "C"
 #include <amxc/amxc.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_dm.h>
-#include "utils.h"
 
 void _dm_client_changed(const char* const event_name,
                         const amxc_var_t* const event_data,

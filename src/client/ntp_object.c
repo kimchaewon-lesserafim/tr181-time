@@ -61,8 +61,17 @@
 ****************************************************************************/
 
 #include <string.h>
+#include <malloc.h>
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxb/amxb_types.h>
+
+#define ME "client"
 
 #include "time-manager.h"
+#include "time-manager_soc_utils.h"
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "client/time-manager_client.h"
@@ -71,10 +80,6 @@
 #include "time-manager_soc_utils.h"
 #include "server/time-manager_server.h"
 
-#include <amxc/amxc.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <malloc.h>
 
 typedef struct {
     uint32_t polling_interval;

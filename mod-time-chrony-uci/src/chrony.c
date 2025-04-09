@@ -66,6 +66,8 @@
 #include "service.h"
 #include "amxd/amxd_object.h"
 
+#define ME "chronyc"
+
 typedef struct {
     amxp_slot_fn_t daemon_termination_event;
 } ntp_object_state_t;

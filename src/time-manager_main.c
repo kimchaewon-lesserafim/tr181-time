@@ -64,12 +64,15 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <amxc/amxc_variant.h>
+#include <amxm/amxm.h>
+
 #include "time-manager.h"
+
 #include "client/time-manager_client.h"
 #include "server/dm_time-manager_server.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"
-#include <amxm/amxm.h>
 
 static time_app_t app;
 

@@ -68,6 +68,8 @@
 #include "mod_time_chrony.h"
 #include "chronyc.h"
 
+#define ME "mod-chrony-ntpd"
+
 int ntp_state_get_sync_params(amxc_var_t* ret) {
     int res = -1;
     uint16_t leap_status = 0;

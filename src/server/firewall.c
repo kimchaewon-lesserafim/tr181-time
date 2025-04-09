@@ -59,6 +59,9 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
+#define ME "server"
+
 #include "time-manager.h"
 #include "server/firewall.h"
 

@@ -77,6 +77,8 @@
 #include "utils.h"
 #include "sequential.h"
 
+#define ME "mod-chrony-ntpd"
+
 static int service_terminate(UNUSED const char* function_name,
                              UNUSED amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {

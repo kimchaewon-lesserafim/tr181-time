@@ -62,6 +62,8 @@
 
 #include <string.h>
 
+#define ME "client"
+
 #include "client/ntp_state.h"
 
 static const char* ntp_sync_state_string[] = {

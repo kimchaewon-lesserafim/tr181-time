@@ -65,14 +65,17 @@
 
 #include <amxc/amxc.h>
 
+#define ME "server"
+
 #include "time-manager.h"
+#include "time_netmodel.h"
+#include "utils.h"
+
 #include "server/dm_time-manager_server.h"
 #include "server/time-manager_server.h"
-#include "time_netmodel.h"
 #include "time-manager_soc_utils.h"
 #include "configuration/time_configuration.h"
 #include "client/time-manager_client.h"
-#include "utils.h"
 #include "ntp_daemon/service.h"
 
 static time_app_t* app = NULL;

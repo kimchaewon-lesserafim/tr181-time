@@ -71,6 +71,8 @@
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
 
+#define ME "server"
+
 #include "time-manager.h"
 #include "client/ntp_object.h"
 #include "configuration/time_configuration.h"

@@ -62,18 +62,22 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+
 #include <amxc/amxc.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_action.h>
+
+#define ME "client"
+
 #include "client/dm_time-manager_client.h"
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"
+#include "configuration/time_configuration.h"
+
 #include "time_netmodel.h"
 #include "timezone.h"
 #include "client/ntp_object.h"
-#include "configuration/time_configuration.h"
-#include <amxd/amxd_action.h>
-#include <time.h>
 
 void _dm_client_changed(UNUSED const char* const event_name,
                         UNUSED const amxc_var_t* const event_data,

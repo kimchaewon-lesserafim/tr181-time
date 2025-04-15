@@ -1,3 +1,9 @@
+time-manager (2.9.0) unstable; urgency=medium
+
+  * - [tr181-time] Interact with chronyd deamon using chronyc client
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 15 Apr 2025 10:03:43 +0000
+
 time-manager (2.8.0) unstable; urgency=medium
 
   * Replace X_PRPL-COM by X_PRPLWARE-COM

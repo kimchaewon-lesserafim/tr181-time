@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.9.0 - 2025-04-15(10:03:42 +0000)
+
+### Other
+
+- - [tr181-time] Interact with chronyd deamon using chronyc client
+
 ## Release v2.8.0 - 2025-03-21(14:20:24 +0000)
 
 ### Other

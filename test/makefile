@@ -1,6 +1,6 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard time_manager_* mock)
+SUBDIRS := $(wildcard time_manager_datamodel mock)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 

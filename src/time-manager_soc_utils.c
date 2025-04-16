@@ -235,7 +235,16 @@ exit:
     return;
 }
 
-int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
+static int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
+    int retval = -1;
+    when_str_empty(module, exit);
+    retval = amxm_execute_function(module, MOD_TIME_CTRL, function_name, data, ret);
+
+exit:
+    return retval;
+}
+
+static int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
     if(ret != NULL) {
         return mod_time_execute(function_name, module, data, ret);
     }
@@ -248,11 +257,127 @@ int mod_time_execute_function(const char* function_name, const char* module, amx
     return retval;
 }
 
-int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret) {
-    int retval = -1;
-    when_str_empty(module, exit);
-    retval = amxm_execute_function(module, MOD_TIME_CTRL, function_name, data, ret);
+static const char* mod_time_get_module(void) {
+
+    amxd_object_t* time = time_dm_get_object("Time");
+    const char* module = NULL;
+
+    when_null_trace(time, exit, ERROR, "Can't find 'Time.'");
+    module = time_get_time_ctrl(time);
 
 exit:
-    return retval;
+    return module;
+}
+
+int mod_time_apply_ntp_config(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("apply-ntp-config", module, data, res),
+                      exit, ERROR, "Failed to execute: apply-ntp-config");
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+int mod_time_update_ntp_config(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("update-ntp-config", module, data, res),
+                      exit, ERROR, "Failed to execute: update-ntp-config");
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+int mod_time_init_daemon(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("init-daemon", module, data, res),
+                      exit, ERROR, "Failed to execute: init-daemon");
+    ret = 0;
+
+exit:
+    return ret;
+}
+int mod_time_get_ntp_server(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("get-ntp-server", module, data, res),
+                      exit, ERROR, "Failed to execute: get-ntp-server");
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+int mod_time_service_start(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("service-start", module, data, res),
+                      exit, ERROR, "Failed to execute: service-start");
+    ret = 0;
+
+exit:
+    return ret;
+}
+int mod_time_service_terminate(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("service-terminate", module, data, res),
+                      exit, ERROR, "Failed to execute: service-terminate");
+    ret = 0;
+
+exit:
+    return ret;
+}
+int mod_time_service_state(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("service-state", module, data, res),
+                      exit, ERROR, "Failed to execute: service-state");
+    ret = 0;
+
+exit:
+    return ret;
+}
+int mod_time_service_running(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("service-running", module, data, res),
+                      exit, ERROR, "Failed to execute: service-running");
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+int mod_time_reload_sources(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("reload-sources", module, data, res),
+                      exit, ERROR, "Failed to execute: reload-sources");
+    ret = 0;
+
+exit:
+    return ret;
 }

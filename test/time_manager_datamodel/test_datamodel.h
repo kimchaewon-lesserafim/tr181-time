@@ -67,7 +67,12 @@
 
 void test_ntp_toggle(void** state);
 void test_ntp_server_changed(void** state);
-void test_update_time_and_clients_status(void** state);
+
+void test_update_time_and_clients_status_with_time_disable(void** state);
+void test_update_time_and_clients_status_with_time_enable(void** state);
+void test_update_time_and_clients_status_with_time_error(void** state);
+void test_update_time_and_clients_status_with_time_sync_error(void** state);
+void test_update_time_and_clients_status_with_time_unsync(void** state);
 void test_ntp_service_start(void** state);
 void test_ntp_set_time(void** state);
 void test_ntp_set_time_and_timezone(void** state);

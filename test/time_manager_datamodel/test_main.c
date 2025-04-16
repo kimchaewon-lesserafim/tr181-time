@@ -75,7 +75,11 @@ int main(void) {
         // Warning: These tests are dependent and need to be run in this order.
         cmocka_unit_test(test_ntp_toggle),
         cmocka_unit_test(test_ntp_server_changed),
-        cmocka_unit_test(test_update_time_and_clients_status),
+        cmocka_unit_test(test_update_time_and_clients_status_with_time_disable),
+        cmocka_unit_test(test_update_time_and_clients_status_with_time_enable),
+        cmocka_unit_test(test_update_time_and_clients_status_with_time_error),
+        cmocka_unit_test(test_update_time_and_clients_status_with_time_sync_error),
+        cmocka_unit_test(test_update_time_and_clients_status_with_time_unsync),
         cmocka_unit_test(test_ntp_service_start),
         cmocka_unit_test(test_ntp_set_time),
         cmocka_unit_test(test_ntp_set_time_and_timezone),

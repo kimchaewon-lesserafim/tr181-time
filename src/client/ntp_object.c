@@ -93,17 +93,10 @@ static ntp_object_state_t instance = {
 };
 
 void ntp_init(void) {
-    amxd_object_t* time = time_dm_get_object("Time");
     amxc_var_t data;
-    const char* module = NULL;
 
     amxc_var_init(&data);
-    when_null(time, exit);
-
-    module = time_get_time_ctrl(time);
-
-    mod_time_execute_function("init-daemon", module, &data, NULL);
-exit:
+    mod_time_init_daemon(&data, NULL);
     amxc_var_clean(&data);
     return;
 }
@@ -165,7 +158,7 @@ exit:
     return found;
 }
 
-static bool ntp_get_server_in_use(amxc_var_t* ret, amxc_var_t* data, amxd_object_t* client, const char* module, ntp_sync_state_t state) {
+static bool ntp_get_server_in_use(amxc_var_t* ret, amxc_var_t* data, amxd_object_t* client, ntp_sync_state_t state) {
     bool changed = false;
     const char* serverInUse = NULL;
     const char* address = NULL;
@@ -189,7 +182,7 @@ static bool ntp_get_server_in_use(amxc_var_t* ret, amxc_var_t* data, amxd_object
         goto exit;
     }
 
-    mod_time_execute_function("get-ntp-server", module, data, &result);
+    mod_time_get_ntp_server(data, &result);
     serverInUse = GET_CHAR(&result, "server");
 
 exit:
@@ -204,7 +197,6 @@ bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_obj
     bool changed = false;
     amxc_var_t data;
     amxc_var_t result;
-    const char* module = NULL;
     uint32_t polling_interval = 0u;
     char* current_status_str = NULL;
     bool seq_mode = false;
@@ -215,45 +207,47 @@ bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_obj
     when_null(time_object, exit);
     when_null(client_object, exit);
 
-    module = time_get_time_ctrl(time_object);
     current_status_str = amxd_object_get_value(cstring_t, client_object, "Status", NULL);
     const ntp_sync_state_t current_state = sync_state_from_string(current_status_str);
     seq_mode = amxd_object_get_value(bool, time_object, "SequentialMode", NULL);
 
     if(time_dm_get_enable(time_object) && time_dm_get_enable(client_object)) {
-        if(ntp_service_running()) {
-            mod_time_execute_function("service-state", module, &data, &result);
 
-            // Update the internal state, will be needed to dispatch ntp sync event
-            if(time_info_update(&result) != 0) {
-                SAH_TRACEZ_WARNING(ME, "Failed to update time info no event NTPServerSynchronized! will be emitted");
-            }
+        when_false_status(ntp_service_running(), update, *state = Error);
+        when_failed_status(mod_time_service_state(&data, &result), update, *state = Error);
 
-            *state = amxc_var_dyncast(uint16_t, GET_ARG(&result, "state"));
-            changed = ntp_get_server_in_use(params, &result, client_object, module, *state);
-            if((*state != Synchronized) && !is_initialized(time_object)) {
-                *state = Unsynchronized;
-            }
-            if(*state != Synchronized) {
-                uint32_t max_retries = amxd_object_get_value(uint32_t, client_object, "MaxRetries", NULL);
-                nm_inc_client_retries(client_object);
-                SAH_TRACEZ_WARNING(ME, "Sync attempt: %u", nm_get_client_retries(client_object));
-                if((max_retries > 0) && (nm_get_client_retries(client_object) >= max_retries) && !seq_mode) {
-                    *state = Error;
-                }
-            } else {
-                nm_reset_client_retries(client_object);
-            }
-            if((*state == Synchronized) && (current_state != Synchronized)) {
-                set_initialized(client_object);
+        // Update the internal state, will be needed to dispatch ntp sync event
+        if(time_info_update(&result) != 0) {
+            SAH_TRACEZ_WARNING(ME, "Failed to update time info no event NTPServerSynchronized! will be emitted");
+        }
+
+        *state = amxc_var_dyncast(uint16_t, GET_ARG(&result, "state"));
+        changed = ntp_get_server_in_use(params, &result, client_object, *state);
+        if((*state != Synchronized) && !is_initialized(time_object)) {
+            *state = Unsynchronized;
+        }
+
+        if(*state != Synchronized) {
+            uint32_t max_retries = amxd_object_get_value(uint32_t, client_object, "MaxRetries", NULL);
+            nm_inc_client_retries(client_object);
+
+            SAH_TRACEZ_WARNING(ME, "Sync attempt: %u", nm_get_client_retries(client_object));
+            if((max_retries > 0) && (nm_get_client_retries(client_object) >= max_retries) && !seq_mode) {
+                *state = Error;
             }
         } else {
-            *state = Error;
+            nm_reset_client_retries(client_object);
+        }
+
+        if((*state == Synchronized) && (current_state != Synchronized)) {
+            set_initialized(client_object);
         }
     } else {
         nm_reset_client_retries(client_object);
         *state = Disabled;
     }
+
+update:
 
     if(current_state != *state) {
         polling_interval = (Synchronized == *state) ? SYNC_REACHED_POLL_INTERVAL : SYNC_NOT_REACHED_POLL_INTERVAL;
@@ -264,7 +258,9 @@ bool ntp_get_service_state(ntp_sync_state_t* state, amxc_var_t* params, amxd_obj
         changed = true;
     }
     free(current_status_str);
+
 exit:
+
     amxc_var_clean(&data);
     amxc_var_clean(&result);
     /* If client's interface is down, stop trying to resync */
@@ -298,15 +294,11 @@ exit:
 
 bool ntp_service_start(void) {
     bool retval = false;
-    amxd_object_t* time = time_dm_get_object("Time");
     amxc_var_t data;
     amxc_var_init(&data);
-    when_null(time, exit);
-    const char* module = time_get_time_ctrl(time);
 
-    mod_time_execute_function("apply-ntp-config", module, &data, NULL);
-
-    when_failed(mod_time_execute_function("service-start", module, &data, NULL), exit);
+    mod_time_apply_ntp_config(&data, NULL);
+    when_failed(mod_time_service_start(&data, NULL), exit);
     retval = true;
 
 exit:
@@ -315,15 +307,10 @@ exit:
 }
 
 void ntp_service_terminate(void) {
-    amxd_object_t* time = time_dm_get_object("Time");
     amxc_var_t data;
+
     amxc_var_init(&data);
-    when_null(time, exit);
-    const char* module = time_get_time_ctrl(time);
-
-    mod_time_execute_function("service-terminate", module, &data, NULL);
-
-exit:
+    mod_time_service_terminate(&data, NULL);
     amxc_var_clean(&data);
     return;
 }

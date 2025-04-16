@@ -78,13 +78,22 @@ extern "C"
 #include <amxo/amxo_save.h>
 
 #define MOD_TIME_CTRL "time-ctrl"
+
 static inline const char* time_get_time_ctrl(amxd_object_t* time) {
     return time == NULL ? NULL : amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "TimeController"));
 }
 void time_create_variant(amxd_object_t* time, amxc_var_t* data);
-int mod_time_execute_function(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret);
-int mod_time_execute(const char* function_name, const char* module, amxc_var_t* data, amxc_var_t* ret);
-int mod_time_execute_custom_variant(const char* function_name, const char* module, amxc_var_t* data, amxd_object_t* time);
+
+int mod_time_apply_ntp_config(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_update_ntp_config(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_init_daemon(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_get_ntp_server(amxc_var_t* data, amxc_var_t* ret);
+
+int mod_time_service_start(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_service_terminate(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_service_state(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_service_running(amxc_var_t* data, amxc_var_t* ret);
+int mod_time_reload_sources(amxc_var_t* data, amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

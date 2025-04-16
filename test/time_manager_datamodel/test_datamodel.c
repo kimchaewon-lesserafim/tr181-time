@@ -127,30 +127,109 @@ void test_ntp_server_changed(UNUSED void** state) {
     test_time_handle_events();
 }
 
-void test_update_time_and_clients_status(UNUSED void** state) {
+void test_update_time_and_clients_status_with_time_disable(UNUSED void** state) {
     amxd_object_t* time = time_dm_get_object("Time");
 
     test_time_set_enable(false);
     test_time_handle_events();
 
-    //todo: check datamodel for Time.Status == unsync and Time.Client.i.Status = Error
     update_time_and_clients_status(time);
+
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Disabled");
+}
+
+void test_update_time_and_clients_status_with_time_enable(UNUSED void** state) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    amxc_var_t result;
+
+    test_time_set_enable(true);
+    test_time_handle_events();
+
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Synchronized);
+
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
+
+    expect_string(__wrap_amxd_object_send_signal, name, "NTPServerSynchronized!");
+    will_return(__wrap_amxd_object_send_signal, NULL); // offset
+    will_return(__wrap_amxd_object_send_signal, NULL); // ref_time
+
+    update_time_and_clients_status(time);
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Synchronized");
+
+    amxc_var_clean(&result);
+}
+
+void test_update_time_and_clients_status_with_time_error(UNUSED void** state) {
+    amxd_object_t* time = time_dm_get_object("Time");
+
+    test_time_set_enable(true);
+    test_time_handle_events();
+
+    will_return(__wrap_mod_time_service_state, NULL);
+    will_return(__wrap_mod_time_service_state, -1);
+
+    update_time_and_clients_status(time);
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Error");
+}
+
+void test_update_time_and_clients_status_with_time_sync_error(UNUSED void** state) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    amxc_var_t result;
+
+    test_time_set_enable(true);
+    test_time_handle_events();
+
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Error);
+
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
+
+    update_time_and_clients_status(time);
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Error");
+
+    amxc_var_clean(&result);
+}
+
+void test_update_time_and_clients_status_with_time_unsync(UNUSED void** state) {
+    amxd_object_t* time = time_dm_get_object("Time");
+    amxc_var_t result;
+
+    test_time_set_enable(true);
+    test_time_handle_events();
+
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Unsynchronized);
+
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
+
+    update_time_and_clients_status(time);
+    amxut_dm_param_equals(cstring_t, "Time", "Status", "Unsynchronized");
+
+    amxc_var_clean(&result);
 }
 
 void test_ntp_service_start(UNUSED void** state) {
     assert_true(ntp_service_start());
 }
 
-
 void test_ntp_set_time(UNUSED void** state) {
     amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
     amxc_var_t args;
+    amxc_var_t result;
+
     amxc_var_init(&args);
-
-    amxut_dm_param_equals(cstring_t, "Time", "Status", "Disabled");
-
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
+    amxc_var_init(&result);
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Synchronized);
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
 
     expect_value(__wrap_clock_settime, sec, ts.sec);
 
@@ -158,19 +237,30 @@ void test_ntp_set_time(UNUSED void** state) {
     will_return(__wrap_amxd_object_send_signal, NULL); // offset
     will_return(__wrap_amxd_object_send_signal, NULL); // ref_time
 
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
     assert_int_equal(time_dm_invoke("SetTime", &args), amxd_status_ok);
 
     amxut_dm_param_equals(cstring_t, "Time", "Status", "Synchronized");
 
     amxc_var_clean(&args);
+    amxc_var_clean(&result);
 }
 
 void test_ntp_set_time_and_timezone(UNUSED void** state) {
     amxc_ts_t ts = {.sec = 1701346693, .nsec = 9000000};
     amxc_var_t args;
+    amxc_var_t result;
+
     amxc_var_init(&args);
+    amxc_var_init(&result);
 
     amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "GMT0");
+
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Synchronized);
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(amxc_ts_t, &args, "Time", &ts);
@@ -187,6 +277,7 @@ void test_ntp_set_time_and_timezone(UNUSED void** state) {
     amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
 
     amxc_var_clean(&args);
+    amxc_var_clean(&result);
 }
 
 
@@ -196,9 +287,11 @@ void test_ntp_event_synchronized_emitted(UNUSED void** state) {
     amxc_ts_t ref_time = {.sec = 170134665, .nsec = 9000001};
     amxc_var_t server_state_result;
     double offset = 2.8;
+    amxc_var_t result;
 
     amxc_var_init(&server_state_result);
     amxc_var_init(&args);
+    amxc_var_init(&result);
 
     amxut_dm_param_equals(cstring_t, "Time", "LocalTimeZone", "CET-1");
 
@@ -208,15 +301,14 @@ void test_ntp_event_synchronized_emitted(UNUSED void** state) {
 
     expect_value(__wrap_clock_settime, sec, ts.sec);
 
-    // Due to the limitations of the mocking framework, we can't mock time_get_descriptor()
-    // without moving it out of the time-manager.c file.
-    // Another way to handle this is to call time_update_descriptor().
+    amxc_var_set_type(&result, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint16_t, &result, "state", Synchronized);
+    amxc_var_add_key(cstring_t, &result, "address", "plop.ntp.org");
+    amxc_var_add_key(double, &result, "offset", offset);
+    amxc_var_add_key(amxc_ts_t, &result, "ref_time", &ref_time);
 
-    amxc_var_set_type(&server_state_result, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &server_state_result, "address", "plop.ntp.org");
-    amxc_var_add_key(double, &server_state_result, "offset", offset);
-    amxc_var_add_key(amxc_ts_t, &server_state_result, "ref_time", &ref_time);
-    time_update_desciptor(&server_state_result);
+    will_return(__wrap_mod_time_service_state, &result);
+    will_return(__wrap_mod_time_service_state, 0);
 
     expect_string(__wrap_amxd_object_send_signal, name, "NTPServerSynchronized!");
     will_return(__wrap_amxd_object_send_signal, &offset);   // offset
@@ -228,4 +320,5 @@ void test_ntp_event_synchronized_emitted(UNUSED void** state) {
 
     amxc_var_clean(&server_state_result);
     amxc_var_clean(&args);
+    amxc_var_clean(&result);
 }

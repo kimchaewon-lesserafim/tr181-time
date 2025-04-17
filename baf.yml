@@ -1,0 +1,124 @@
+name: time-manager
+short_description: "TR181 Time plugin"
+long_description: ""
+
+type: plugin
+category: tr181-manager
+
+urls:
+  opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-time"
+
+licenses:
+- name: "BSD-2-Clause-Patent"
+  holder: "SoftAtHome"
+
+configs:
+  CONFIG_SAH_AMX_TR181_TIME:
+    super: True
+    default: y
+    type: bool
+    description: "Build a tr181 compatible time plugin"
+  CONFIG_SAH_AMX_TR181_TIME_ORDER:
+    depends: SAH_AMX_TR181_TIME
+    default: 30
+    type: int
+    description: "tr181 time plugin start up order"
+
+makefiles:
+  compile:
+    - directory: "src"
+    - directory: "mod-time-chrony-uci/src"
+  clean:
+    - directory: "src"
+    - directory: "mod-time-chrony-uci/src"
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "mod-time-chrony-uci/test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+    - directory: "mod-time-chrony-uci/test"
+      target: "coverage"
+
+artifacts:
+  - source: "odl/*.odl"
+    destination: "/etc/amx/$(COMPONENT)/"
+    permissions: "0644"
+  - source: "odl/defaults.d/*"
+    destination: "/etc/amx/$(COMPONENT)/defaults.d/"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_mapping.odl"
+    destination: "/etc/amx/tr181-device/extensions/01_device-time_mapping.odl"
+    permissions: "0644"
+  - source: "acl/admin/$(COMPONENT).json"
+    destination: "$(ACLDIR)/admin/$(COMPONENT).json"
+    permissions: "0660"
+  - source: "acl/cwmp/$(COMPONENT).json"
+    destination: "$(ACLDIR)/cwmp/$(COMPONENT).json"
+    permissions: "0660"
+  - source: "config/timezone.dat"
+    destination: "/etc/amx/$(COMPONENT)/timezone.dat"
+    permissions: "0644"
+  - source: "output/$(MACHINE)/$(COMPONENT).so"
+    destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so"
+    permissions: "0755"
+    version: False
+  - source: "output/$(MACHINE)/mod-time-chrony-uci.so"
+    destination: "/usr/lib/amx/$(COMPONENT)/modules/mod-time-chrony-uci.so"
+    permissions: "0644"
+    version: False
+  - source: "$(BINDIR)/amxrt"
+    destination: "$(BINDIR)/$(COMPONENT)"
+    symbolic: "True"
+  - source: "scripts/$(COMPONENT)_uci.sh"
+    destination: "$(BINDIR)/$(COMPONENT)_uci"
+    permissions: "0755"
+  - source: "scripts/$(COMPONENT).sh"
+    destination: "$(INITDIR)/$(COMPONENT)"
+    permissions: "0755"
+    debug:
+      order: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+    init:
+      start: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+      stop: $(CONFIG_SAH_AMX_TR181_TIME_ORDER)
+
+dependencies:
+  compile:
+    - name: "libamxc"
+      min: "*"
+    - name: "libamxp"
+      min: "*"
+    - name: "libamxd"
+      min: "*"
+    - name: "libamxb"
+      min: "*"
+    - name: "libamxo"
+      min: "*"
+    - name: "libsahtrace"
+      min: "*"
+    - name: "libnetmodel"
+      min: "*"
+    - name: "mod-dmext"
+      min: "*"
+    - name: "libamxm"
+      min: "*"
+
+  runtime:
+    - name: "libamxc"
+    - name: "libamxp"
+    - name: "libamxd"
+    - name: "libamxb"
+    - name: "libamxo"
+    - name: "amxrt"
+    - name: "libsahtrace"
+    - name: "libnetmodel"
+    - name: "mod-dmext"
+    - name: "libamxm"
+    - name: "rpcd"
+    - name: "chrony-prpl"
+
+doc:
+  parser: "amx"
+  odl:
+    - "odl/$(COMPONENT).odl"

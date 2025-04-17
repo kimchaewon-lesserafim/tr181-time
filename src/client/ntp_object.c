@@ -71,14 +71,14 @@
 #define ME "client"
 
 #include "time-manager.h"
-#include "time-manager_soc_utils.h"
+#include "time-manager_mod.h"
 
 #include "client/ntp_object.h"
 #include "client/ntp_state.h"
 #include "client/time-manager_client.h"
 #include "ntp_daemon/service.h"
 #include "configuration/time_configuration.h"
-#include "time-manager_soc_utils.h"
+#include "time-manager_mod.h"
 #include "server/time-manager_server.h"
 
 

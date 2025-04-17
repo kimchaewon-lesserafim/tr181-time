@@ -73,7 +73,7 @@
 
 #include "server/dm_time-manager_server.h"
 #include "server/time-manager_server.h"
-#include "time-manager_soc_utils.h"
+#include "time-manager_mod.h"
 #include "configuration/time_configuration.h"
 #include "client/time-manager_client.h"
 #include "ntp_daemon/service.h"

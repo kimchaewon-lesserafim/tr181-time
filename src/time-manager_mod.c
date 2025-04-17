@@ -71,7 +71,7 @@
 #include <amxc/amxc_macros.h>
 
 #include "time-manager.h"
-#include "time-manager_soc_utils.h"
+#include "time-manager_mod.h"
 #include "time_netmodel.h"
 
 static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data) {

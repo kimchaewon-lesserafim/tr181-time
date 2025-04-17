@@ -70,7 +70,7 @@
 
 #include "dm_time-manager.h"
 #include "timezone.h"
-#include "time-manager_soc_utils.h"
+#include "time-manager_mod.h"
 
 #include "client/time-manager_client.h"
 #include "server/time-manager_server.h"

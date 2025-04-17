@@ -168,6 +168,7 @@ int chronyc_cmd_ntp_source_name(amxc_var_t* result, const char* ip_address) {
     int retval = -1;
     amxc_var_t stout_var;
     amxc_var_t stderr_var;
+    amxc_string_t* source_name = NULL;
 
     SAH_TRACEZ_IN(ME);
 
@@ -180,17 +181,18 @@ int chronyc_cmd_ntp_source_name(amxc_var_t* result, const char* ip_address) {
     retval = command_exec(CHRONYC_TIMEOUT_MS, &stout_var, &stderr_var, (char*) "chronyc", "-c", "sourcename", ip_address, NULL);
     when_failed_trace(retval, exit, ERROR, "Command: chronyc -c sourcename (%s)- failed: %s", ip_address, amxc_var_constcast(cstring_t, &stderr_var));
 
-    amxc_var_add_key(cstring_t, result, "source", amxc_var_constcast(cstring_t, &stout_var));
+    source_name = amxc_var_take_amxc_string_t(&stout_var);
+    amxc_string_trim(source_name, NULL);
+
+    amxc_var_add_key(cstring_t, result, "source", amxc_string_get(source_name, 0));
     retval = 0;
 
 exit:
-    SAH_TRACEZ_INFO(ME, "Command source name of %s is:", ip_address != NULL ? ip_address:"");
-    if(TRACE_LEVEL_INFO <= sahTraceZoneLevel(sahTraceGetZone(ME))) {
-        amxc_var_log(result);
-    }
+    SAH_TRACEZ_INFO(ME, "Command source name of %s is: %s", ip_address != NULL ? ip_address:"", source_name != NULL ? amxc_string_get(source_name, 0):"");
 
     amxc_var_clean(&stout_var);
     amxc_var_clean(&stderr_var);
+    free(source_name);
     SAH_TRACEZ_OUT(ME);
     return retval;
 }

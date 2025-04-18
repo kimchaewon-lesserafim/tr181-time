@@ -1,3 +1,10 @@
+time-manager (2.10.0) unstable; urgency=medium
+
+  * - [tr181-time] Time manager should provide X_PRPL-COM_NTPServerSynchronized event
+  * - [tr181-time] Remove trailing space from 'Time.Client.{i}.Servers' and 'Time.Client.{i}.ServerInUse'
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 18 Apr 2025 08:32:53 +0000
+
 time-manager (2.9.0) unstable; urgency=medium
 
   * - [tr181-time] Interact with chronyd deamon using chronyc client

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.10.0 - 2025-04-18(08:32:52 +0000)
+
+### Other
+
+- - [tr181-time] Time manager should provide X_PRPL-COM_NTPServerSynchronized event
+- - [tr181-time] Remove trailing space from 'Time.Client.{i}.Servers' and 'Time.Client.{i}.ServerInUse'
+
 ## Release v2.9.0 - 2025-04-15(10:03:42 +0000)
 
 ### Other

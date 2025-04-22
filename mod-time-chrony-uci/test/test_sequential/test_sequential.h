@@ -68,5 +68,9 @@ void test_sequential_mode_with_empty_client_servers(void** state);
 void test_sequential_mode_simple_reload(void** state);
 void test_sequential_mode_with_tracking_always_synchronized(void** state);
 void test_sequential_mode_with_tracking_always_unsynchronized(void** state);
+void test_sequential_mode_policy_server_ipv4_ipv6(void** state);
+void test_sequential_mode_policy_server_ipv6_ipv4(void** state);
+void test_sequential_mode_policy_ipv4_ipv6(void** state);
+void test_sequential_mode_policy_ipv6_ipv4(void** state);
 
 #endif // __TEST_SEQUENTIAL_H__

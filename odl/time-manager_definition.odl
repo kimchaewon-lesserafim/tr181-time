@@ -31,6 +31,21 @@
         }
 
         /**
+        * Defines the try policy used when NTP synchronization is failing.
+        * Description of the different policies behavior :
+        * Server : The NTPServer1 is tested first then the NTPServer2 etc. The IP priority is the default one of the NTP service.
+        * Server,IPv6,IPv4 : The NTPServer1 IPv6 is tested first then the NTPServer1 IPv4 then the NTPServer2 IPv6 etc.
+        * Server,IPv4,IPv6 : The NTPServer1 IPv4 is tested first then the NTPServer1 IPv6 then the NTPServer2 IPv4 etc.
+        * IPv4,IPv6 : The NTPServer1 IPv4 is tested first then the NTPServer2 IPv4 then the NTPServer1 IPv6 etc.
+        * IPv6,IPv4 : The NTPServer1 IPv6 is tested first then the NTPServer2 IPv6 then the NTPServer1 IPv4 etc.
+        * @version 1.0
+        */
+        %persistent %protected string SequentialModePolicy {
+            on action validate call check_enum ["Server", "Server,IPv4,IPv6", "Server,IPv6,IPv4", "IPv4,IPv6", "IPv6,IPv4"];
+            default "Server";
+        }
+
+        /**
         * Set the maximum number of samples that the time daemon module should keep for each source.
         * Setting this to 1 disables frequency tracking and makes the sources immediately selectable with only one sample.
         * Setting this to 0 disables the configurable limit of the backend daemon (usually it then uses >6 samples to

@@ -81,16 +81,20 @@ static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data)
     uint32_t maxsamples = 0;
     bool sequential_mode = false;
     uint32_t sequential_mode_timeout = 0;
+    const char* sequential_mode_policy = NULL;
     uint32_t ntp_sync_interval = 0;
     uint32_t ntp_retry_interval = 0;
     bool enable = false;
     when_null(time, exit);
-    timezone = amxc_var_constcast(cstring_t, amxd_object_get_param_value(time, "LocalTimeZone"));
+    when_null(data, exit);
+
+    timezone = GET_CHAR(amxd_object_get_param_value(time, "LocalTimeZone"), NULL);
     clients = amxd_object_get_value(uint32_t, time, "ClientNumberOfEntries", NULL);
     servers = amxd_object_get_value(uint32_t, time, "ServerNumberOfEntries", NULL);
     maxsamples = amxd_object_get_value(uint32_t, time, "MaxSamples", NULL);
     sequential_mode = amxd_object_get_value(bool, time, "SequentialMode", NULL);
     sequential_mode_timeout = amxd_object_get_value(uint32_t, time, "SequentialModeTimeout", NULL);
+    sequential_mode_policy = GET_CHAR(amxd_object_get_param_value(time, "SequentialModePolicy"), NULL);
     ntp_sync_interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
     ntp_retry_interval = amxd_object_get_value(uint32_t, time, "NTPRetryInterval", NULL);
     enable = time_dm_get_enable(time);
@@ -103,6 +107,7 @@ static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data)
     amxc_var_add_key(uint32_t, data, "maxsamples", maxsamples);
     amxc_var_add_key(bool, data, "sequential_mode", sequential_mode);
     amxc_var_add_key(uint32_t, data, "sequential_mode_timeout", sequential_mode_timeout);
+    amxc_var_add_key(cstring_t, data, "sequential_mode_policy", sequential_mode_policy);
     amxc_var_add_key(uint32_t, data, "ntp_sync_interval", ntp_sync_interval);
     amxc_var_add_key(uint32_t, data, "ntp_retry_interval", ntp_retry_interval);
 

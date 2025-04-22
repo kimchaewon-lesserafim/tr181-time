@@ -61,6 +61,10 @@
 #define POLL_MAXVALUE 131072
 #define UNSYNCHRONISED 3
 
+#define SERVER_POLICY "Server"
+#define IPV4_POLICY "IPv4"
+#define IPV6_POLICY "IPv6"
+
 typedef struct _ntp_sync_interval_t {
     uint32_t value;
     uint8_t log2value;
@@ -75,6 +79,8 @@ static amxp_timer_t* _reload_delay_timer = NULL;
 static amxp_timer_t* _sync_check_timer = NULL;
 static amxc_llist_t _sources;
 static amxc_llist_it_t* _source_in_use_it = NULL; // iterator of the source currently used
+static amxc_llist_t _policies;
+static amxc_llist_it_t* _policy_in_use_it = NULL;
 
 static void sync_check(uint32_t value) {
     SAH_TRACEZ_INFO(ME, "Sync check within [%ums]", value);
@@ -145,6 +151,16 @@ void sequential_configure(amxc_var_t* data) {
     _source_in_use_it = NULL;
     amxc_llist_init(&_sources);
 
+    amxc_llist_clean(&_policies, amxc_string_list_it_free);
+    _policy_in_use_it = NULL;
+    amxc_llist_init(&_policies);
+
+    amxc_string_t sequential_mode_policy;
+    amxc_string_init(&sequential_mode_policy, 0);
+    amxc_string_set(&sequential_mode_policy, GETP_CHAR(data, "Time.sequential_mode_policy"));
+    amxc_string_split_to_llist(&sequential_mode_policy, &_policies, ',');
+    amxc_string_clean(&sequential_mode_policy);
+
     _sequential_mode = GETP_BOOL(data, "Time.sequential_mode");
     _sequential_mode_timeout = GETP_UINT32(data, "Time.sequential_mode_timeout");
     update_ntp_sync_interval(GETP_UINT32(data, "Time.ntp_sync_interval"));
@@ -204,34 +220,145 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
+static void policy_server_get_next(void) {
+    _source_in_use_it = amxc_llist_it_get_next(_source_in_use_it);
+    if(_source_in_use_it == NULL) {
+        _policy_in_use_it = NULL;
+    }
+}
+
+static void policy_server_ip_get_next(void) {
+    _policy_in_use_it = amxc_llist_it_get_next(_policy_in_use_it);
+    if(_policy_in_use_it == NULL) {
+        /* if it's the end of policy list then loop on sources */
+        _source_in_use_it = amxc_llist_it_get_next(_source_in_use_it);
+        if(_source_in_use_it) {
+            _policy_in_use_it = amxc_llist_it_get_next(amxc_llist_get_first(&_policies));
+        }
+    }
+}
+
+static void policy_ip_get_next(void) {
+    _source_in_use_it = amxc_llist_it_get_next(_source_in_use_it);
+    if(_source_in_use_it == NULL) {
+        /* if it's the end of sources list then loop on policies */
+        _policy_in_use_it = amxc_llist_it_get_next(_policy_in_use_it);
+        if(_policy_in_use_it) {
+            _source_in_use_it = amxc_llist_get_first(&_sources);
+        }
+    }
+}
+
+static void policy_init(const amxc_string_t* first_policy) {
+    _policy_in_use_it = amxc_llist_get_first(&_policies);
+    _source_in_use_it = amxc_llist_get_first(&_sources);
+    /* if the first priority element is "Server", we need to start from the next one if it exists */
+    if((strcmp(amxc_string_get(first_policy, 0), SERVER_POLICY) == 0) && (amxc_llist_it_get_next(_policy_in_use_it) != NULL)) {
+        _policy_in_use_it = amxc_llist_it_get_next(_policy_in_use_it);
+    }
+}
+
+static int policy_get_next(void) {
+    int ret = -1;
+    amxc_string_t* first_policy = NULL;
+    amxc_string_t* policy_in_use = NULL;
+
+    if(amxc_llist_is_empty(&_policies) == true) {
+        SAH_TRACEZ_APP_INFO(ME, "Policy's list empty, do nothing");
+        goto exit;
+    }
+
+    if(amxc_llist_is_empty(&_sources) == true) {
+        SAH_TRACEZ_APP_INFO(ME, "Source's list empty, do nothing");
+        goto exit;
+    }
+
+    first_policy = amxc_llist_it_get_data(amxc_llist_get_first(&_policies), amxc_string_t, it);
+    when_true_trace(amxc_string_is_empty(first_policy), exit, ERROR, "First policy element null or empty");
+
+    if(_policy_in_use_it) {
+        policy_in_use = amxc_llist_it_get_data(_policy_in_use_it, amxc_string_t, it);
+        when_true_trace(amxc_string_is_empty(policy_in_use), exit, ERROR, "Policy element null or empty");
+
+        /* if SequentialModePolicy="Server" */
+        if(strcmp(amxc_string_get(policy_in_use, 0), SERVER_POLICY) == 0) {
+            policy_server_get_next();
+        } else if(strcmp(amxc_string_get(first_policy, 0), SERVER_POLICY) == 0) {
+            /* if SequentialModePolicy="Server,IPvX,IPvY" */
+            policy_server_ip_get_next();
+        } else {
+            /* if SequentialModePolicy="IPvX,IPvY" */
+            policy_ip_get_next();
+        }
+    } else {
+        policy_init(first_policy);
+    }
+
+    ret = 0;
+
+exit:
+    return ret;
+}
+
+static void policy_configure(const char* policy, amxc_string_t* source) {
+    SAH_TRACEZ_IN(ME);
+    const char* old = NULL;
+    const char* new = NULL;
+
+    when_str_empty_trace(policy, exit, ERROR, "policy null or empty");
+    when_true_trace(amxc_string_is_empty(source), exit, ERROR, "source null or empty");
+
+    SAH_TRACEZ_APP_INFO(ME, "Configure policy '%s'", policy);
+
+    if(strcmp(policy, SERVER_POLICY) == 0) {
+        goto exit;
+    }
+
+    old = (strcmp(policy, IPV4_POLICY) == 0) ? " ipv6" : " ipv4";
+    new = (strcmp(policy, IPV4_POLICY) == 0) ? " ipv4" : " ipv6";
+
+    SAH_TRACEZ_APP_INFO(ME, "Remove '%s' from source '%s'", old, amxc_string_get(source, 0));
+    amxc_string_replace(source, old, "", UINT32_MAX);
+    if(amxc_string_search(source, new, 0) == -1) {
+        SAH_TRACEZ_APP_INFO(ME, "Add '%s' to source '%s'", new, amxc_string_get(source, 0));
+        amxc_string_append(source, new, strlen(new));
+    }
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+}
+
 static void active_sources_reload(void) {
     SAH_TRACEZ_IN(ME);
     amxc_string_t* source_in_use = NULL;
+    amxc_string_t* policy_in_use = NULL;
 
     /* stop timers that could trigger a reload */
     amxp_timer_stop(_reload_delay_timer);
     amxp_timer_stop(_sync_check_timer);
     amxp_timer_stop(_ntp_retry_timer);
 
-    if(amxc_llist_is_empty(&_sources) == true) {
-        SAH_TRACEZ_APP_INFO(ME, "Source's list empty, do nothing");
+    if(policy_get_next() != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to find the sequential next step");
         _source_in_use_it = NULL;
+        _policy_in_use_it = NULL;
         goto exit;
     }
 
-    _source_in_use_it = (_source_in_use_it == NULL) ? amxc_llist_get_first(&_sources) : amxc_llist_it_get_next(_source_in_use_it);
-
-    if(_source_in_use_it == NULL) {
+    if(_policy_in_use_it == NULL) {
         remove(ACTIVE_SOURCES_FILE);
         if(chronyc_cmd_reload() != 0) {
             SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
         }
-        SAH_TRACEZ_APP_INFO(ME, "Last source has been used, retry within %d seconds", _ntp_retry_interval);
+        SAH_TRACEZ_APP_INFO(ME, "Last policy has been used, retry within %d seconds", _ntp_retry_interval);
         amxp_timer_start(_ntp_retry_timer, _ntp_retry_interval * 1000);
         goto exit;
     }
 
+    policy_in_use = amxc_llist_it_get_data(_policy_in_use_it, amxc_string_t, it);
     source_in_use = amxc_llist_it_get_data(_source_in_use_it, amxc_string_t, it);
+
+    policy_configure(amxc_string_get(policy_in_use, 0), source_in_use);
     chrony_reload_source(amxc_string_get(source_in_use, 0));
     sync_check(_sequential_mode_timeout);
 exit:
@@ -243,11 +370,16 @@ void sequential_start(void) {
     if(_sequential_mode == false) {
         SAH_TRACEZ_APP_INFO(ME, "Sequential mode disabled");
     } else {
-        SAH_TRACEZ_APP_INFO(ME, "SyncInterval [%us (%u)] - RetryInterval [%ds]", _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_interval);
+        SAH_TRACEZ_APP_INFO(ME, "Timeout[%u] SyncInterval [%us (%u)] - RetryInterval [%ds]", _sequential_mode_timeout, _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_interval);
         SAH_TRACEZ_APP_INFO(ME, "Sources List:");
         amxc_llist_iterate(it, &_sources) {
             amxc_string_t* source = amxc_llist_it_get_data(it, amxc_string_t, it);
             SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(source, 0));
+        }
+        SAH_TRACEZ_APP_INFO(ME, "Policy List:");
+        amxc_llist_iterate(it, &_policies) {
+            amxc_string_t* policy = amxc_llist_it_get_data(it, amxc_string_t, it);
+            SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(policy, 0));
         }
         // wait for chrony daemon to be ready
         SAH_TRACEZ_APP_INFO(ME, "delay first reload for 5s");
@@ -263,6 +395,7 @@ void sequential_stop(void) {
     amxp_timer_stop(_sync_check_timer);
 
     _source_in_use_it = NULL;
+    _policy_in_use_it = NULL;
 
     remove(ACTIVE_SOURCES_FILE);
     SAH_TRACEZ_OUT(ME);
@@ -295,6 +428,7 @@ void sequential_init(void) {
     when_failed_trace(amxp_timer_new(&_reload_delay_timer, _reload_delay_timer_timeout, NULL), exit, ERROR, "Failed to create reload delay timer");
     when_failed_trace(amxp_timer_new(&_sync_check_timer, _sync_check_timer_timeout, NULL), exit, ERROR, "Failed to create sync check timer");
     amxc_llist_init(&_sources);
+    amxc_llist_init(&_policies);
 exit:
     SAH_TRACEZ_OUT(ME);
 }
@@ -305,5 +439,6 @@ void sequential_exit(void) {
     amxp_timer_delete(&_reload_delay_timer);
     amxp_timer_delete(&_sync_check_timer);
     amxc_llist_clean(&_sources, amxc_string_list_it_free);
+    amxc_llist_clean(&_policies, amxc_string_list_it_free);
     SAH_TRACEZ_OUT(ME);
 }

@@ -60,6 +60,10 @@ int main(void) {
         cmocka_unit_test(test_sequential_mode_simple_reload),
         cmocka_unit_test(test_sequential_mode_with_tracking_always_synchronized),
         cmocka_unit_test(test_sequential_mode_with_tracking_always_unsynchronized),
+        cmocka_unit_test(test_sequential_mode_policy_server_ipv4_ipv6),
+        cmocka_unit_test(test_sequential_mode_policy_server_ipv6_ipv4),
+        cmocka_unit_test(test_sequential_mode_policy_ipv4_ipv6),
+        cmocka_unit_test(test_sequential_mode_policy_ipv6_ipv4),
     };
     return cmocka_run_group_tests(tests, test_sequential_setup, test_sequential_teardown);
 }

@@ -72,7 +72,10 @@ typedef struct _ntp_sync_interval_t {
 
 static bool _sequential_mode = false;
 static uint32_t _sequential_mode_timeout = 0;
-static uint32_t _ntp_retry_interval = 0;
+static uint32_t _retry_interval = 0;
+static uint32_t _ntp_retry_min_interval = 0;
+static uint32_t _ntp_retry_max_interval = 0;
+static uint32_t _ntp_retry_interval_multiplier = 0;
 static ntp_sync_interval_t _ntp_sync_interval = {.value = 64, .log2value = 6};
 static amxp_timer_t* _ntp_retry_timer = NULL;
 static amxp_timer_t* _reload_delay_timer = NULL;
@@ -131,6 +134,7 @@ static bool is_ntp_synchronised(void) {
     SAH_TRACEZ_INFO(ME, "leap status [%u] - all sources timeout [%s]", leap_status, all_sources_timeout ? "yes" : "no");
     if((leap_status != UNSYNCHRONISED) && (all_sources_timeout == false)) {
         is_sync = true;
+        _retry_interval = 0;
     }
 
 exit:
@@ -145,6 +149,7 @@ static const char* get_source_type(const char* source) {
 
 void sequential_configure(amxc_var_t* data) {
     SAH_TRACEZ_IN(ME);
+    _retry_interval = 0;
     amxc_var_t* time_clients = NULL;
 
     amxc_llist_clean(&_sources, amxc_string_list_it_free);
@@ -164,7 +169,9 @@ void sequential_configure(amxc_var_t* data) {
     _sequential_mode = GETP_BOOL(data, "Time.sequential_mode");
     _sequential_mode_timeout = GETP_UINT32(data, "Time.sequential_mode_timeout");
     update_ntp_sync_interval(GETP_UINT32(data, "Time.ntp_sync_interval"));
-    _ntp_retry_interval = GETP_UINT32(data, "Time.ntp_retry_interval");
+    _ntp_retry_min_interval = GETP_UINT32(data, "Time.ntp_retry_min_interval");
+    _ntp_retry_max_interval = GETP_UINT32(data, "Time.ntp_retry_max_interval");
+    _ntp_retry_interval_multiplier = GETP_UINT32(data, "Time.ntp_retry_interval_multiplier");
 
     time_clients = GET_ARG(data, "Clients");
     amxc_var_for_each(client, time_clients) {
@@ -350,8 +357,19 @@ static void active_sources_reload(void) {
         if(chronyc_cmd_reload() != 0) {
             SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
         }
-        SAH_TRACEZ_APP_INFO(ME, "Last policy has been used, retry within %d seconds", _ntp_retry_interval);
-        amxp_timer_start(_ntp_retry_timer, _ntp_retry_interval * 1000);
+
+        if(_retry_interval > 0) {
+            _retry_interval = _retry_interval * _ntp_retry_interval_multiplier / 1000;
+        } else {
+            _retry_interval = _ntp_retry_min_interval;
+        }
+
+        if(_retry_interval > _ntp_retry_max_interval) {
+            _retry_interval = _ntp_retry_max_interval;
+        }
+
+        SAH_TRACEZ_APP_INFO(ME, "Last policy has been used, retry within %u seconds", _retry_interval);
+        amxp_timer_start(_ntp_retry_timer, _retry_interval * 1000);
         goto exit;
     }
 
@@ -370,7 +388,8 @@ void sequential_start(void) {
     if(_sequential_mode == false) {
         SAH_TRACEZ_APP_INFO(ME, "Sequential mode disabled");
     } else {
-        SAH_TRACEZ_APP_INFO(ME, "Timeout[%u] SyncInterval [%us (%u)] - RetryInterval [%ds]", _sequential_mode_timeout, _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_interval);
+        SAH_TRACEZ_APP_INFO(ME, "Timeout[%u] SyncInterval [%us (%u)] - RetryMinimumWaitInterval [%us], RetryMaximumWaitInterval [%us], RetryIntervalMultiplier [%u]",
+                            _sequential_mode_timeout, _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_min_interval, _ntp_retry_max_interval, _ntp_retry_interval_multiplier);
         SAH_TRACEZ_APP_INFO(ME, "Sources List:");
         amxc_llist_iterate(it, &_sources) {
             amxc_string_t* source = amxc_llist_it_get_data(it, amxc_string_t, it);
@@ -394,6 +413,7 @@ void sequential_stop(void) {
     amxp_timer_stop(_ntp_retry_timer);
     amxp_timer_stop(_sync_check_timer);
 
+    _retry_interval = 0;
     _source_in_use_it = NULL;
     _policy_in_use_it = NULL;
 

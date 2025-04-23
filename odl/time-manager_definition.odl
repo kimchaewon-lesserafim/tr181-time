@@ -67,12 +67,35 @@
         }
 
         /**
-        * The interval used when NTP Synchronizations using all servers fail.
+        * Configures the initial interval when NTP Synchronizations using all servers fail.
         * After this interval, a NTP Synchronization retry will start using the first server.
         * Value in seconds
         * @version 1.0
         */
-        %protected uint32 NTPRetryInterval = 30;
+        %protected uint32 NTPRetryMinimumWaitInterval {
+            on action validate call check_minimum 1;
+            default 30;
+        }
+
+        /**
+        * Configures the maximum interval when NTP Synchronizations using all servers fail.
+        * Value in seconds
+        * @version 1.0
+        */
+        %protected uint32 NTPRetryMaximumWaitInterval {
+            on action validate call check_minimum 1;
+            default 30;
+        }
+
+        /**
+        * Configures the retry interval multiplier.
+        * This value is expressed in units of 0.001, so for example a value of 2000 will result in the retry interval being doubled each time.
+        * @version 1.0
+        */
+        %protected uint32 NTPRetryIntervalMultiplier {
+            on action validate call check_range [1000, 65535];
+            default 1000;
+        }
 
          /**
          * Enables or disables all the NTP or SNTP time clients and servers.

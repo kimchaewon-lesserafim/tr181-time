@@ -64,6 +64,7 @@ int main(void) {
         cmocka_unit_test(test_sequential_mode_policy_server_ipv6_ipv4),
         cmocka_unit_test(test_sequential_mode_policy_ipv4_ipv6),
         cmocka_unit_test(test_sequential_mode_policy_ipv6_ipv4),
+        cmocka_unit_test(test_sequential_mode_retry_interval_policy),
     };
     return cmocka_run_group_tests(tests, test_sequential_setup, test_sequential_teardown);
 }

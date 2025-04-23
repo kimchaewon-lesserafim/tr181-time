@@ -66,7 +66,8 @@ int test_sequential_teardown(UNUSED void** state) {
 }
 
 static void test_sequential_mode_configure(bool enable, uint32_t timeout, const char* policy, uint32_t sync_interval,
-                                           uint32_t retry_interval, bool client_enable, bool iburst, unsigned int nb_servers, ...) {
+                                           uint32_t ntp_retry_min_interval, uint32_t ntp_retry_max_interval, uint32_t ntp_retry_interval_multiplier,
+                                           bool client_enable, bool iburst, unsigned int nb_servers, ...) {
     unsigned int i;
     sequential_stop();
 
@@ -80,7 +81,9 @@ static void test_sequential_mode_configure(bool enable, uint32_t timeout, const 
     amxc_var_add_key(uint32_t, Time, "sequential_mode_timeout", timeout);
     amxc_var_add_key(cstring_t, Time, "sequential_mode_policy", policy);
     amxc_var_add_key(uint32_t, Time, "ntp_sync_interval", sync_interval);
-    amxc_var_add_key(uint32_t, Time, "ntp_retry_interval", retry_interval);
+    amxc_var_add_key(uint32_t, Time, "ntp_retry_min_interval", ntp_retry_min_interval);
+    amxc_var_add_key(uint32_t, Time, "ntp_retry_max_interval", ntp_retry_max_interval);
+    amxc_var_add_key(uint32_t, Time, "ntp_retry_interval_multiplier", ntp_retry_interval_multiplier);
 
     if(client_enable) {
         amxc_var_t* Clients = amxc_var_add_key(amxc_htable_t, &data, "Clients", NULL);
@@ -108,14 +111,14 @@ static void test_sequential_mode_configure(bool enable, uint32_t timeout, const 
 }
 
 void test_sequential_mode_disable(UNUSED void** state) {
-    test_sequential_mode_configure(false, 10000, "Server", 64, 30, false, false, 0);
+    test_sequential_mode_configure(false, 10000, "Server", 64, 30, 30, 1000, false, false, 0);
     sequential_start();
     /* sequential mode disabled, source shouldn't exit */
     uti_assert_source_doesnt_exist();
 }
 
 void test_sequential_mode_with_empty_client_servers(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server", 0, 30, false, false, 0);
+    test_sequential_mode_configure(true, 10000, "Server", 0, 30, 30, 1000, false, false, 0);
     sequential_start();
     /* first reload */
     amxut_timer_go_to_future_ms(5000);
@@ -124,7 +127,7 @@ void test_sequential_mode_with_empty_client_servers(UNUSED void** state) {
 }
 
 void test_sequential_mode_simple_reload(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server", 150000, 30, true, false, 1, "0.server.com");
+    test_sequential_mode_configure(true, 10000, "Server", 150000, 30, 30, 1000, true, false, 1, "0.server.com");
     sequential_start();
     /* first reload */
 
@@ -186,7 +189,7 @@ static void mock_chronyc_reload_sources(void) {
 }
 
 void test_sequential_mode_with_tracking_always_synchronized(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.server.com");
+    test_sequential_mode_configure(true, 10000, "Server", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.server.com");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: synchronized, source resolved to one ip, no timeout\n");
@@ -265,7 +268,7 @@ void test_sequential_mode_with_tracking_always_synchronized(UNUSED void** state)
 }
 
 void test_sequential_mode_with_tracking_always_unsynchronized(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+    test_sequential_mode_configure(true, 10000, "Server", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
@@ -376,7 +379,7 @@ void test_sequential_mode_with_tracking_always_unsynchronized(UNUSED void** stat
 }
 
 void test_sequential_mode_policy_server_ipv4_ipv6(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server,IPv4,IPv6", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+    test_sequential_mode_configure(true, 10000, "Server,IPv4,IPv6", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
@@ -520,7 +523,7 @@ void test_sequential_mode_policy_server_ipv4_ipv6(UNUSED void** state) {
 }
 
 void test_sequential_mode_policy_server_ipv6_ipv4(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "Server,IPv6,IPv4", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+    test_sequential_mode_configure(true, 10000, "Server,IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
@@ -664,7 +667,7 @@ void test_sequential_mode_policy_server_ipv6_ipv4(UNUSED void** state) {
 }
 
 void test_sequential_mode_policy_ipv4_ipv6(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "IPv4,IPv6", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+    test_sequential_mode_configure(true, 10000, "IPv4,IPv6", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
@@ -808,7 +811,7 @@ void test_sequential_mode_policy_ipv4_ipv6(UNUSED void** state) {
 }
 
 void test_sequential_mode_policy_ipv6_ipv4(UNUSED void** state) {
-    test_sequential_mode_configure(true, 10000, "IPv6,IPv4", 64, 30, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+    test_sequential_mode_configure(true, 10000, "IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
 
     {
         fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
@@ -945,6 +948,157 @@ void test_sequential_mode_policy_ipv6_ipv4(UNUSED void** state) {
 
         amxut_timer_go_to_future_ms(10000);
         uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_retry_interval_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "Server", 64, 4, 32, 2000, true, true, 1, "0.server.com");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list in 4sec\n");
+
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(4000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list in 8sec\n");
+
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(8000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list in 16sec\n");
+
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(16000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list in 32sec\n");
+
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(32000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** All sources aren't ok, retry with the first source in the list in 32sec\n");
+
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(32000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_doesnt_exist();
 
         amxc_var_clean(&tracking_stdout_var);
         amxc_var_clean(&sources_stdout_var);

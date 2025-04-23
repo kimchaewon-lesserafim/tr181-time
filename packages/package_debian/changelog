@@ -1,3 +1,9 @@
+time-manager (2.11.0) unstable; urgency=medium
+
+  * - [time-manager] Implement sequential mode IP policy
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 23 Apr 2025 12:22:40 +0000
+
 time-manager (2.10.0) unstable; urgency=medium
 
   * - [tr181-time] Time manager should provide X_PRPL-COM_NTPServerSynchronized event

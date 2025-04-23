@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.11.0 - 2025-04-23(12:22:40 +0000)
+
+### Other
+
+- - [time-manager] Implement sequential mode IP policy
+
 ## Release v2.10.0 - 2025-04-18(08:32:52 +0000)
 
 ### Other

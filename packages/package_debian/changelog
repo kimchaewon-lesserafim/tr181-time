@@ -1,3 +1,9 @@
+time-manager (2.12.0) unstable; urgency=medium
+
+  * Implement standard retry mechanism min, max, multiplier in sequential mode
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 13 May 2025 09:56:58 +0000
+
 time-manager (2.11.0) unstable; urgency=medium
 
   * - [time-manager] Implement sequential mode IP policy

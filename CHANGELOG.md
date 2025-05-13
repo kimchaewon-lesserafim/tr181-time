@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.12.0 - 2025-05-13(09:56:58 +0000)
+
+### Other
+
+- Implement standard retry mechanism min, max, multiplier in sequential mode
+
 ## Release v2.11.0 - 2025-04-23(12:22:40 +0000)
 
 ### Other

@@ -45,4 +45,5 @@ DOCDIR ?= $(PREFIX)share/doc/time-manager
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_AMX_TR181_TIME_ORDER ?= 30
+CONFIG_SAH_AMX_TR181_TIME_START_ORDER ?= 30
+CONFIG_SAH_AMX_TR181_TIME_STOP_ORDER ?= 70

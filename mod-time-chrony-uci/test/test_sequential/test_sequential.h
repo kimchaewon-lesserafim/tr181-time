@@ -73,5 +73,10 @@ void test_sequential_mode_policy_server_ipv6_ipv4(void** state);
 void test_sequential_mode_policy_ipv4_ipv6(void** state);
 void test_sequential_mode_policy_ipv6_ipv4(void** state);
 void test_sequential_mode_retry_interval_policy(void** state);
+void test_sequential_mode_no_reset_server_policy(void** state);
+void test_sequential_mode_no_reset_ip_policy(void** state);
+void test_sequential_mode_no_reset_server_ip_policy(void** state);
+void test_sequential_mode_reset_ip_policy(void** state);
+void test_sequential_mode_reset_server_ip_policy(void** state);
 
 #endif // __TEST_SEQUENTIAL_H__

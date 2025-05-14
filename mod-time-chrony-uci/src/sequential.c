@@ -105,6 +105,30 @@ static void update_ntp_sync_interval(uint32_t value) {
     SAH_TRACEZ_INFO(ME, "ntp sync interval set to %u(%u)", _ntp_sync_interval.value, _ntp_sync_interval.log2value);
 }
 
+static void reset_sequential_policy(void) {
+    SAH_TRACEZ_IN(ME);
+    const char* first_policy = NULL;
+    amxc_llist_it_t* first_source_it = amxc_llist_get_first(&_sources);
+    amxc_llist_it_t* first_policy_it = amxc_llist_get_first(&_policies);
+
+    // if we are not on the highest priority source then reset the sequential mode
+    when_false(_source_in_use_it == first_source_it, reset);
+
+    // if we are on the highest priority source and policy then don't reset the sequential mode
+    when_true(_policy_in_use_it == first_policy_it, exit);
+
+    first_policy = amxc_string_get(amxc_llist_it_get_data(first_policy_it, amxc_string_t, it), 0);
+    when_true_trace(first_policy == NULL, exit, ERROR, "First policy element null");
+    when_true((strcmp(first_policy, SERVER_POLICY) == 0) && (_policy_in_use_it == amxc_llist_it_get_next(first_policy_it)), exit);
+
+reset:
+    SAH_TRACEZ_INFO(ME, "Reset the sequential mode");
+    _source_in_use_it = NULL;
+    _policy_in_use_it = NULL;
+exit:
+    SAH_TRACEZ_OUT(ME);
+}
+
 static bool is_ntp_synchronised(void) {
     bool is_sync = false;
     amxc_var_t tracking_result;
@@ -135,6 +159,7 @@ static bool is_ntp_synchronised(void) {
     if((leap_status != UNSYNCHRONISED) && (all_sources_timeout == false)) {
         is_sync = true;
         _retry_interval = 0;
+        reset_sequential_policy();
     }
 
 exit:

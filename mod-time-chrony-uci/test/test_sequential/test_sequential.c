@@ -259,8 +259,8 @@ void test_sequential_mode_with_tracking_always_synchronized(UNUSED void** state)
 
         /* sync check */
         amxut_timer_go_to_future_ms(10000);
-        /* source should be changed since the previous one couldn't be used */
-        uti_assert_source_correct("server 1.server.com iburst minpoll 6 maxpoll 6");
+        /* secondary source couldn't be used, restart from the highest priority source */
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
 
         amxc_var_clean(&tracking_stdout_var);
         amxc_var_clean(&sources_stdout_var);
@@ -1099,6 +1099,318 @@ void test_sequential_mode_retry_interval_policy(UNUSED void** state) {
 
         amxut_timer_go_to_future_ms(10000);
         uti_assert_source_doesnt_exist();
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_no_reset_server_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "Server", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.server.com");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: synchronized, source resolved to one ip, no timeout\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+    }
+    {
+        fprintf(stdout, " ** Check still sync with\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, true);
+        mock_chronyc_reload_sources();
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_no_reset_ip_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.server.com");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: synchronized, source resolved to one ip, no timeout\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+    }
+    {
+        fprintf(stdout, " ** Check still sync with\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, true);
+        mock_chronyc_reload_sources();
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_no_reset_server_ip_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "Server,IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.server.com");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: synchronized, source resolved to one ip, no timeout\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+    }
+    {
+        fprintf(stdout, " ** Check still sync with\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, true);
+        mock_chronyc_reload_sources();
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv4");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_reset_ip_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** chrony return un unsynchronized NTP leap status\n");
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 1.north-america.pool.ntp.org iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** chrony return un unsynchronized NTP leap status\n");
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv4");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Let's say synchronization is ok now\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv4");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, true);
+        mock_chronyc_reload_sources();
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+}
+
+void test_sequential_mode_reset_server_ip_policy(UNUSED void** state) {
+    test_sequential_mode_configure(true, 10000, "Server,IPv6,IPv4", 64, 30, 30, 1000, true, true, 3, "0.pool.com", "0.server.com", "1.north-america.pool.ntp.org");
+
+    {
+        fprintf(stdout, " ** Prepare chrony reply: unsynchronized, for every source\n");
+
+        mock_chronyc_reload_sources();
+
+        sequential_start();
+        /* first reload */
+        amxut_timer_go_to_future_ms(5000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
+    }
+    {
+        fprintf(stdout, " ** Chrony return un unsynchronized NTP leap status\n");
+
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv4");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** chrony return un unsynchronized NTP leap status\n");
+        /* sync check */
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Not synchronised");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+        mock_chronyc_reload_sources();
+
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Let's say synchronization is ok now\n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, false);
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        uti_assert_source_correct("server 0.server.com iburst minpoll 6 maxpoll 6 ipv6");
+
+        amxc_var_clean(&tracking_stdout_var);
+        amxc_var_clean(&sources_stdout_var);
+    }
+    {
+        fprintf(stdout, " ** Simulate a timeout -- \n");
+
+        amxc_var_t tracking_stdout_var;
+        amxc_var_t sources_stdout_var;
+        mock_chronyc_tracking(&tracking_stdout_var, "Normal");
+        mock_chronyc_sources(&sources_stdout_var, true, true);
+        mock_chronyc_reload_sources();
+
+        /* sync check */
+        amxut_timer_go_to_future_ms(10000);
+        /* not synced anymore due to timeout, check if the next source is in use */
+        uti_assert_source_correct("pool 0.pool.com iburst minpoll 6 maxpoll 6 ipv6");
 
         amxc_var_clean(&tracking_stdout_var);
         amxc_var_clean(&sources_stdout_var);

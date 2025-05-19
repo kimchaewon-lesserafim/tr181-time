@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.12.1 - 2025-05-19(15:33:23 +0000)
+
+### Other
+
+- Sequential mode should restart from the beginning when the synchronization is lost
+
 ## Release v2.12.0 - 2025-05-13(09:56:58 +0000)
 
 ### Other

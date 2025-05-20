@@ -57,6 +57,7 @@
 #include <math.h>
 
 #define ME "sequential"
+#define MAX_LINE_LENGTH 2048
 #define POLL_MINVALUE 64
 #define POLL_MAXVALUE 131072
 #define UNSYNCHRONISED 3
@@ -228,6 +229,30 @@ void sequential_configure(amxc_var_t* data) {
     SAH_TRACEZ_OUT(ME);
 }
 
+static bool is_current_source(const char* source) {
+
+    bool res = false;
+    char current[MAX_LINE_LENGTH + 1];
+    FILE* fptr = fopen(ACTIVE_SOURCES_FILE, "r");
+    when_true(fptr == NULL, exit);
+
+    when_true(fgets(current, sizeof(current), fptr) == NULL, exit);
+
+    current[MAX_LINE_LENGTH] = 0;
+    unsigned int len = strlen(current);
+    if(len && (current[len - 1] == '\n')) {
+        current[len - 1] = 0;
+    }
+
+    res = (strcmp(source, current) == 0);
+
+exit:
+    if(fptr != NULL) {
+        fclose(fptr);
+    }
+    return res;
+}
+
 static void chrony_reload_source(const char* source) {
     SAH_TRACEZ_IN(ME);
     FILE* fptr = NULL;
@@ -235,6 +260,15 @@ static void chrony_reload_source(const char* source) {
     when_str_empty_trace(source, exit, ERROR, "Source null or empty");
 
     SAH_TRACEZ_APP_INFO(ME, "Reload source: %s", source);
+
+    /* if we want to reload the same source, we need first to reload an empty source file. */
+    if(is_current_source(source) == true) {
+        SAH_TRACEZ_APP_INFO(ME, "Reset source list before reloading the same source");
+        remove(ACTIVE_SOURCES_FILE);
+        if(chronyc_cmd_reload() != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to reload sources");
+        }
+    }
 
     fptr = fopen(ACTIVE_SOURCES_FILE, "w");
     when_null_trace(fptr, exit, ERROR, "Failed to open %s", ACTIVE_SOURCES_FILE);

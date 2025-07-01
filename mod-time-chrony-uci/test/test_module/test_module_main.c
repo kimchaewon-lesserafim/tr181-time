@@ -74,6 +74,10 @@ int main(void) {
         cmocka_unit_test(test_service_running),
         cmocka_unit_test(test_service_terminate),
         cmocka_unit_test(test_service_state),
+        cmocka_unit_test(test_get_closest_supported_ntp_sync_interval_value_match),
+        cmocka_unit_test(test_get_closest_supported_ntp_sync_interval_value_default),
+        cmocka_unit_test(test_get_closest_supported_ntp_sync_interval_value_prefers_below),
+        cmocka_unit_test(test_get_closest_supported_ntp_sync_interval_value_prefers_above),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

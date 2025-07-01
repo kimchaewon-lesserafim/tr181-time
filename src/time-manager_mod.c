@@ -392,3 +392,16 @@ int mod_time_reload_sources(amxc_var_t* data, amxc_var_t* res) {
 exit:
     return ret;
 }
+
+int mod_time_get_closest_supported_ntp_sync_interval(amxc_var_t* data, amxc_var_t* res) {
+    int ret = -1;
+    const char* module = mod_time_get_module();
+
+    when_str_empty_trace(module, exit, ERROR, "Can't find module");
+    when_failed_trace(mod_time_execute_function("get-closest-supported-ntp_sync-interval", module, data, res),
+                      exit, ERROR, "Failed to execute: get-closest-supported-ntp_sync-interval");
+    ret = 0;
+
+exit:
+    return ret;
+}

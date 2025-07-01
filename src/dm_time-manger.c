@@ -268,3 +268,49 @@ exit:
     return;
 }
 
+amxd_status_t _set_closest_supported_ntp_sync_interval(amxd_object_t* object,
+                                                       amxd_param_t* param,
+                                                       amxd_action_t reason,
+                                                       const amxc_var_t* const args,
+                                                       UNUSED amxc_var_t* const retval,
+                                                       UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t ret;
+    amxc_var_t data;
+    amxc_var_t interval;
+    uint32_t closest_interval = 0;
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_init(&interval);
+    amxc_var_set_type(&interval, AMXC_VAR_ID_UINT32);
+
+    when_null_trace(object, exit, ERROR, "Object given is null");
+    when_null_trace(param, exit, ERROR, "Param given is null");
+    when_true_status(reason != action_param_write,
+                     exit,
+                     status = amxd_status_function_not_implemented);
+
+    closest_interval = amxc_var_dyncast(uint32_t, args);
+
+    amxc_var_add_key(uint32_t, &data, "interval", amxc_var_dyncast(uint32_t, args));
+    if(mod_time_get_closest_supported_ntp_sync_interval(&data, &ret) == 0) {
+        closest_interval = GETP_UINT32(&ret, "closest_interval");
+    }
+
+    amxc_var_set(uint32_t, &interval, closest_interval);
+
+    status = amxd_action_param_write(object, param, reason, &interval, retval, NULL);
+    when_failed_trace(status, exit, ERROR, "Failed to write param");
+
+    status = amxd_status_ok;
+
+exit:
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&interval);
+    return status;
+}

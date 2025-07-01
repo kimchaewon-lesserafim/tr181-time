@@ -99,6 +99,7 @@ static AMXM_CONSTRUCTOR dummy_module_start(void) {
     amxm_module_add_function(mod, "service-start", dummy_func);
     amxm_module_add_function(mod, "service-terminate", dummy_func);
     amxm_module_add_function(mod, "service-state", dummy_func);
+    amxm_module_add_function(mod, "get-closest-supported-ntp_sync-interval", dummy_func);
 
     return 0;
 }

@@ -84,6 +84,7 @@ amxo_parser_t* test_get_parser(void);
 bool test_time_enable_is(const bool state);
 void test_time_set_enable(bool state);
 void test_time_set_status(const char* value);
+void test_time_set_ntp_sync_interval(uint32_t interval);
 void test_time_server_set_enable(bool state, uint32_t index);
 void test_time_client_set_enable(bool state, uint32_t index);
 

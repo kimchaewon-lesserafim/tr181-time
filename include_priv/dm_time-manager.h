@@ -110,9 +110,16 @@ amxd_status_t _read_current_local_time(amxd_object_t* object,
                                        amxc_var_t* const retval,
                                        void* priv);
 
+amxd_status_t _set_closest_supported_ntp_sync_interval(amxd_object_t* object,
+                                                       amxd_param_t* param,
+                                                       amxd_action_t reason,
+                                                       const amxc_var_t* const args,
+                                                       amxc_var_t* const retval,
+                                                       void* priv);
 void _count_changed(const char* const event_name,
                     const amxc_var_t* const event_data,
                     void* const priv);
+
 #ifdef __cplusplus
 }
 #endif

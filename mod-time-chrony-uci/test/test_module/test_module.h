@@ -68,5 +68,9 @@ void test_service_state(void** state);
 void test_service_running(void** state);
 void test_service_terminate(void** state);
 void test_update_ntp_config(void** state);
+void test_get_closest_supported_ntp_sync_interval_value_match(void** state);
+void test_get_closest_supported_ntp_sync_interval_value_default(void** state);
+void test_get_closest_supported_ntp_sync_interval_value_prefers_below(void** state);
+void test_get_closest_supported_ntp_sync_interval_value_prefers_above(void** state);
 
 #endif // __TEST_MODULE_H__

@@ -144,3 +144,86 @@ void test_update_ntp_config(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
+
+void test_get_closest_supported_ntp_sync_interval_value_default(UNUSED void** state) {
+    amxc_var_t ret;
+    amxc_var_t data;
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl",
+                                           "get-closest-supported-ntp_sync-interval",
+                                           &data, &ret), 0);
+    handle_events();
+
+    assert_int_equal(GETP_UINT32(&ret, "closest_interval"), 64);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+}
+
+void test_get_closest_supported_ntp_sync_interval_value_match(UNUSED void** state) {
+    amxc_var_t ret;
+    amxc_var_t data;
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(int32_t, &data, "interval", 8192);
+
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl",
+                                           "get-closest-supported-ntp_sync-interval",
+                                           &data, &ret), 0);
+    handle_events();
+
+    assert_int_equal(GETP_UINT32(&ret, "closest_interval"), 8192);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+}
+
+void test_get_closest_supported_ntp_sync_interval_value_prefers_below(UNUSED void** state) {
+    amxc_var_t ret;
+    amxc_var_t data;
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(int32_t, &data, "interval", 620);
+
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl",
+                                           "get-closest-supported-ntp_sync-interval",
+                                           &data, &ret), 0);
+    handle_events();
+
+    assert_int_equal(GETP_UINT32(&ret, "closest_interval"), 512);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+}
+
+void test_get_closest_supported_ntp_sync_interval_value_prefers_above(UNUSED void** state) {
+    amxc_var_t ret;
+    amxc_var_t data;
+
+    amxc_var_init(&ret);
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(int32_t, &data, "interval", 120000);
+
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl",
+                                           "get-closest-supported-ntp_sync-interval",
+                                           &data, &ret), 0);
+    handle_events();
+
+    assert_int_equal(GETP_UINT32(&ret, "closest_interval"), 131072);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+}

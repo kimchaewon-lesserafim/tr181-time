@@ -160,6 +160,90 @@ static int get_ntp_server(UNUSED const char* function_name,
     return ntp_state_get_sync_server(ret, address);
 }
 
+/**
+ * @brief Computes the absolute difference between two 32-bit unsigned integers.
+ *
+ * This function returns the non-negative difference between `a` and `b`.
+ * It avoids integer underflow by comparing the values and subtracting the smaller from the larger.
+ *
+ * @param a First 32-bit unsigned integer.
+ * @param b Second 32-bit unsigned integer.
+ * @return The absolute difference between `a` and `b`.
+ */
+static inline uint32_t uint32_abs_diff(uint32_t a, uint32_t b) {
+    return (a > b) ? (a - b) : (b - a);
+}
+
+/**
+ * @brief Finds the closest supported NTP sync interval to a given value.
+ *
+ * This function takes an input interval value from the `args` parameter and
+ * determines the closest supported interval from a predefined, ordered list of
+ * intervals. If the input value is zero or not provided, the default interval
+ * of 64 is used.
+ *
+ * The result is returned in the `ret` parameter as a hashtable with the key
+ * `"closest_interval"` mapped to the selected value.
+ *
+ * @param[in] function_name Unused parameter (for compatibility or logging).
+ * @param[in] args A variant containing the input interval under the key `"interval"`.
+ *                 The type must be `uint32_t`.
+ * @param[out] ret A variant that will be set to a hashtable containing the result
+ *                 under the key `"closest_interval"`.
+ *
+ * @retval 0 if the closest interval was successfully determined and stored in `ret`.
+ * @retval -1 if `ret` is NULL or the operation failed.
+ *
+ * @note The list of supported intervals is:
+ *       64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072.
+ *
+ * @warning The caller must ensure `ret` is a valid pointer.
+ */
+static int get_closest_supported_ntp_sync_interval(UNUSED const char* function_name,
+                                                   amxc_var_t* args,
+                                                   amxc_var_t* ret) {
+
+    static const uint32_t supported_ordered_intervals[] = { 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072};
+    static const size_t num_values = sizeof(supported_ordered_intervals) / sizeof(supported_ordered_intervals[0]);
+
+    int retval = -1;
+    uint32_t interval = 0;
+    uint32_t closest_interval = 0;
+    uint32_t min_diff = 0;
+
+    when_null(ret, exit);
+
+    interval = GET_UINT32(args, "interval");
+    if(interval == 0) {
+        closest_interval = supported_ordered_intervals[0]; // default value is 64
+        retval = 0;
+        goto exit;
+    }
+
+    closest_interval = supported_ordered_intervals[0];
+    min_diff = uint32_abs_diff(interval, supported_ordered_intervals[0]);
+
+    for(size_t i = 1; i < num_values; ++i) {
+        uint32_t diff = uint32_abs_diff(interval, supported_ordered_intervals[i]);
+        if(diff < min_diff) {
+            min_diff = diff;
+            closest_interval = supported_ordered_intervals[i];
+        } else {
+            break;
+        }
+    }
+
+    retval = 0;
+
+exit:
+    if(retval == 0) {
+        amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(uint32_t, ret, "closest_interval", closest_interval);
+    }
+
+    return retval;
+}
+
 static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
@@ -172,6 +256,7 @@ static AMXM_CONSTRUCTOR chrony_uci_module_start(void) {
     amxm_module_add_function(mod, "service-terminate", service_terminate);
     amxm_module_add_function(mod, "service-state", service_state);
     amxm_module_add_function(mod, "get-ntp-server", get_ntp_server);
+    amxm_module_add_function(mod, "get-closest-supported-ntp_sync-interval", get_closest_supported_ntp_sync_interval);
 
     sequential_init();
     return 0;

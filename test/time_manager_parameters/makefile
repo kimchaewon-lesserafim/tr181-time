@@ -14,7 +14,8 @@ WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP = amxp_proc_ctrl_new \
             amxp_proc_ctrl_start \
             amxp_proc_ctrl_stop \
-            amxp_proc_ctrl_delete
+            amxp_proc_ctrl_delete \
+            mod_time_get_closest_supported_ntp_sync_interval
 
 MOCK_WRAP_NETMODEL = --wrap=create_intf_info,--wrap=update_intf_info,--wrap=get_state_intf
 

@@ -95,6 +95,8 @@ int mod_time_service_state(amxc_var_t* data, amxc_var_t* ret);
 int mod_time_service_running(amxc_var_t* data, amxc_var_t* ret);
 int mod_time_reload_sources(amxc_var_t* data, amxc_var_t* ret);
 
+int mod_time_get_closest_supported_ntp_sync_interval(amxc_var_t* data, amxc_var_t* res);
+
 #ifdef __cplusplus
 }
 #endif

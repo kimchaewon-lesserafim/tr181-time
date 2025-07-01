@@ -72,7 +72,6 @@
 #include <amxd/amxd_types.h>
 
 #include "common/time-manager_types.h"
-
 #include <mock_mod.h>
 
 int __wrap_mod_time_service_state(UNUSED amxc_var_t* data, amxc_var_t* result) {
@@ -88,4 +87,13 @@ exit:
     return (int) mock();
 }
 
+int __wrap_mod_time_get_closest_supported_ntp_sync_interval(UNUSED amxc_var_t* data, amxc_var_t* result) {
+    amxc_var_t* expected_result = NULL;
 
+    expected_result = (amxc_var_t*) mock();
+    if(result != NULL) {
+        amxc_var_copy(result, expected_result);
+    }
+
+    return (int) mock();
+}

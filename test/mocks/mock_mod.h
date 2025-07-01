@@ -79,6 +79,7 @@ extern "C"
 **********************************************************/
 
 int __wrap_mod_time_service_state(amxc_var_t* data, amxc_var_t* res);
+int __wrap_mod_time_get_closest_supported_ntp_sync_interval(amxc_var_t* data, amxc_var_t* result);
 
 #ifdef __cplusplus
 }

@@ -60,11 +60,15 @@
 #include "test_utils.h"
 #include "test_parameters_change.h"
 #include "test_status_parameter.h"
+#include "test_ntpsyncinterval_parameter.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_time_plugin_can_be_toggled),
-        cmocka_unit_test(test_status_parameter)
+        cmocka_unit_test(test_status_parameter),
+        cmocka_unit_test(test_ntpsyncinterval_parameter),
+        cmocka_unit_test(test_ntpsyncinterval_parameter_return_closest_value),
+        cmocka_unit_test(test_ntpsyncinterval_parameter_return_error),
     };
     return cmocka_run_group_tests(tests, test_time_plugin_setup, test_time_plugin_teardown);
 }

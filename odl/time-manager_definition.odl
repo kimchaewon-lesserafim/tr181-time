@@ -58,11 +58,14 @@
         /**
         * The interval after which a NTP Synchronization will be triggered.
         * Value in seconds
-        * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072
+        * If a custom value is provided, it will be automatically adjusted to the closest supported interval from the predefined list below.
+        * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072.
+        * Note: - If the provided value is not in the list, the closest supported value is selected.
+        *       - These values are supported only when the mod-time-chrony-uci module is used; they are therefore module-dependent.
         * @version 1.0
         */
         %protected uint32 NTPSyncInterval {
-            on action validate call check_enum [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+            on action write call set_closest_supported_ntp_sync_interval;
             default 64;
         }
 

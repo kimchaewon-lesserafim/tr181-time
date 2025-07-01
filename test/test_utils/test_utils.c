@@ -121,6 +121,9 @@ int test_time_plugin_setup(UNUSED void** state) {
     amxut_resolve_function("server_changed", _server_changed);
     amxut_resolve_function("server_interface_changed", _server_interface_changed);
     amxut_resolve_function("count_changed", _count_changed);
+    amxut_resolve_function("set_closest_supported_ntp_sync_interval", _set_closest_supported_ntp_sync_interval);
+
+    will_return_maybe(__wrap_mod_time_get_closest_supported_ntp_sync_interval, NULL);
 
     amxut_dm_load_odl(test_odl_defs);
 
@@ -171,6 +174,20 @@ void test_time_set_status(const char* value) {
     amxd_trans_select_pathf(&transaction, "Time.");
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
     amxd_trans_set_value(cstring_t, &transaction, "Status", value);
+    amxd_trans_apply(&transaction, dm);
+    test_time_handle_events();
+
+    amxd_trans_clean(&transaction);
+}
+
+void test_time_set_ntp_sync_interval(uint32_t interval) {
+    amxd_dm_t* dm = test_get_dm();
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+
+    amxd_trans_select_pathf(&transaction, "Time.");
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_set_value(uint32_t, &transaction, "NTPSyncInterval", interval);
     amxd_trans_apply(&transaction, dm);
     test_time_handle_events();
 

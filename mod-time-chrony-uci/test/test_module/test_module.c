@@ -137,7 +137,7 @@ void test_update_ntp_config(UNUSED void** state) {
     amxc_var_new(&data);
 
     time_create_dummy_variant(data);
-    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "update-ntp-config", data, &ret), 0);
+    assert_int_equal(amxm_execute_function("target_module", "time-ctrl", "update-ntp-config", data, &ret), -1);
     handle_events();
 
     amxc_var_delete(&data);

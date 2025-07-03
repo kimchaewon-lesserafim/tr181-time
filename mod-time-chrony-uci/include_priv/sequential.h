@@ -72,11 +72,14 @@ extern "C"
 #define ACTIVE_SOURCES_FILE "/var/chrony/source/active.sources"
 #endif
 
+void sequential_enable(bool state);
 void sequential_configure(amxc_var_t* data);
 void sequential_start(void);
 void sequential_stop(void);
 void sequential_init(void);
 void sequential_exit(void);
+bool sequential_is_enabled(void);
+bool sequential_is_running(void);
 
 #ifdef __cplusplus
 }

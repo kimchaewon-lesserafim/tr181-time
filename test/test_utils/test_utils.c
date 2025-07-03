@@ -120,7 +120,7 @@ int test_time_plugin_setup(UNUSED void** state) {
     amxut_resolve_function("server_added", _server_added);
     amxut_resolve_function("server_changed", _server_changed);
     amxut_resolve_function("server_interface_changed", _server_interface_changed);
-    amxut_resolve_function("count_changed", _count_changed);
+    amxut_resolve_function("update_and_apply_config", _update_and_apply_config);
     amxut_resolve_function("set_closest_supported_ntp_sync_interval", _set_closest_supported_ntp_sync_interval);
 
     will_return_maybe(__wrap_mod_time_get_closest_supported_ntp_sync_interval, NULL);

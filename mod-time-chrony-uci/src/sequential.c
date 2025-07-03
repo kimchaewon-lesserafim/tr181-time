@@ -72,6 +72,7 @@ typedef struct _ntp_sync_interval_t {
 } ntp_sync_interval_t;
 
 static bool _sequential_mode = false;
+static bool _sequential_is_running = false;
 static uint32_t _sequential_mode_timeout = 0;
 static uint32_t _retry_interval = 0;
 static uint32_t _ntp_retry_min_interval = 0;
@@ -173,6 +174,25 @@ static const char* get_source_type(const char* source) {
     return strstr(source, ".pool.") != NULL ? "pool" : "server";
 }
 
+/**
+ * @brief Enables or disables the sequential mode.
+ *
+ * Sets the internal state that tracks whether sequential mode is enabled or not.
+ *
+ * @param state Set to `true` to enable sequential mode, or `false` to disable it.
+ */
+void sequential_enable(bool state) {
+    _sequential_mode = state;
+}
+
+/**
+ * @brief Configures the sequential mode using the provided variant data.
+ *
+ * This function updates the sequentiall mode time server configuration based on the values
+ * contained in the given variant.
+ *
+ * @param data Pointer to a amxc_var_t holding the configuration data.
+ */
 void sequential_configure(amxc_var_t* data) {
     SAH_TRACEZ_IN(ME);
     _retry_interval = 0;
@@ -442,27 +462,56 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
+/**
+ * @brief Checks whether the sequential mode is enabled.
+ *
+ * This function returns if sequential mode is enabled.
+ *
+ * @retval true  if sequential mode is enabled.
+ * @retval false if sequential mode is disabled.
+ */
+bool sequential_is_enabled(void) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_APP_INFO(ME, "Sequential mode is enabled: %s", _sequential_mode ? "true":"false");
+    return _sequential_mode;
+    SAH_TRACEZ_OUT(ME);
+}
+
+/**
+ * @brief Checks whether the sequential mode is currently running.
+ *
+ * This function returns the current state of the sequential mode.
+ *
+ * @retval true  if sequential mode is running.
+ * @retval false if sequential mode is not running.
+ */
+bool sequential_is_running(void) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_APP_INFO(ME, "Sequential mode is running: %s", _sequential_is_running ? "true":"false");
+    return _sequential_is_running;
+    SAH_TRACEZ_OUT(ME);
+}
+
 void sequential_start(void) {
     SAH_TRACEZ_IN(ME);
-    if(_sequential_mode == false) {
-        SAH_TRACEZ_APP_INFO(ME, "Sequential mode disabled");
-    } else {
-        SAH_TRACEZ_APP_INFO(ME, "Timeout[%u] SyncInterval [%us (%u)] - RetryMinimumWaitInterval [%us], RetryMaximumWaitInterval [%us], RetryIntervalMultiplier [%u]",
-                            _sequential_mode_timeout, _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_min_interval, _ntp_retry_max_interval, _ntp_retry_interval_multiplier);
-        SAH_TRACEZ_APP_INFO(ME, "Sources List:");
-        amxc_llist_iterate(it, &_sources) {
-            amxc_string_t* source = amxc_llist_it_get_data(it, amxc_string_t, it);
-            SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(source, 0));
-        }
-        SAH_TRACEZ_APP_INFO(ME, "Policy List:");
-        amxc_llist_iterate(it, &_policies) {
-            amxc_string_t* policy = amxc_llist_it_get_data(it, amxc_string_t, it);
-            SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(policy, 0));
-        }
-        // wait for chrony daemon to be ready
-        SAH_TRACEZ_APP_INFO(ME, "delay first reload for 5s");
-        amxp_timer_start(_reload_delay_timer, 5000);
+    SAH_TRACEZ_APP_INFO(ME, "Timeout[%u] SyncInterval [%us (%u)] - RetryMinimumWaitInterval [%us], RetryMaximumWaitInterval [%us], RetryIntervalMultiplier [%u]",
+                        _sequential_mode_timeout, _ntp_sync_interval.value, _ntp_sync_interval.log2value, _ntp_retry_min_interval, _ntp_retry_max_interval, _ntp_retry_interval_multiplier);
+    SAH_TRACEZ_APP_INFO(ME, "Sources List:");
+    amxc_llist_iterate(it, &_sources) {
+        amxc_string_t* source = amxc_llist_it_get_data(it, amxc_string_t, it);
+        SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(source, 0));
     }
+    SAH_TRACEZ_APP_INFO(ME, "Policy List:");
+    amxc_llist_iterate(it, &_policies) {
+        amxc_string_t* policy = amxc_llist_it_get_data(it, amxc_string_t, it);
+        SAH_TRACEZ_APP_INFO(ME, "-> %s", amxc_string_get(policy, 0));
+    }
+    // wait for chrony daemon to be ready
+    SAH_TRACEZ_APP_INFO(ME, "delay first reload for 5s");
+    amxp_timer_start(_reload_delay_timer, 5000);
+
+    _sequential_is_running = true;
+
     SAH_TRACEZ_OUT(ME);
 }
 
@@ -477,6 +526,9 @@ void sequential_stop(void) {
     _policy_in_use_it = NULL;
 
     remove(ACTIVE_SOURCES_FILE);
+
+    _sequential_is_running = false;
+
     SAH_TRACEZ_OUT(ME);
 }
 

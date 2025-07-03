@@ -65,6 +65,7 @@
 #include "chrony.h"
 #include "service.h"
 #include "amxd/amxd_object.h"
+#include "sequential.h"
 
 #define ME "chronyc"
 

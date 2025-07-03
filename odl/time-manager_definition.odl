@@ -202,11 +202,12 @@ include "time-manager_extra.odl";
     on event "dm:object-changed" call update_local_timezone
         filter 'path == "Time." && contains("parameters.LocalTimeZone")';
 
-    on event "dm:object-changed" call count_changed
-        filter 'path matches "Time." && contains("parameters.ClientNumberOfEntries")';
-
-    on event "dm:object-changed" call count_changed
-        filter 'path matches "Time." && contains("parameters.ServerNumberOfEntries")';
+    on event "dm:object-changed" call update_and_apply_config
+        filter 'path matches "Time." && (
+            contains("parameters.ClientNumberOfEntries") ||
+            contains("parameters.ServerNumberOfEntries") ||
+            contains("parameters.NTPSyncInterval") ||
+            contains("parameters.SequentialMode"))';
 
     //on event "*" call print_event;
 }

@@ -116,9 +116,14 @@ amxd_status_t _set_closest_supported_ntp_sync_interval(amxd_object_t* object,
                                                        const amxc_var_t* const args,
                                                        amxc_var_t* const retval,
                                                        void* priv);
-void _count_changed(const char* const event_name,
-                    const amxc_var_t* const event_data,
-                    void* const priv);
+
+void _ntp_sync_interval_changed(const char* const event_name,
+                                const amxc_var_t* const event_data,
+                                void* const priv);
+
+void _update_and_apply_config(const char* const event_name,
+                              const amxc_var_t* const event_data,
+                              void* const priv);
 
 #ifdef __cplusplus
 }

@@ -103,26 +103,70 @@ static int service_running(UNUSED const char* function_name,
     return ntp_daemon_service_running() ? 0 : -1;
 }
 
+
+/**
+ * @brief Updates the NTP configuration and manages service restarts if needed.
+ *
+ * This function checks whether the NTP daemon is running, determines if the
+ * configuration has changed, and decides whether to restart the daemon or
+ * the sequential mode accordingly.
+ *
+ * @param[in] function_name Name of the function (unused).
+ * @param[in] args Input arguments, expected at least to contain "Time.sequential_mode" and "Time.enable" as booleans.
+ * @param[out] ret Output variable, may be used to store results of config alignment.
+ *
+ * @retval  0 Success.
+ * @retval -1 Failure (e.g., config alignment or apply failed).
+ */
 static int update_ntp_config(UNUSED const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
-    int retval = -1;
+    int retval = 0;
+    int config_changed = 0;
+    bool update_needed = false;
+    // Fetch whether sequential mode is enabled or disabled, and enable it.
+    bool sequential_mode_enable = GETP_BOOL(args, "Time.sequential_mode");
 
-    retval = align_config(args, ret);
-    if(retval < 0) {
-        SAH_TRACEZ_ERROR(ME, "align chrony config failed");
-    } else if((retval > 0) || (!ntp_daemon_service_running())) {
-        SAH_TRACEZ_INFO(ME, "align config changed or daemon not running: forcing a restart");
-        apply_config(GETP_BOOL(args, "Time.enable"));
-        retval = 0;
-    } else {
-        SAH_TRACEZ_INFO(ME, "No change to chrony config");
-        if(GETP_BOOL(args, "Time.sequential_mode")) {
-            /* In sequential mode we don't expect the config to change, but
-             * still need to restart */
-            sequential_stop();
-            sequential_start();
+    // Enable or disable it. Note that the sequential configuration itself will be updated in align_config().
+    sequential_enable(sequential_mode_enable);
+
+    if(sequential_is_running()) {
+        // Stop sequential mode if it's currently running.
+        // It will be restarted after its configuration is updated, if enabled.
+        SAH_TRACEZ_INFO(ME, "Sequential mode running, stop it (mode will need a res-tarted = %s)",
+                        sequential_mode_enable ? "true":"false");
+        sequential_stop();
+        update_needed = true;
+    }
+
+    if(!ntp_daemon_service_running()) {
+        SAH_TRACEZ_INFO(ME, "Daemon not running: forcing, restart is needed");
+        update_needed = true;
+    }
+
+    config_changed = align_config(args, ret);
+    SAH_TRACEZ_INFO(ME, "Align config <- %d", config_changed);
+    if(config_changed < 0) {
+        SAH_TRACEZ_ERROR(ME, "Align chrony config failed");
+        retval = -1;
+    } else if(config_changed > 0) {
+        SAH_TRACEZ_INFO(ME, "Align config changedm, restart is needed");
+        update_needed = true;
+    }
+
+    if(update_needed == true) {
+        SAH_TRACEZ_INFO(ME, "Restart needed, apply config (start or restart deamon)u");
+        if(!apply_config(GETP_BOOL(args, "Time.enable"))) {
+            SAH_TRACEZ_ERROR(ME, "apply_config config failed");
+            // Update retval only on failure to preserve the original error.
+            retval = -1;
         }
+    }
+
+    if(sequential_is_enabled()) {
+        /* Although config changes are not expected in sequential mode, a restart is still required */
+        SAH_TRACEZ_INFO(ME, "Sequential mode has been enable, start it");
+        sequential_start();
     }
 
     return retval;
@@ -132,8 +176,12 @@ static int reload_sources(UNUSED const char* function_name,
                           amxc_var_t* args,
                           UNUSED amxc_var_t* ret) {
     bool onoff = GET_BOOL(args, "onoff");
-    if(GETP_BOOL(args, "Time.sequential_mode")) {
+    bool sequential_mode_enable = GETP_BOOL(args, "Time.sequential_mode");
+
+    if(sequential_mode_enable) {
+        sequential_enable(true);
         apply_config(GETP_BOOL(args, "Time.enable"));
+        sequential_start();
     } else {
         uint32_t sources = 0;
         when_false(ntp_daemon_service_running(), exit);
@@ -196,6 +244,7 @@ static inline uint32_t uint32_abs_diff(uint32_t a, uint32_t b) {
  *
  * @note The list of supported intervals is:
  *       64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072.
+ *       see: see: https://chrony-project.org/doc/4.0/chrony.conf.html for more details
  *
  * @warning The caller must ensure `ret` is a valid pointer.
  */

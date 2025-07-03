@@ -601,7 +601,20 @@ static void uci_write_chrony_config(amxc_var_t* args, amxc_var_t* ret) {
     configure_chrony_allow(args);
 }
 
-/* Returns -1 on error, 0 on 'no change', 1 on 'changed config' */
+/**
+ * @brief Aligns the current configuration with the provided arguments.
+ *
+ * This function compares the current configuration with the one provided
+ * in `args` and updates it if necessary. The result of the alignment
+ * operation is returned as an integer status code.
+ *
+ * @param args Pointer to amxc_var_t containing the desired configuration values.
+ * @param ret Pointer to amxc_var_t used to return operation results.
+ *
+ * @retval -1 An error occurred during alignment.
+ * @retval  0 No changes were necessary; configuration is already aligned.
+ * @retval  1 Configuration was updated based on the input arguments.
+ */
 int align_config(amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
     amxc_var_t uci_args, uci_prm_bef, uci_prm_aft;
@@ -617,8 +630,9 @@ int align_config(amxc_var_t* args, amxc_var_t* ret) {
     when_failed_trace(align_with_tr181(args, ret), next, ERROR, "Failed to align config, this could mean a mismatch between some parameters");
 next:
     uci_write_chrony_config(args, ret);
-    sequential_stop();
-    sequential_configure(args);
+    if(sequential_is_enabled()) {
+        sequential_configure(args);
+    }
     when_failed_trace(uci_apply_chrony_config(GETP_BOOL(args, "Time.sequential_mode")), exit, ERROR, "Failed to write chrony config to file");
 
     amxc_var_add_key(cstring_t, &uci_args, "config", "chrony");

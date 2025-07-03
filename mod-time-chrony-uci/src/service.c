@@ -129,15 +129,17 @@ bool ntp_daemon_service_start(amxp_slot_fn_t callback) {
 
     rc = (0 == amxp_subproc_vstart(chronyd.proc, (char**) args));
 
-    sequential_start();
-
 exit:
     return rc;
 
 }
 
 void ntp_daemon_service_terminate(void) {
-    sequential_stop();
+
+    if(sequential_is_running()) {
+        sequential_stop();
+    }
+
     if(NULL != chronyd.proc) {
         amxp_slot_disconnect(amxp_subproc_get_sigmngr(chronyd.proc), "stop", crash_handler);
         chronyd.termination_callback = NULL;
@@ -164,9 +166,9 @@ void ntp_daemon_service_refresh(void) {
 
 bool ntp_daemon_service_restart(void) {
     bool ret = false;
+
     ntp_daemon_service_terminate();
     ret = ntp_daemon_service_start(chronyd.termination_callback);
-
     return ret;
 }
 
@@ -175,14 +177,23 @@ static void crash_handler(const char* const sig_name,
                           void* const priv) {
     int exit_code = amxp_subproc_get_exitstatus(chronyd.proc);
     SAH_TRACEZ_ERROR(ME, "Chronyd unexpectedly terminated. Exit code %d", exit_code);
-    sequential_stop();
+    if(sequential_is_running()) {
+        sequential_stop();
+    }
+
     if(0 == exit_code) {
         ntp_daemon_service_start(chronyd.termination_callback);
+        if(sequential_is_enabled()) {
+            sequential_start();
+        }
     } else {
         chronyd.crash_count++;
         if(CRASH_THRESHOLD > chronyd.crash_count) {
             amxp_timer_start(chronyd.health_monitor_timer, CLEANUP_INTERVAL);
             ntp_daemon_service_start(chronyd.termination_callback);
+            if(sequential_is_enabled()) {
+                sequential_start();
+            }
         } else {
             SAH_TRACEZ_ERROR(ME, "Allowed crash threshold exceeded. Enter error mode");
             if(NULL != chronyd.termination_callback) {
@@ -192,7 +203,6 @@ static void crash_handler(const char* const sig_name,
         }
     }
 }
-
 
 static void service_health_monitor(UNUSED amxp_timer_t* const timer, UNUSED void* data) {
     if(0u != chronyd.crash_count) {

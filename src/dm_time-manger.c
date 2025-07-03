@@ -256,9 +256,9 @@ exit:
 
 }
 
-void _count_changed(const char* const event_name UNUSED,
-                    UNUSED const amxc_var_t* const event_data,
-                    UNUSED void* const priv) {
+void _update_and_apply_config(const char* const event_name UNUSED,
+                              UNUSED const amxc_var_t* const event_data,
+                              UNUSED void* const priv) {
     amxd_object_t* time_object = NULL;
     time_object = amxd_dm_findf(time_get_dm(), "Time.");
     when_null(time_object, exit);

@@ -1,3 +1,9 @@
+time-manager (2.14.0) unstable; urgency=medium
+
+  * [Time] NTPSyncInterval should accept any value
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 07 Jul 2025 14:23:36 +0000
+
 time-manager (2.13.1) unstable; urgency=medium
 
   * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies

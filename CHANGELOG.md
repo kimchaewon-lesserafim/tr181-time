@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.14.0 - 2025-07-07(14:23:36 +0000)
+
+### Other
+
+- [Time] NTPSyncInterval should accept any value
+
 ## Release v2.13.1 - 2025-05-23(15:09:01 +0000)
 
 ### Other

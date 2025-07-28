@@ -57,15 +57,31 @@
 
         /**
         * The interval after which a NTP Synchronization will be triggered.
-        * Value in seconds
-        * If a custom value is provided, it will be automatically adjusted to the closest supported interval from the predefined list below.
-        * Valid values: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536 and 131072.
-        * Note: - If the provided value is not in the list, the closest supported value is selected.
-        *       - These values are supported only when the mod-time-chrony-uci module is used; they are therefore module-dependent.
+        * The interval value is in seconds.
         * @version 1.0
         */
         %protected uint32 NTPSyncInterval {
-            on action write call set_closest_supported_ntp_sync_interval;
+            default 64;
+        }
+
+        /**
+        * The interval after which an NTP synchronization will be triggered and actually used by the module to contact the time server.
+        * The interval value is in seconds.
+        *
+        * It's important because some time servers may have constraints on the sync interval, meaning not all values are supported.
+        *
+        * Note: - This list is retrieved by calling the module "get-closest-supported-ntp_sync-interval" function.
+        *       - If the module doesn't implement get_closest_supported_ntp_sync_interval, the value used will be NTPSyncInterval.
+        *
+        * For example, the default `mod-time-chrony-uci` module only supports powers of 2.
+        *  - If a custom value is provided, it will be automatically adjusted to the closest supported value from the list below.
+        *    Valid values are: 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, and 131072.
+        *  - The function rounds down in case the input value is exactly halfway between two supported intervals (i.e., it chooses the lower interval).
+        *  - These values are only supported when the `mod-time-chrony-uci` module is used; they are module-dependent.
+        *
+        * @version 1.0
+        */
+        %protected  %read-only uint32 NTPSyncIntervalInUse {
             default 64;
         }
 
@@ -202,11 +218,14 @@ include "time-manager_extra.odl";
     on event "dm:object-changed" call update_local_timezone
         filter 'path == "Time." && contains("parameters.LocalTimeZone")';
 
+    on event "dm:object-changed" call update_ntp_sync_interval
+        filter 'path matches "Time." && contains("parameters.NTPSyncInterval")';
+
     on event "dm:object-changed" call update_and_apply_config
         filter 'path matches "Time." && (
             contains("parameters.ClientNumberOfEntries") ||
             contains("parameters.ServerNumberOfEntries") ||
-            contains("parameters.NTPSyncInterval") ||
+            contains("parameters.NTPSyncIntervalInUse") ||
             contains("parameters.SequentialMode"))';
 
     //on event "*" call print_event;

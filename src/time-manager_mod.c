@@ -97,7 +97,7 @@ static void mod_time_build_time_structure(amxd_object_t* time, amxc_var_t* data)
     sequential_mode = amxd_object_get_value(bool, time, "SequentialMode", NULL);
     sequential_mode_timeout = amxd_object_get_value(uint32_t, time, "SequentialModeTimeout", NULL);
     sequential_mode_policy = GET_CHAR(amxd_object_get_param_value(time, "SequentialModePolicy"), NULL);
-    ntp_sync_interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
+    ntp_sync_interval = amxd_object_get_value(uint32_t, time, "NTPSyncIntervalInUse", NULL);
     ntp_retry_min_interval = amxd_object_get_value(uint32_t, time, "NTPRetryMinimumWaitInterval", NULL);
     ntp_retry_max_interval = amxd_object_get_value(uint32_t, time, "NTPRetryMaximumWaitInterval", NULL);
     ntp_retry_interval_multiplier = amxd_object_get_value(uint32_t, time, "NTPRetryIntervalMultiplier", NULL);

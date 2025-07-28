@@ -73,6 +73,7 @@
 #include "configuration/time_configuration.h"
 #include "server/time-manager_server.h"
 
+
 static time_app_t* app = NULL;
 
 static void toggle_ntp_daemon_state(amxd_object_t* time_object) {

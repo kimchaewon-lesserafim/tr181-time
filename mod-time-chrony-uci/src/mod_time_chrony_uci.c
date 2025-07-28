@@ -246,6 +246,9 @@ static inline uint32_t uint32_abs_diff(uint32_t a, uint32_t b) {
  *       64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072.
  *       see: see: https://chrony-project.org/doc/4.0/chrony.conf.html for more details
  *
+ * @note The function rounds down in case the input value is exactly halfway
+ * between two supported intervals (i.e., it chooses the lower interval).
+ *
  * @warning The caller must ensure `ret` is a valid pointer.
  */
 static int get_closest_supported_ntp_sync_interval(UNUSED const char* function_name,

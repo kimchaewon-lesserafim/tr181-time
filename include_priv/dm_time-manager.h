@@ -81,6 +81,10 @@ void _update_local_timezone(const char* const event_name,
                             const amxc_var_t* const event_data,
                             void* const priv);
 
+void _update_ntp_sync_interval(const char* const event_name,
+                               const amxc_var_t* const event_data,
+                               void* const priv);
+
 amxd_status_t _update_status(amxd_object_t* object,
                              amxd_function_t* func,
                              amxc_var_t* args,
@@ -109,13 +113,6 @@ amxd_status_t _read_current_local_time(amxd_object_t* object,
                                        const amxc_var_t* const args,
                                        amxc_var_t* const retval,
                                        void* priv);
-
-amxd_status_t _set_closest_supported_ntp_sync_interval(amxd_object_t* object,
-                                                       amxd_param_t* param,
-                                                       amxd_action_t reason,
-                                                       const amxc_var_t* const args,
-                                                       amxc_var_t* const retval,
-                                                       void* priv);
 
 void _ntp_sync_interval_changed(const char* const event_name,
                                 const amxc_var_t* const event_data,

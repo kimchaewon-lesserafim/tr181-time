@@ -79,6 +79,8 @@
 
 void test_ntpsyncinterval_parameter(UNUSED void** state) {
     uint32_t interval = 0;
+    uint32_t interval_in_use = 0;
+
     amxc_var_t result;
 
     amxd_object_t* time = amxd_dm_findf(test_get_dm(), "Time");
@@ -94,8 +96,10 @@ void test_ntpsyncinterval_parameter(UNUSED void** state) {
     test_time_set_ntp_sync_interval(1028);
 
     interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
+    interval_in_use = amxd_object_get_value(uint32_t, time, "NTPSyncIntervalInUse", NULL);
 
     assert_int_equal(1028, interval);
+    assert_int_equal(1028, interval_in_use);
 
     amxc_var_clean(&result);
 }
@@ -103,6 +107,7 @@ void test_ntpsyncinterval_parameter(UNUSED void** state) {
 
 void test_ntpsyncinterval_parameter_return_closest_value(UNUSED void** state) {
     uint32_t interval = 0;
+    uint32_t interval_in_use = 0;
     amxc_var_t result;
 
     amxd_object_t* time = amxd_dm_findf(test_get_dm(), "Time");
@@ -118,14 +123,17 @@ void test_ntpsyncinterval_parameter_return_closest_value(UNUSED void** state) {
     test_time_set_ntp_sync_interval(1000);
 
     interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
+    interval_in_use = amxd_object_get_value(uint32_t, time, "NTPSyncIntervalInUse", NULL);
 
-    assert_int_equal(1028, interval);
+    assert_int_equal(1000, interval);
+    assert_int_equal(1028, interval_in_use);
 
     amxc_var_clean(&result);
 }
 
 void test_ntpsyncinterval_parameter_return_error(UNUSED void** state) {
     uint32_t interval = 0;
+    uint32_t interval_in_use = 0;
     amxc_var_t result;
 
     amxd_object_t* time = amxd_dm_findf(test_get_dm(), "Time");
@@ -140,8 +148,10 @@ void test_ntpsyncinterval_parameter_return_error(UNUSED void** state) {
     test_time_set_ntp_sync_interval(50);
 
     interval = amxd_object_get_value(uint32_t, time, "NTPSyncInterval", NULL);
+    interval_in_use = amxd_object_get_value(uint32_t, time, "NTPSyncIntervalInUse", NULL);
 
     assert_int_equal(50, interval);
+    assert_int_equal(50, interval_in_use);
 
     amxc_var_clean(&result);
 }

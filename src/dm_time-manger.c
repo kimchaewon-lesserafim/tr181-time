@@ -158,6 +158,41 @@ exit:
     return;
 }
 
+void _update_ntp_sync_interval(UNUSED const char* const event_name,
+                               const amxc_var_t* const event_data,
+                               UNUSED void* const priv) {
+
+    amxd_object_t* time_object = NULL;
+    amxc_var_t ret;
+    amxd_trans_t trans;
+    amxc_var_t data;
+    uint32_t closest_interval = 0;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxd_trans_init(&trans);
+
+    time_object = amxd_dm_signal_get_object(time_get_dm(), event_data);
+    when_null(time_object, exit);
+
+    closest_interval = GETP_UINT32(event_data, "parameters.NTPSyncInterval.to");
+
+    amxc_var_add_key(uint32_t, &data, "interval", closest_interval);
+    if(mod_time_get_closest_supported_ntp_sync_interval(&data, &ret) == 0) {
+        closest_interval = GETP_UINT32(&ret, "closest_interval");
+    }
+
+    when_failed_trace(amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true), exit, ERROR, "Failed set transaction attribute");
+    when_failed_trace(amxd_trans_select_object(&trans, time_object), exit, ERROR, "Failed select Time object for transaction");
+    when_failed_trace(amxd_trans_set_value(uint32_t, &trans, "NTPSyncIntervalInUse", closest_interval), exit, ERROR, "Failed to set Time.NTPSyncIntervalInUse parameter");
+    when_failed_trace(amxd_trans_apply(&trans, time_get_dm()), exit, ERROR, "Failed to apply transaction for Time.NTPSyncIntervalInUse");
+
+exit:
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&data);
+}
 
 amxd_status_t _update_status(amxd_object_t* object,
                              UNUSED amxd_function_t* func,
@@ -266,51 +301,4 @@ void _update_and_apply_config(const char* const event_name UNUSED,
 
 exit:
     return;
-}
-
-amxd_status_t _set_closest_supported_ntp_sync_interval(amxd_object_t* object,
-                                                       amxd_param_t* param,
-                                                       amxd_action_t reason,
-                                                       const amxc_var_t* const args,
-                                                       UNUSED amxc_var_t* const retval,
-                                                       UNUSED void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
-    amxc_var_t ret;
-    amxc_var_t data;
-    amxc_var_t interval;
-    uint32_t closest_interval = 0;
-
-    amxc_var_init(&ret);
-
-    amxc_var_init(&data);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_init(&interval);
-    amxc_var_set_type(&interval, AMXC_VAR_ID_UINT32);
-
-    when_null_trace(object, exit, ERROR, "Object given is null");
-    when_null_trace(param, exit, ERROR, "Param given is null");
-    when_true_status(reason != action_param_write,
-                     exit,
-                     status = amxd_status_function_not_implemented);
-
-    closest_interval = amxc_var_dyncast(uint32_t, args);
-
-    amxc_var_add_key(uint32_t, &data, "interval", amxc_var_dyncast(uint32_t, args));
-    if(mod_time_get_closest_supported_ntp_sync_interval(&data, &ret) == 0) {
-        closest_interval = GETP_UINT32(&ret, "closest_interval");
-    }
-
-    amxc_var_set(uint32_t, &interval, closest_interval);
-
-    status = amxd_action_param_write(object, param, reason, &interval, retval, NULL);
-    when_failed_trace(status, exit, ERROR, "Failed to write param");
-
-    status = amxd_status_ok;
-
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    amxc_var_clean(&interval);
-    return status;
 }

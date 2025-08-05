@@ -1,4 +1,4 @@
-#i!/bin/sh /etc/rc.common
+#!/bin/sh /etc/rc.common
 
 . /usr/lib/amx/scripts/amx_procd_init_functions.sh
 

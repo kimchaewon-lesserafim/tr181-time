@@ -3,11 +3,7 @@
         object 'Client' {
             instance add(Alias="cpe-Client-1") {
                 parameter BindType = "Device";
-{% if (BDfn.hasAnyUpstream()) : %}
                 parameter Servers = "0.europe.pool.ntp.org, 1.europe.pool.ntp.org";
-{% else %}
-                parameter Servers = "192.168.1.1";  
-{% endif; %}
                 parameter IBurst = true;
                 parameter MaxPoll = 12;
                 parameter Mode = "Unicast";

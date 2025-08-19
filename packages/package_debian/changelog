@@ -1,3 +1,9 @@
+time-manager (2.15.1) unstable; urgency=medium
+
+  * - time-manager : Time.LocalTimeZone ne prend pas correctement en charge les fuseaux horaires IEEE 1003.1 (POSIX)
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 19 Aug 2025 08:45:36 +0000
+
 time-manager (2.15.0) unstable; urgency=medium
 
   * [Time] NTPSyncInterval should accept any value

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.15.1 - 2025-08-19(08:45:35 +0000)
+
+### Other
+
+- - time-manager : Time.LocalTimeZone ne prend pas correctement en charge les fuseaux horaires IEEE 1003.1 (POSIX)
+
 ## Release v2.15.0 - 2025-08-06(10:08:25 +0000)
 
 ### Other
